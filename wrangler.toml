@@ -1,11 +1,11 @@
 name = "tadkochhayo"
+main = "worker.js"
 compatibility_date = "2026-12-01"
-pages_build_output_dir = "."
+
+[assets]
+directory = "."
+binding = "ASSETS"
 
 # After creating your free D1 database in Cloudflare:
-#   npx wrangler d1 create tadkochhayo_db
-# paste the database_id below (or bind "DB" in Cloudflare Dashboard -> Pages -> Settings -> Functions):
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "tadkochhayo_db"
-# database_id = "YOUR_D1_DATABASE_ID"
+#   Storage & Databases -> D1 SQL Database -> Create "tadkochhayo_db"
+# Bind it in Workers & Pages -> tadkochhayo -> Settings -> Bindings -> D1 database (Variable name: DB)

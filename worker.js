@@ -1,0 +1,67 @@
+import { onRequestGet as healthGet } from './functions/api/health.js';
+import { onRequestGet as storeGet } from './functions/api/store.js';
+import {
+  onRequestGet as ordersGet,
+  onRequestPost as ordersPost,
+  onRequestPatch as ordersPatch
+} from './functions/api/orders.js';
+import { onRequestPost as loginPost } from './functions/api/admin/login.js';
+import {
+  onRequestPost as prodPost,
+  onRequestPut as prodPut,
+  onRequestDelete as prodDelete
+} from './functions/api/admin/products.js';
+import {
+  onRequestPost as catPost,
+  onRequestPut as catPut,
+  onRequestDelete as catDelete
+} from './functions/api/admin/categories.js';
+import { onRequestPut as settingsPut } from './functions/api/admin/settings.js';
+import { json } from './functions/api/_utils.js';
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method.toUpperCase();
+    const context = { request, env, ctx };
+
+    try {
+      if (path === '/api/health' && method === 'GET') return await healthGet(context);
+      if (path === '/api/store' && method === 'GET') return await storeGet(context);
+
+      if (path === '/api/orders') {
+        if (method === 'GET') return await ordersGet(context);
+        if (method === 'POST') return await ordersPost(context);
+        if (method === 'PATCH') return await ordersPatch(context);
+      }
+
+      if (path === '/api/admin/login' && method === 'POST') return await loginPost(context);
+
+      if (path === '/api/admin/products') {
+        if (method === 'POST') return await prodPost(context);
+        if (method === 'PUT') return await prodPut(context);
+        if (method === 'DELETE') return await prodDelete(context);
+      }
+
+      if (path === '/api/admin/categories') {
+        if (method === 'POST') return await catPost(context);
+        if (method === 'PUT') return await catPut(context);
+        if (method === 'DELETE') return await catDelete(context);
+      }
+
+      if (path === '/api/admin/settings' && method === 'PUT') return await settingsPut(context);
+
+      if (path.startsWith('/api/')) {
+        return json({ error: 'Not found' }, 404);
+      }
+
+      if (env && env.ASSETS) {
+        return await env.ASSETS.fetch(request);
+      }
+      return new Response('Not found', { status: 404 });
+    } catch (err) {
+      return json({ error: err && err.message ? err.message : 'Internal server error' }, 500);
+    }
+  }
+};

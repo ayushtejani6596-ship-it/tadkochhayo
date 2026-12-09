@@ -1,0 +1,8 @@
+.git
+.gitignore
+.assetsignore
+worker.js
+functions
+wrangler.toml
+schema.sql
+CLOUDFLARE_SETUP.md
