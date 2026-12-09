@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#5e0710" />
+  <title>Tadko Chhayo — Admin Panel</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+  <!-- Login Screen -->
+  <main class="login-stage" id="login-stage">
+    <form class="login-card" id="login-form">
+      <img src="assets/logo.jpg" alt="Tadko Chhayo" class="login-logo" />
+      <h1>Rajwadi Admin Desk</h1>
+      <p class="login-sub">Manage categories, products, stock &amp; orders for <strong>tadkochhayo.com</strong></p>
+      <div class="mode-pill" id="login-mode-pill">Checking hosting mode...</div>
+
+      <label class="field">
+        <span>Admin Password</span>
+        <input type="password" id="admin-password" required placeholder="Enter admin password" autocomplete="current-password" />
+      </label>
+      <p class="login-hint">Default password (before setting <code>ADMIN_PASSWORD</code> in Cloudflare): <code>tadko2026</code></p>
+      <p class="login-error" id="login-error" hidden></p>
+      <button type="submit" class="btn-maroon full-w">Sign In to Admin Panel</button>
+      <a href="index.html?preview=1" class="back-store-link">← Back to Storefront</a>
+    </form>
+  </main>
+
+  <!-- Admin Dashboard App -->
+  <div class="admin-app" id="admin-app" hidden>
+    <header class="admin-topbar">
+      <div class="topbar-left">
+        <img src="assets/favicon.png" alt="" class="topbar-icon" />
+        <div>
+          <strong>Tadko Chhayo Admin</strong>
+          <span class="mode-badge" id="admin-mode-badge">Local Mode</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a href="index.html?preview=1" target="_blank" rel="noopener" class="btn-outline">Preview Store ↗</a>
+        <a href="coming-soon.html" target="_blank" rel="noopener" class="btn-outline">Coming Soon ↗</a>
+        <button type="button" class="btn-gold" id="logout-btn">Logout</button>
+      </div>
+    </header>
+
+    <div class="admin-shell">
+      <nav class="admin-nav" aria-label="Admin sections">
+        <button type="button" class="nav-tab is-active" data-tab="overview">Overview</button>
+        <button type="button" class="nav-tab" data-tab="products">Products</button>
+        <button type="button" class="nav-tab" data-tab="categories">Categories</button>
+        <button type="button" class="nav-tab" data-tab="orders">Orders</button>
+        <button type="button" class="nav-tab" data-tab="settings">Settings &amp; Backup</button>
+      </nav>
+
+      <main class="admin-main">
+        <!-- Overview Tab -->
+        <section class="tab-panel" id="tab-overview">
+          <div class="panel-head">
+            <h2>Store Overview</h2>
+            <button type="button" class="btn-maroon" id="quick-add-prod-btn">+ Add New Product</button>
+          </div>
+          <div class="kpi-grid" id="kpi-grid"></div>
+          <div class="info-banner" id="storage-info-banner"></div>
+        </section>
+
+        <!-- Products Tab -->
+        <section class="tab-panel" id="tab-products" hidden>
+          <div class="panel-head">
+            <h2>Products Catalog</h2>
+            <button type="button" class="btn-maroon" id="add-product-btn">+ Add Product</button>
+          </div>
+          <div class="toolbar-row">
+            <input type="search" id="admin-prod-search" placeholder="Search by name, SKU, fabric..." />
+            <select id="admin-prod-cat-filter">
+              <option value="all">All Categories</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price / MRP</th>
+                  <th>Availability</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-products-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Categories Tab -->
+        <section class="tab-panel" id="tab-categories" hidden>
+          <div class="panel-head">
+            <h2>Categories</h2>
+            <button type="button" class="btn-maroon" id="add-category-btn">+ Add Category</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Slug</th>
+                  <th>Order</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-categories-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Orders Tab -->
+        <section class="tab-panel" id="tab-orders" hidden>
+          <div class="panel-head">
+            <h2>Customer Orders</h2>
+          </div>
+          <div class="orders-list" id="admin-orders-list"></div>
+        </section>
+
+        <!-- Settings Tab -->
+        <section class="tab-panel" id="tab-settings" hidden>
+          <div class="panel-head">
+            <h2>Store Settings &amp; Backup</h2>
+          </div>
+          <form class="settings-card" id="settings-form">
+            <div class="form-grid-2">
+              <label class="field">
+                <span>Store Announcement Bar Text</span>
+                <input type="text" name="announcementText" required />
+              </label>
+              <label class="field">
+                <span>WhatsApp Number (with country code, no +)</span>
+                <input type="text" name="whatsappNumber" required placeholder="9198XXXXXXXX" />
+              </label>
+              <label class="field">
+                <span>Support Email</span>
+                <input type="email" name="supportEmail" required />
+              </label>
+              <label class="field">
+                <span>Free Shipping Above (₹)</span>
+                <input type="number" name="freeShippingAbove" min="0" required />
+              </label>
+              <label class="field">
+                <span>Standard Shipping Fee (₹)</span>
+                <input type="number" name="shippingFee" min="0" required />
+              </label>
+              <label class="field">
+                <span>Promo Code</span>
+                <input type="text" name="promoCode" />
+              </label>
+              <label class="field">
+                <span>Promo Discount (%)</span>
+                <input type="number" name="promoDiscountPct" min="0" max="90" />
+              </label>
+              <label class="switch-field">
+                <input type="checkbox" name="comingSoonMode" />
+                <span><strong>Coming Soon Mode</strong> (Redirect visitors on <code>/</code> to <code>coming-soon.html</code>)</span>
+              </label>
+            </div>
+            <button type="submit" class="btn-maroon">Save Store Settings</button>
+          </form>
+
+          <div class="settings-card" style="margin-top:18px;">
+            <h3>Catalog Backup (JSON Export / Import)</h3>
+            <p style="font-size:0.86rem;color:var(--ink-muted);margin:6px 0 14px;">
+              Useful for local browser mode backups or migrating your catalog anytime.
+            </p>
+            <div class="backup-actions">
+              <button type="button" class="btn-outline" id="export-json-btn">Download Backup JSON</button>
+              <label class="btn-outline" style="cursor:pointer;">
+                Import Backup JSON
+                <input type="file" id="import-json-input" accept="application/json" hidden />
+              </label>
+              <button type="button" class="btn-danger-outline" id="reset-demo-btn">Reset Demo Catalog</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Product Modal -->
+  <div class="modal" id="product-modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="prod-modal-title">Add Product</h3>
+        <button type="button" class="close-btn" id="close-prod-modal">✕</button>
+      </div>
+      <form id="product-form">
+        <input type="hidden" name="id" />
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Product Name *</span>
+            <input type="text" name="name" required placeholder="e.g. Rajwadi Zari Kurta" />
+          </label>
+          <label class="field">
+            <span>SKU *</span>
+            <input type="text" name="sku" required placeholder="e.g. TC-KRT-105" />
+          </label>
+          <label class="field">
+            <span>Category *</span>
+            <select name="categorySlug" id="prod-cat-select" required></select>
+          </label>
+          <label class="field">
+            <span>Availability *</span>
+            <select name="availability">
+              <option value="in_stock">Ready to Ship (In Stock)</option>
+              <option value="warehouse_only">Warehouse / Boutique Only</option>
+              <option value="made_to_order">Made to Order</option>
+              <option value="out_of_stock">Out of Stock</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Offer Price (₹) *</span>
+            <input type="number" name="price" min="1" required />
+          </label>
+          <label class="field">
+            <span>MRP (₹) *</span>
+            <input type="number" name="mrp" min="1" required />
+          </label>
+          <label class="field">
+            <span>Fabric</span>
+            <input type="text" name="fabric" placeholder="Chanderi Silk, Gajji Silk, Cotton..." />
+          </label>
+          <label class="field">
+            <span>Occasion</span>
+            <input type="text" name="occasion" placeholder="Festive, Wedding & Bridal, Everyday..." />
+          </label>
+          <label class="field">
+            <span>Silhouette / Style</span>
+            <input type="text" name="silhouette" placeholder="Straight, Anarkali, Flared, Draped" />
+          </label>
+          <label class="field">
+            <span>Highlight Badge</span>
+            <input type="text" name="badge" placeholder="New, Bestseller, Festive Edit..." />
+          </label>
+          <label class="field">
+            <span>Color Name</span>
+            <input type="text" name="color" placeholder="Crimson Red" />
+          </label>
+          <label class="field">
+            <span>Color Swatch</span>
+            <input type="color" name="colorHex" value="#9E1422" style="height:40px;padding:3px;" />
+          </label>
+        </div>
+
+        <div class="field">
+          <span>Available Sizes</span>
+          <div class="size-checks" id="prod-size-checks">
+            <label><input type="checkbox" value="XS" /> XS</label>
+            <label><input type="checkbox" value="S" /> S</label>
+            <label><input type="checkbox" value="M" /> M</label>
+            <label><input type="checkbox" value="L" /> L</label>
+            <label><input type="checkbox" value="XL" /> XL</label>
+            <label><input type="checkbox" value="XXL" /> XXL</label>
+            <label><input type="checkbox" value="Free Size" /> Free Size</label>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <label class="field">
+            <span>Image URL or Asset Path</span>
+            <input type="text" name="image" id="prod-image-url" placeholder="assets/products/sindoor-kurta.svg or https://..." />
+          </label>
+          <label class="field">
+            <span>Or Upload Photo (auto-compressed)</span>
+            <input type="file" id="prod-image-file" accept="image/*" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Description</span>
+          <textarea name="description" rows="3" placeholder="Fabric details, embroidery, and styling notes..."></textarea>
+        </label>
+
+        <label class="switch-field" style="margin-bottom:14px;">
+          <input type="checkbox" name="featured" />
+          <span>Feature on top / Featured sort</span>
+        </label>
+
+        <button type="submit" class="btn-maroon full-w">Save Product</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Category Modal -->
+  <div class="modal" id="category-modal" hidden>
+    <div class="modal-card" style="max-width:540px;">
+      <div class="modal-head">
+        <h3 id="cat-modal-title">Add Category</h3>
+        <button type="button" class="close-btn" id="close-cat-modal">✕</button>
+      </div>
+      <form id="category-form">
+        <input type="hidden" name="id" />
+        <label class="field">
+          <span>Category Name *</span>
+          <input type="text" name="name" required placeholder="e.g. Bandhani Sarees" />
+        </label>
+        <label class="field">
+          <span>URL Slug *</span>
+          <input type="text" name="slug" required placeholder="e.g. bandhani-sarees" />
+        </label>
+        <label class="field">
+          <span>Gujarati Label</span>
+          <input type="text" name="gujarati" placeholder="e.g. બાંધણી સાડી" />
+        </label>
+        <label class="field">
+          <span>Category Thumbnail Path / URL</span>
+          <input type="text" name="image" placeholder="assets/products/bandhani-saree.svg" />
+        </label>
+        <label class="field">
+          <span>Sort Order</span>
+          <input type="number" name="sortOrder" value="1" min="1" />
+        </label>
+        <label class="switch-field" style="margin-bottom:14px;">
+          <input type="checkbox" name="active" checked />
+          <span>Visible in storefront</span>
+        </label>
+        <button type="submit" class="btn-maroon full-w">Save Category</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="admin-toast"></div>
+
+  <script src="js/catalog-seed.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

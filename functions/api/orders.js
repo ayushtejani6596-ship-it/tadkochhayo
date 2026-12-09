@@ -1,0 +1,53 @@
+import { ensureSchemaAndSeed, json, mapOrderRow, verifyAdmin } from './_utils.js';
+
+export async function onRequestGet({ request, env }) {
+  if (!env || !env.DB) return json({ error: 'D1 not bound' }, 503);
+  if (!(await verifyAdmin(request, env))) return json({ error: 'Unauthorized' }, 401);
+
+  await ensureSchemaAndSeed(env.DB);
+  const res = await env.DB.prepare('SELECT * FROM orders ORDER BY created_at DESC').all();
+  return json({ orders: (res.results || []).map(mapOrderRow) });
+}
+
+export async function onRequestPost({ request, env }) {
+  if (!env || !env.DB) return json({ error: 'D1 not bound' }, 503);
+  await ensureSchemaAndSeed(env.DB);
+
+  const body = await request.json();
+  if (!body.customerName || !body.phone || !body.address || !Array.isArray(body.items) || body.items.length === 0) {
+    return json({ error: 'Missing required order fields' }, 400);
+  }
+
+  const orderId = `TC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  await env.DB.prepare(`
+    INSERT INTO orders (id, customer_name, phone, email, address, payment_method, items_json, subtotal, discount, shipping, total, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
+  `).bind(
+    orderId,
+    String(body.customerName).slice(0, 120),
+    String(body.phone).slice(0, 40),
+    String(body.email || '').slice(0, 120),
+    String(body.address).slice(0, 400),
+    String(body.paymentMethod || 'COD').slice(0, 40),
+    JSON.stringify(body.items),
+    Number(body.subtotal || 0),
+    Number(body.discount || 0),
+    Number(body.shipping || 0),
+    Number(body.total || 0)
+  ).run();
+
+  return json({ ok: true, order: { id: orderId, status: 'Pending' } }, 201);
+}
+
+export async function onRequestPatch({ request, env }) {
+  if (!env || !env.DB) return json({ error: 'D1 not bound' }, 503);
+  if (!(await verifyAdmin(request, env))) return json({ error: 'Unauthorized' }, 401);
+
+  const body = await request.json();
+  if (!body.id || !body.status) return json({ error: 'Missing order id or status' }, 400);
+
+  await env.DB.prepare('UPDATE orders SET status = ? WHERE id = ?')
+    .bind(String(body.status), String(body.id))
+    .run();
+  return json({ ok: true });
+}

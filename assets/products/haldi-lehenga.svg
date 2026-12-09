@@ -1,0 +1,38 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 580" width="460" height="580">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#591214"/>
+      <stop offset="100%" stop-color="#350708"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#FFF2CC" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="460" height="580" fill="url(#bg)"/>
+  <rect width="460" height="580" fill="url(#glow)"/>
+  <!-- Rajwadi Jharokha Arch Frame -->
+  <path d="M36 544 V196 Q36 96 146 66 Q230 34 314 66 Q424 96 424 196 V544 Z" fill="none" stroke="#E7C16B" stroke-opacity="0.48" stroke-width="2"/>
+  <path d="M50 532 V202 Q50 112 152 84 Q230 54 308 84 Q410 112 410 202 V532 Z" fill="none" stroke="#E7C16B" stroke-opacity="0.26" stroke-width="1" stroke-dasharray="4 5"/>
+  <!-- Top Sun Emblem -->
+  <circle cx="230" cy="58" r="7" fill="#E7C16B" fill-opacity="0.75"/>
+      <!-- Royal Bridal / Festive Lehenga Choli & Ghagra -->
+    <!-- Choli -->
+    <path d="M182 108 L212 100 L248 100 L278 108 L296 172 L270 180 L262 146 L262 186 L198 186 L198 146 L190 180 L164 172 Z" fill="#8E1B24" stroke="#E7C16B" stroke-width="2"/>
+    <!-- Flared Ghagra Skirt -->
+    <path d="M194 214 L266 214 L358 476 Q230 506 102 476 Z" fill="#E09D2B" stroke="#E7C16B" stroke-width="2.4"/>
+    <!-- Waistband Belt -->
+    <rect x="190" y="204" width="80" height="18" rx="4" fill="#8E1B24" stroke="#E7C16B" stroke-width="1.8"/>
+    <!-- Grand Zari Arch Motifs at Hem -->
+    <path d="M114 442 Q230 472 346 442 L358 476 Q230 506 102 476 Z" fill="#8E1B24" stroke="#E7C16B" stroke-width="2"/>
+    <path d="M132 456 Q152 426 172 456 Q192 426 212 456 Q232 426 252 456 Q272 426 292 456 Q312 426 332 456" fill="none" stroke="#E7C16B" stroke-width="1.6"/>
+    <!-- Dupatta Swoop -->
+    <path d="M184 105 Q138 210 158 360" fill="none" stroke="#E7C16B" stroke-width="7" stroke-opacity="0.45" stroke-linecap="round"/>
+    <path d="M184 105 Q138 210 158 360" fill="none" stroke="#E7C16B" stroke-width="1.8" stroke-dasharray="4 4"/>
+    <g fill="#E7C16B" opacity="0.85">
+      <circle cx="230" cy="272" r="4"/><circle cx="194" cy="322" r="3.5"/><circle cx="266" cy="322" r="3.5"/>
+      <circle cx="164" cy="382" r="3.5"/><circle cx="230" cy="382" r="4"/><circle cx="296" cy="382" r="3.5"/>
+    </g>
+  <!-- Footer Seal -->
+  <text x="230" y="528" text-anchor="middle" fill="#E7C16B" fill-opacity="0.72" font-family="Georgia, serif" font-size="11" letter-spacing="3.5">TADKO CHHAYO</text>
+</svg>

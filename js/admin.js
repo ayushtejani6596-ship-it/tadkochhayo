@@ -1,0 +1,543 @@
+(function () {
+  'use strict';
+
+  const state = {
+    mode: 'local',
+    settings: {},
+    categories: [],
+    products: [],
+    orders: []
+  };
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatINR(n) {
+    return '₹' + Number(n || 0).toLocaleString('en-IN');
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = document.getElementById('admin-toast');
+    el.textContent = msg;
+    el.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2600);
+  }
+
+  async function init() {
+    const mode = await window.TadkoAPI.getMode();
+    state.mode = mode;
+    const modeText = mode === 'd1'
+      ? 'Cloudflare D1 Live Database Connected'
+      : 'Browser Local Mode (Bind Cloudflare D1 for Global Sync)';
+    document.getElementById('login-mode-pill').textContent = modeText;
+
+    bindEvents();
+
+    if (window.TadkoAPI.isLoggedIn()) {
+      try {
+        await loadDashboard();
+        showApp();
+      } catch (_) {
+        window.TadkoAPI.logout();
+      }
+    }
+  }
+
+  function showApp() {
+    document.getElementById('login-stage').hidden = true;
+    document.getElementById('admin-app').hidden = false;
+    document.getElementById('admin-mode-badge').textContent =
+      state.mode === 'd1' ? 'Cloudflare D1 Live' : 'Local Mode';
+  }
+
+  async function loadDashboard() {
+    const snap = await window.TadkoAPI.getAdminSnapshot();
+    state.mode = snap.mode || state.mode;
+    state.settings = snap.settings || {};
+    state.categories = snap.categories || [];
+    state.products = snap.products || [];
+    state.orders = snap.orders || [];
+
+    renderOverview();
+    renderProductsTable();
+    renderCategoriesTable();
+    renderOrdersList();
+    populateSettingsForm();
+    populateCategoryDropdowns();
+  }
+
+  function renderOverview() {
+    const inStock = state.products.filter((p) => p.availability === 'in_stock').length;
+    const revenue = state.orders
+      .filter((o) => o.status !== 'Cancelled')
+      .reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+    document.getElementById('kpi-grid').innerHTML = `
+      <div class="kpi-card"><span>Total Products</span><strong>${state.products.length}</strong></div>
+      <div class="kpi-card"><span>Active Categories</span><strong>${state.categories.filter((c) => c.active !== false).length}</strong></div>
+      <div class="kpi-card"><span>Ready to Ship</span><strong>${inStock}</strong></div>
+      <div class="kpi-card"><span>Orders (${state.orders.length})</span><strong>${formatINR(revenue)}</strong></div>
+    `;
+
+    const banner = document.getElementById('storage-info-banner');
+    if (state.mode === 'd1') {
+      banner.innerHTML = '<strong>Cloudflare D1 Database Active:</strong> Any product, category, order, or Coming Soon mode change you save here is immediately live for all customers at <code>tadkochhayo.com</code>.';
+    } else {
+      banner.innerHTML = '<strong>Running in Local Browser Mode:</strong> Changes save inside this browser immediately so you can test the entire store &amp; admin panel. To sync changes globally for all customers on Cloudflare Free Hosting, follow <code>CLOUDFLARE_SETUP.md</code> to bind a free <strong>Cloudflare D1</strong> database (takes ~3 minutes, 100% free).';
+    }
+  }
+
+  function populateCategoryDropdowns() {
+    const filterSel = document.getElementById('admin-prod-cat-filter');
+    const formSel = document.getElementById('prod-cat-select');
+    const prevFilter = filterSel.value;
+
+    filterSel.innerHTML = '<option value="all">All Categories</option>' +
+      state.categories.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join('');
+    filterSel.value = prevFilter || 'all';
+
+    formSel.innerHTML = state.categories.map((c) => `<option value="${esc(c.slug)}">${esc(c.name)}</option>`).join('');
+  }
+
+  function renderProductsTable() {
+    const search = document.getElementById('admin-prod-search').value.trim().toLowerCase();
+    const catFilter = document.getElementById('admin-prod-cat-filter').value;
+    const tbody = document.getElementById('admin-products-tbody');
+
+    const rows = state.products.filter((p) => {
+      if (catFilter !== 'all' && p.categorySlug !== catFilter) return false;
+      if (search) {
+        const hay = `${p.name} ${p.sku} ${p.fabric} ${p.color}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
+    });
+
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--ink-muted);padding:24px;">No products found.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map((p) => {
+      const cat = state.categories.find((c) => c.slug === p.categorySlug);
+      return `
+        <tr>
+          <td>
+            <div class="prod-cell">
+              <img src="${esc(p.image || 'assets/products/sindoor-kurta.svg')}" alt="" />
+              <div>
+                <strong>${esc(p.name)}</strong>
+                <small>${esc(p.sku)} • ${esc(p.fabric || '')} • ${esc((p.sizes || []).join(', '))}</small>
+              </div>
+            </div>
+          </td>
+          <td>${esc(cat ? cat.name : p.categorySlug)}</td>
+          <td><strong>${formatINR(p.price)}</strong><br/><small style="text-decoration:line-through;color:var(--ink-muted);">${formatINR(p.mrp)}</small></td>
+          <td>
+            <select class="mini-btn" data-quick-avail="${esc(p.id)}">
+              <option value="in_stock" ${p.availability === 'in_stock' ? 'selected' : ''}>Ready to Ship</option>
+              <option value="warehouse_only" ${p.availability === 'warehouse_only' ? 'selected' : ''}>Warehouse Only</option>
+              <option value="made_to_order" ${p.availability === 'made_to_order' ? 'selected' : ''}>Made to Order</option>
+              <option value="out_of_stock" ${p.availability === 'out_of_stock' ? 'selected' : ''}>Out of Stock</option>
+            </select>
+          </td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="mini-btn" data-edit-prod="${esc(p.id)}">Edit</button>
+              <button type="button" class="mini-btn del" data-del-prod="${esc(p.id)}">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderCategoriesTable() {
+    const tbody = document.getElementById('admin-categories-tbody');
+    const sorted = [...state.categories].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+    tbody.innerHTML = sorted.map((c) => `
+      <tr>
+        <td>
+          <div class="prod-cell">
+            <img src="${esc(c.image || 'assets/products/sindoor-kurta.svg')}" alt="" />
+            <div><strong>${esc(c.name)}</strong><small>${esc(c.gujarati || '')}</small></div>
+          </div>
+        </td>
+        <td><code>${esc(c.slug)}</code></td>
+        <td>${Number(c.sortOrder || 1)}</td>
+        <td>${c.active === false ? 'Hidden' : 'Active'}</td>
+        <td>
+          <div class="row-actions">
+            <button type="button" class="mini-btn" data-edit-cat="${esc(c.id)}">Edit</button>
+            <button type="button" class="mini-btn del" data-del-cat="${esc(c.id)}">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function renderOrdersList() {
+    const list = document.getElementById('admin-orders-list');
+    if (state.orders.length === 0) {
+      list.innerHTML = '<div class="info-banner">No orders placed yet. Orders from checkout will appear here automatically.</div>';
+      return;
+    }
+
+    list.innerHTML = state.orders.map((o) => {
+      const itemsHtml = (o.items || []).map((i) =>
+        `<div>• ${esc(i.name)} (${esc(i.size)}) × ${i.qty} — ${formatINR(i.price * i.qty)}</div>`
+      ).join('');
+      return `
+        <div class="order-card">
+          <div class="order-top">
+            <div>
+              <strong>${esc(o.id)}</strong> • ${esc(o.customerName)} (${esc(o.phone)})
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <strong>${formatINR(o.total)}</strong>
+              <select class="mini-btn" data-order-status="${esc(o.id)}">
+                ${['Pending', 'Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'].map((st) =>
+                  `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`
+                ).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="order-items">${itemsHtml}</div>
+          <div class="order-meta">Payment: ${esc(o.paymentMethod)} • Address: ${esc(o.address)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function populateSettingsForm() {
+    const form = document.getElementById('settings-form');
+    const s = state.settings;
+    form.announcementText.value = s.announcementText || '';
+    form.whatsappNumber.value = s.whatsappNumber || '';
+    form.supportEmail.value = s.supportEmail || '';
+    form.freeShippingAbove.value = s.freeShippingAbove ?? 1999;
+    form.shippingFee.value = s.shippingFee ?? 99;
+    form.promoCode.value = s.promoCode || '';
+    form.promoDiscountPct.value = s.promoDiscountPct ?? 10;
+    form.comingSoonMode.checked = Boolean(s.comingSoonMode);
+  }
+
+  function openProductModal(product) {
+    const form = document.getElementById('product-form');
+    form.reset();
+    document.getElementById('prod-modal-title').textContent = product ? 'Edit Product' : 'Add Product';
+
+    if (product) {
+      form.id.value = product.id;
+      form.name.value = product.name || '';
+      form.sku.value = product.sku || '';
+      form.categorySlug.value = product.categorySlug || (state.categories[0]?.slug || 'kurtas');
+      form.availability.value = product.availability || 'in_stock';
+      form.price.value = product.price || 0;
+      form.mrp.value = product.mrp || product.price || 0;
+      form.fabric.value = product.fabric || '';
+      form.occasion.value = product.occasion || '';
+      form.silhouette.value = product.silhouette || '';
+      form.badge.value = product.badge || '';
+      form.color.value = product.color || '';
+      form.colorHex.value = product.colorHex || '#9E1422';
+      form.image.value = product.image || '';
+      form.description.value = product.description || '';
+      form.featured.checked = Boolean(product.featured);
+      const sizes = product.sizes || [];
+      document.querySelectorAll('#prod-size-checks input').forEach((cb) => {
+        cb.checked = sizes.includes(cb.value);
+      });
+    } else {
+      form.id.value = '';
+      form.availability.value = 'in_stock';
+      form.colorHex.value = '#9E1422';
+      form.image.value = 'assets/products/sindoor-kurta.svg';
+      document.querySelectorAll('#prod-size-checks input').forEach((cb) => {
+        cb.checked = ['S', 'M', 'L', 'XL'].includes(cb.value);
+      });
+    }
+
+    document.getElementById('product-modal').hidden = false;
+  }
+
+  function openCategoryModal(category) {
+    const form = document.getElementById('category-form');
+    form.reset();
+    document.getElementById('cat-modal-title').textContent = category ? 'Edit Category' : 'Add Category';
+    if (category) {
+      form.id.value = category.id;
+      form.name.value = category.name || '';
+      form.slug.value = category.slug || '';
+      form.gujarati.value = category.gujarati || '';
+      form.image.value = category.image || '';
+      form.sortOrder.value = category.sortOrder || 1;
+      form.active.checked = category.active !== false;
+    } else {
+      form.id.value = '';
+      form.sortOrder.value = state.categories.length + 1;
+      form.active.checked = true;
+      form.image.value = 'assets/products/sindoor-kurta.svg';
+    }
+    document.getElementById('category-modal').hidden = false;
+  }
+
+  // Compress uploaded photo cleanly so it fits inside D1/localStorage easily
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 540;
+          const scale = Math.min(1, maxW / img.width);
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.onerror = () => reject(new Error('Invalid image file'));
+        img.src = reader.result;
+      };
+      reader.onerror = () => reject(new Error('Could not read file'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll('.nav-tab').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.tab === tabName);
+    });
+    document.querySelectorAll('.tab-panel').forEach((panel) => {
+      panel.hidden = panel.id !== `tab-${tabName}`;
+    });
+  }
+
+  function bindEvents() {
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('login-error');
+      errEl.hidden = true;
+      const password = document.getElementById('admin-password').value;
+      try {
+        await window.TadkoAPI.adminLogin(password);
+        await loadDashboard();
+        showApp();
+      } catch (err) {
+        errEl.textContent = err.message || 'Login failed';
+        errEl.hidden = false;
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      window.TadkoAPI.logout();
+      window.location.reload();
+    });
+
+    document.querySelector('.admin-nav').addEventListener('click', (e) => {
+      const btn = e.target.closest('.nav-tab');
+      if (btn) switchTab(btn.dataset.tab);
+    });
+
+    document.getElementById('quick-add-prod-btn').addEventListener('click', () => {
+      switchTab('products');
+      openProductModal(null);
+    });
+    document.getElementById('add-product-btn').addEventListener('click', () => openProductModal(null));
+    document.getElementById('add-category-btn').addEventListener('click', () => openCategoryModal(null));
+
+    document.getElementById('close-prod-modal').addEventListener('click', () => {
+      document.getElementById('product-modal').hidden = true;
+    });
+    document.getElementById('close-cat-modal').addEventListener('click', () => {
+      document.getElementById('category-modal').hidden = true;
+    });
+
+    document.getElementById('admin-prod-search').addEventListener('input', renderProductsTable);
+    document.getElementById('admin-prod-cat-filter').addEventListener('change', renderProductsTable);
+
+    // Product image file upload compression
+    document.getElementById('prod-image-file').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageFile(file);
+        document.getElementById('prod-image-url').value = dataUrl;
+        toast('Photo attached & compressed');
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+
+    // Save Product
+    document.getElementById('product-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const sizes = Array.from(document.querySelectorAll('#prod-size-checks input:checked')).map((c) => c.value);
+      const payload = {
+        id: form.id.value ? Number(form.id.value) : null,
+        name: form.name.value.trim(),
+        sku: form.sku.value.trim(),
+        categorySlug: form.categorySlug.value,
+        availability: form.availability.value,
+        price: Number(form.price.value),
+        mrp: Number(form.mrp.value),
+        fabric: form.fabric.value.trim(),
+        occasion: form.occasion.value.trim(),
+        silhouette: form.silhouette.value.trim(),
+        badge: form.badge.value.trim(),
+        color: form.color.value.trim(),
+        colorHex: form.colorHex.value,
+        image: form.image.value.trim() || 'assets/products/sindoor-kurta.svg',
+        description: form.description.value.trim(),
+        featured: form.featured.checked,
+        sizes: sizes.length ? sizes : ['Free Size']
+      };
+
+      try {
+        await window.TadkoAPI.saveProduct(payload);
+        document.getElementById('product-modal').hidden = true;
+        await loadDashboard();
+        toast('Product saved!');
+      } catch (err) {
+        toast(err.message || 'Failed to save product');
+      }
+    });
+
+    // Save Category
+    document.getElementById('category-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const slug = form.slug.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+      const payload = {
+        id: form.id.value ? Number(form.id.value) : null,
+        name: form.name.value.trim(),
+        slug,
+        gujarati: form.gujarati.value.trim(),
+        image: form.image.value.trim() || 'assets/products/sindoor-kurta.svg',
+        sortOrder: Number(form.sortOrder.value || 1),
+        active: form.active.checked
+      };
+      try {
+        await window.TadkoAPI.saveCategory(payload);
+        document.getElementById('category-modal').hidden = true;
+        await loadDashboard();
+        toast('Category saved!');
+      } catch (err) {
+        toast(err.message || 'Failed to save category');
+      }
+    });
+
+    // Table delegations
+    document.getElementById('admin-products-tbody').addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-edit-prod]');
+      if (editBtn) {
+        const p = state.products.find((item) => String(item.id) === String(editBtn.dataset.editProd));
+        if (p) openProductModal(p);
+        return;
+      }
+      const delBtn = e.target.closest('[data-del-prod]');
+      if (delBtn && confirm('Delete this product?')) {
+        await window.TadkoAPI.deleteProduct(delBtn.dataset.delProd);
+        await loadDashboard();
+        toast('Product deleted');
+      }
+    });
+
+    document.getElementById('admin-products-tbody').addEventListener('change', async (e) => {
+      const sel = e.target.closest('[data-quick-avail]');
+      if (!sel) return;
+      const p = state.products.find((item) => String(item.id) === String(sel.dataset.quickAvail));
+      if (!p) return;
+      await window.TadkoAPI.saveProduct({ ...p, availability: sel.value });
+      toast('Availability updated');
+    });
+
+    document.getElementById('admin-categories-tbody').addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-edit-cat]');
+      if (editBtn) {
+        const c = state.categories.find((item) => String(item.id) === String(editBtn.dataset.editCat));
+        if (c) openCategoryModal(c);
+        return;
+      }
+      const delBtn = e.target.closest('[data-del-cat]');
+      if (delBtn && confirm('Delete this category?')) {
+        await window.TadkoAPI.deleteCategory(delBtn.dataset.delCat);
+        await loadDashboard();
+        toast('Category deleted');
+      }
+    });
+
+    document.getElementById('admin-orders-list').addEventListener('change', async (e) => {
+      const sel = e.target.closest('[data-order-status]');
+      if (!sel) return;
+      await window.TadkoAPI.updateOrderStatus(sel.dataset.orderStatus, sel.value);
+      toast(`Order updated to ${sel.value}`);
+    });
+
+    // Settings Save
+    document.getElementById('settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const payload = {
+        announcementText: form.announcementText.value.trim(),
+        whatsappNumber: form.whatsappNumber.value.trim(),
+        supportEmail: form.supportEmail.value.trim(),
+        freeShippingAbove: Number(form.freeShippingAbove.value || 1999),
+        shippingFee: Number(form.shippingFee.value || 99),
+        promoCode: form.promoCode.value.trim().toUpperCase(),
+        promoDiscountPct: Number(form.promoDiscountPct.value || 0),
+        comingSoonMode: form.comingSoonMode.checked
+      };
+      await window.TadkoAPI.saveSettings(payload);
+      await loadDashboard();
+      toast('Store settings saved!');
+    });
+
+    // Backup Export/Import/Reset
+    document.getElementById('export-json-btn').addEventListener('click', () => {
+      const json = window.TadkoAPI.exportLocalJson();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tadkochhayo-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('import-json-input').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        window.TadkoAPI.importLocalJson(text);
+        await loadDashboard();
+        toast('Backup imported!');
+      } catch (err) {
+        toast(err.message || 'Invalid JSON file');
+      }
+    });
+
+    document.getElementById('reset-demo-btn').addEventListener('click', async () => {
+      if (!confirm('Reset local catalog back to default Rajwadi demo items?')) return;
+      window.TadkoAPI.resetLocalDemo();
+      await loadDashboard();
+      toast('Demo catalog restored');
+    });
+  }
+
+  init();
+})();

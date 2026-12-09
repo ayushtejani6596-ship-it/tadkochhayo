@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#6e0a14" />
+  <title>Tadko Chhayo | Royal Rajwadi Women's Ethnic Wear — tadkochhayo.com</title>
+  <meta name="description" content="Shop Tadko Chhayo (તડકો છાંયો) — Royal Rajwadi Kurtas, Kurta Sets, Bandhani & Patola Sarees, Anarkalis, and Bridal Lehengas. Free shipping available." />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/favicon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Sans+Gujarati:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/store.css" />
+</head>
+<body>
+  <!-- Top Royal Announcement Bar -->
+  <div class="announcement-bar">
+    <div class="announcement-inner" id="announcement-text">
+      ✦ RAJWADI FESTIVE EDIT LIVE • USE CODE RAJWADI10 FOR 10% OFF • FREE SHIPPING ABOVE ₹1,999 ✦
+    </div>
+  </div>
+
+  <!-- Sticky Header -->
+  <header class="site-header">
+    <div class="header-main container">
+      <div class="header-left">
+        <button class="icon-btn mobile-menu-btn" id="mobile-nav-btn" aria-label="Open categories menu">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 6h18M3 12h18M3 18h18"/>
+          </svg>
+        </button>
+        <a href="#top" class="brand-link" id="brand-home-link">
+          <span class="brand-logo-wrap">
+            <img src="assets/logo.jpg" alt="Tadko Chhayo" width="920" height="580" />
+          </span>
+          <span class="brand-text">
+            <span class="brand-title">Tadko Chhayo</span>
+            <span class="brand-sub" lang="gu">તડકો છાંયો • રાજવાડી સંગ્રહ</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="header-search">
+        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <input
+          type="search"
+          id="search-input"
+          placeholder="Search kurtas, bandhani sarees, silk, bridal..."
+          aria-label="Search ethnic wear"
+        />
+      </div>
+
+      <div class="header-actions">
+        <a href="admin.html" class="admin-pill" title="Manage products, categories & orders">Admin</a>
+        <button class="icon-btn" id="wishlist-btn" aria-label="Wishlist">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+          <span class="count-badge" id="wishlist-count">0</span>
+        </button>
+        <button class="icon-btn bag-btn" id="bag-btn" aria-label="Shopping Bag">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+          <span class="count-badge" id="bag-count">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Category Navigation Bar -->
+    <nav class="cat-nav" aria-label="Ethnic Wear Categories">
+      <div class="container cat-nav-inner" id="top-category-nav">
+        <!-- Populated dynamically -->
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- Rajwadi Editorial Hero -->
+    <section class="rajwadi-hero">
+      <div class="hero-texture" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-kicker">
+            <span class="kicker-dot"></span>
+            <span lang="gu">રાજવાડી પહેરવેશ</span>
+            <span>•</span>
+            <span>ROYAL HERITAGE EDIT</span>
+          </div>
+          <h1>Grace Woven in <span>Crimson &amp; Gold</span></h1>
+          <p class="hero-desc">
+            Discover handcrafted Kurtas, Bandhani &amp; Patola Sarees, Kalidar Anarkalis, and Bridal Lehengas — crafted for timeless Indian celebrations.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#catalog-section" class="btn-gold" id="hero-explore-btn">Explore Collection</a>
+            <button type="button" class="btn-outline-cream" id="hero-kurtas-btn">Shop Kurtas &amp; Sets</button>
+          </div>
+          <div class="hero-trust-strip">
+            <span>✦ Authentic Zari &amp; Bandhej</span>
+            <span>✦ Sizes XS to XXL</span>
+            <span>✦ Pan-India Delivery</span>
+          </div>
+        </div>
+
+        <div class="hero-showcase" aria-hidden="true">
+          <div class="jharokha-frame">
+            <img src="assets/products/royal-bridal-lehenga.svg" alt="" class="showcase-img" />
+            <div class="showcase-caption">
+              <span>Shaadi &amp; Festive Edit</span>
+              <strong>Tadko Chhayo Couture</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Shop by Category Strip (Libas Style Visual Tiles) -->
+    <section class="category-strip-section container">
+      <div class="section-heading-row">
+        <div>
+          <span class="eyebrow">Shop By Category</span>
+          <h2>Curated Rajwadi Wardrobe</h2>
+        </div>
+        <button class="text-link-btn" id="view-all-cat-btn">View All Pieces →</button>
+      </div>
+      <div class="category-strip" id="category-cards-strip">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Main Libas-Style Filter + Product Collection Section -->
+    <section class="catalog-section container" id="catalog-section">
+      <div class="catalog-header">
+        <div>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <span>Home</span>
+            <span>/</span>
+            <span id="breadcrumb-category">All Collections</span>
+          </nav>
+          <h2 class="collection-title" id="collection-heading">All Royal Ethnic Wear</h2>
+        </div>
+
+        <div class="catalog-controls">
+          <button class="mobile-filter-btn" id="mobile-filter-open">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+            </svg>
+            Filters
+          </button>
+
+          <label class="sort-wrap">
+            <span>Sort:</span>
+            <select id="sort-select" aria-label="Sort products">
+              <option value="featured">Featured</option>
+              <option value="newest">Newest First</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="discount">Biggest Discount</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Active Filter Chips -->
+      <div class="active-filters-bar" id="active-filters-bar" hidden>
+        <div class="active-chips" id="active-chips"></div>
+        <button class="clear-filters-btn" id="clear-all-filters">Clear All</button>
+      </div>
+
+      <div class="catalog-layout">
+        <!-- Left Faceted Filter Sidebar (Desktop + Slide-over on Mobile) -->
+        <aside class="filter-sidebar" id="filter-sidebar" aria-label="Product Filters">
+          <div class="filter-drawer-head">
+            <h3>Filter Collection</h3>
+            <button class="icon-btn close-filter-btn" id="close-filter-btn" aria-label="Close filters">✕</button>
+          </div>
+
+          <div class="filter-groups" id="filter-groups">
+            <!-- Category Filter -->
+            <details class="filter-group" open>
+              <summary>Category</summary>
+              <div class="filter-options" id="filter-categories"></div>
+            </details>
+
+            <!-- Availability Filter (like Libas inventory filter) -->
+            <details class="filter-group" open>
+              <summary>Availability</summary>
+              <div class="filter-options" id="filter-availability">
+                <label class="check-opt"><input type="checkbox" value="in_stock" data-filter="availability" /> <span>Ready to Ship</span></label>
+                <label class="check-opt"><input type="checkbox" value="warehouse_only" data-filter="availability" /> <span>Warehouse / Boutique</span></label>
+                <label class="check-opt"><input type="checkbox" value="made_to_order" data-filter="availability" /> <span>Made to Order</span></label>
+              </div>
+            </details>
+
+            <!-- Size Filter -->
+            <details class="filter-group" open>
+              <summary>Size</summary>
+              <div class="size-chip-grid" id="filter-sizes">
+                <button type="button" class="size-filter-chip" data-size="XS">XS</button>
+                <button type="button" class="size-filter-chip" data-size="S">S</button>
+                <button type="button" class="size-filter-chip" data-size="M">M</button>
+                <button type="button" class="size-filter-chip" data-size="L">L</button>
+                <button type="button" class="size-filter-chip" data-size="XL">XL</button>
+                <button type="button" class="size-filter-chip" data-size="XXL">XXL</button>
+                <button type="button" class="size-filter-chip" data-size="Free Size">Free Size</button>
+              </div>
+            </details>
+
+            <!-- Price Filter -->
+            <details class="filter-group" open>
+              <summary>Price Range</summary>
+              <div class="filter-options" id="filter-price">
+                <label class="check-opt"><input type="radio" name="priceRange" value="all" checked /> <span>All Prices</span></label>
+                <label class="check-opt"><input type="radio" name="priceRange" value="0-1999" /> <span>Under ₹1,999</span></label>
+                <label class="check-opt"><input type="radio" name="priceRange" value="2000-3999" /> <span>₹2,000 – ₹3,999</span></label>
+                <label class="check-opt"><input type="radio" name="priceRange" value="4000-6999" /> <span>₹4,000 – ₹6,999</span></label>
+                <label class="check-opt"><input type="radio" name="priceRange" value="7000-999999" /> <span>₹7,000 &amp; Above</span></label>
+              </div>
+            </details>
+
+            <!-- Fabric Filter -->
+            <details class="filter-group">
+              <summary>Fabric</summary>
+              <div class="filter-options" id="filter-fabrics"></div>
+            </details>
+
+            <!-- Color Filter -->
+            <details class="filter-group">
+              <summary>Color</summary>
+              <div class="color-swatch-list" id="filter-colors"></div>
+            </details>
+
+            <!-- Occasion Filter -->
+            <details class="filter-group">
+              <summary>Occasion</summary>
+              <div class="filter-options" id="filter-occasions"></div>
+            </details>
+          </div>
+
+          <div class="filter-drawer-foot">
+            <button type="button" class="btn-outline-maroon" id="drawer-reset-btn">Reset</button>
+            <button type="button" class="btn-maroon" id="drawer-apply-btn">Show Results</button>
+          </div>
+        </aside>
+
+        <!-- Product Grid -->
+        <div class="catalog-content">
+          <div class="results-meta" id="results-meta">Loading collection...</div>
+          <div class="product-grid" id="product-grid">
+            <!-- Rendered by store.js -->
+          </div>
+          <div class="empty-state" id="empty-state" hidden>
+            <div class="empty-icon">✦</div>
+            <h3>No pieces match these filters</h3>
+            <p>Try clearing one or more filters to explore our full Rajwadi ethnic collection.</p>
+            <button type="button" class="btn-maroon" id="empty-reset-btn">Reset Filters</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rajwadi Heritage Promise Band -->
+    <section class="heritage-band">
+      <div class="container heritage-grid">
+        <div class="heritage-item">
+          <span class="h-icon">❖</span>
+          <h3>Authentic Craftsmanship</h3>
+          <p>Curated Bandhani, Patola, Chanderi &amp; Zari weaves celebrating Gujarat &amp; Rajasthan.</p>
+        </div>
+        <div class="heritage-item">
+          <span class="h-icon">❖</span>
+          <h3>Tailored Fit XS–XXL</h3>
+          <p>Thoughtful silhouettes designed for comfort from everyday workwear to grand weddings.</p>
+        </div>
+        <div class="heritage-item">
+          <span class="h-icon">❖</span>
+          <h3>Easy WhatsApp &amp; COD</h3>
+          <p>Order directly online or confirm sizes and custom styling with our boutique team on WhatsApp.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Royal Footer -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <img src="assets/logo.jpg" alt="Tadko Chhayo" class="footer-logo" />
+        <p><strong>Tadko Chhayo (તડકો છાંયો)</strong> — Women's Ethnic Wear celebrating royal Indian tradition with modern grace.</p>
+      </div>
+      <div>
+        <h4>Collections</h4>
+        <ul class="footer-links" id="footer-cat-links"></ul>
+      </div>
+      <div>
+        <h4>Store &amp; Admin</h4>
+        <ul class="footer-links">
+          <li><a href="admin.html">Admin Panel</a></li>
+          <li><a href="coming-soon.html">Coming Soon Page</a></li>
+          <li><a href="#catalog-section" id="footer-wishlist-link">Saved Wishlist</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Boutique Desk</h4>
+        <p class="footer-contact" id="footer-contact-info">
+          tadkochhayo.com<br />
+          hello@tadkochhayo.com
+        </p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner">
+        <span>&copy; <span id="footer-year">2026</span> Tadko Chhayo. All rights reserved.</span>
+        <span>Hosted on Cloudflare • Rajwadi Heritage Theme</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Nav Drawer -->
+  <div class="backdrop" id="backdrop" hidden></div>
+
+  <!-- Product Detail Modal -->
+  <div class="modal" id="product-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pm-title">
+    <div class="modal-card product-modal-card">
+      <button class="modal-close" id="pm-close" aria-label="Close product details">✕</button>
+      <div class="pm-grid">
+        <div class="pm-media">
+          <img id="pm-image" src="" alt="" />
+          <span class="pm-badge" id="pm-badge" hidden></span>
+        </div>
+        <div class="pm-info">
+          <div class="pm-meta-top">
+            <span id="pm-sku"></span>
+            <span class="avail-pill" id="pm-availability"></span>
+          </div>
+          <h2 id="pm-title"></h2>
+          <div class="pm-price-row">
+            <span class="pm-price" id="pm-price"></span>
+            <span class="pm-mrp" id="pm-mrp"></span>
+            <span class="pm-discount" id="pm-discount"></span>
+          </div>
+          <p class="pm-desc" id="pm-desc"></p>
+
+          <div class="pm-specs">
+            <div><span>Fabric</span><strong id="pm-fabric"></strong></div>
+            <div><span>Color</span><strong id="pm-color"></strong></div>
+            <div><span>Occasion</span><strong id="pm-occasion"></strong></div>
+            <div><span>Silhouette</span><strong id="pm-silhouette"></strong></div>
+          </div>
+
+          <div class="pm-size-head">
+            <span>Select Size</span>
+            <button type="button" class="text-link-btn" id="size-guide-toggle">Size Guide</button>
+          </div>
+          <div class="pm-sizes" id="pm-sizes"></div>
+
+          <div class="size-guide-box" id="size-guide-box" hidden>
+            <table>
+              <thead><tr><th>Size</th><th>Bust (in)</th><th>Waist (in)</th><th>Hip (in)</th></tr></thead>
+              <tbody>
+                <tr><td>XS</td><td>34</td><td>28</td><td>36</td></tr>
+                <tr><td>S</td><td>36</td><td>30</td><td>38</td></tr>
+                <tr><td>M</td><td>38</td><td>32</td><td>40</td></tr>
+                <tr><td>L</td><td>40</td><td>34</td><td>42</td></tr>
+                <tr><td>XL</td><td>42</td><td>36</td><td>44</td></tr>
+                <tr><td>XXL</td><td>44</td><td>38</td><td>46</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pm-actions">
+            <button type="button" class="btn-maroon pm-add-btn" id="pm-add-bag">Add to Bag</button>
+            <button type="button" class="btn-gold pm-wa-btn" id="pm-whatsapp-btn">Order on WhatsApp</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wishlist Drawer -->
+  <aside class="side-drawer" id="wishlist-drawer" hidden aria-label="Wishlist">
+    <div class="drawer-head">
+      <h3>Your Wishlist</h3>
+      <button class="icon-btn" id="close-wishlist" aria-label="Close wishlist">✕</button>
+    </div>
+    <div class="drawer-body" id="wishlist-items"></div>
+  </aside>
+
+  <!-- Shopping Bag & Checkout Drawer -->
+  <aside class="side-drawer" id="bag-drawer" hidden aria-label="Shopping Bag">
+    <div class="drawer-head">
+      <h3>Royal Shopping Bag</h3>
+      <button class="icon-btn" id="close-bag" aria-label="Close bag">✕</button>
+    </div>
+
+    <div class="drawer-body" id="bag-body">
+      <div id="bag-items-view">
+        <div id="bag-items"></div>
+
+        <div class="promo-row" id="promo-row">
+          <input type="text" id="promo-input" placeholder="Promo code (e.g. RAJWADI10)" />
+          <button type="button" class="btn-outline-maroon" id="apply-promo-btn">Apply</button>
+        </div>
+        <div class="promo-msg" id="promo-msg"></div>
+
+        <div class="bag-summary" id="bag-summary">
+          <div class="sum-row"><span>Subtotal</span><strong id="sum-subtotal">₹0</strong></div>
+          <div class="sum-row" id="sum-discount-row" hidden><span>Promo Discount</span><strong id="sum-discount">-₹0</strong></div>
+          <div class="sum-row"><span>Shipping</span><strong id="sum-shipping">₹0</strong></div>
+          <div class="sum-row sum-total"><span>Total</span><strong id="sum-total">₹0</strong></div>
+        </div>
+
+        <button type="button" class="btn-maroon full-w" id="proceed-checkout-btn">Proceed to Checkout</button>
+      </div>
+
+      <!-- Checkout Form View -->
+      <form id="checkout-form" hidden>
+        <button type="button" class="text-link-btn back-bag-btn" id="back-to-bag-btn">← Back to Bag</button>
+        <h4 class="checkout-title">Delivery &amp; Order Details</h4>
+        <label class="field">
+          <span>Full Name *</span>
+          <input type="text" name="customerName" required placeholder="e.g. Meera Jadeja" />
+        </label>
+        <label class="field">
+          <span>Phone / WhatsApp *</span>
+          <input type="tel" name="phone" required placeholder="+91 98XXXXXXXX" />
+        </label>
+        <label class="field">
+          <span>Email (optional)</span>
+          <input type="email" name="email" placeholder="you@example.com" />
+        </label>
+        <label class="field">
+          <span>Complete Address &amp; Pincode *</span>
+          <textarea name="address" rows="3" required placeholder="House/Flat, Street, City, State - Pincode"></textarea>
+        </label>
+        <label class="field">
+          <span>Payment Preference</span>
+          <select name="paymentMethod">
+            <option value="COD">Cash on Delivery (COD)</option>
+            <option value="UPI">UPI / Bank Transfer</option>
+            <option value="WhatsApp">Confirm on WhatsApp</option>
+          </select>
+        </label>
+        <div class="checkout-total-pill">
+          Order Total: <strong id="checkout-total-display">₹0</strong>
+        </div>
+        <button type="submit" class="btn-maroon full-w" id="place-order-submit">Place Royal Order</button>
+      </form>
+
+      <!-- Order Success View -->
+      <div id="order-success-view" hidden>
+        <div class="success-seal">✦</div>
+        <h4>Order Placed Successfully!</h4>
+        <p class="success-id">Order ID: <strong id="confirmed-order-id"></strong></p>
+        <p class="success-note">Thank you for shopping with Tadko Chhayo. Our boutique team will confirm dispatch shortly.</p>
+        <a href="#" target="_blank" rel="noopener" class="btn-gold full-w" id="confirm-wa-link">Send Summary on WhatsApp</a>
+        <button type="button" class="btn-outline-maroon full-w" id="continue-shopping-btn">Continue Shopping</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/catalog-seed.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+</body>
+</html>

@@ -1,0 +1,681 @@
+/* =========================================================
+   TADKO CHHAYO — Coming Soon Stylesheet
+   Rich Red Textile Texture • Live Animations • Mobile & PC
+   ========================================================= */
+
+:root {
+  --red-deepest: #380308;
+  --red-deep: #5e0710;
+  --red-royal: #8a0f1c;
+  --red-crimson: #a81826;
+  --gold-light: #fff3d1;
+  --gold-bright: #f5d380;
+  --gold-antique: #d49e45;
+  --cream-ivory: #f6efe6;
+  --text-cream: rgba(255, 245, 232, 0.92);
+  --text-muted: rgba(255, 232, 206, 0.78);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  overflow-x: hidden;
+  background-color: var(--red-deep);
+  color: var(--text-cream);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* =========================================================
+   Layered Red Textured Background
+   ========================================================= */
+.bg-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Layer 1: Living Crimson Silk Gradient */
+.bg-silk {
+  position: absolute;
+  inset: -10%;
+  background:
+    radial-gradient(circle at 22% 20%, rgba(186, 30, 46, 0.55) 0%, transparent 50%),
+    radial-gradient(circle at 78% 82%, rgba(145, 16, 30, 0.65) 0%, transparent 55%),
+    linear-gradient(135deg, #4b040b 0%, #860e1a 38%, #a61827 55%, #690813 82%, #3d0309 100%);
+  background-size: 160% 160%;
+  animation: silkFlow 16s ease-in-out infinite alternate;
+}
+
+/* Layer 2: Traditional Indian Bandhani / Jaali Motif */
+.bg-bandhani {
+  position: absolute;
+  inset: -64px;
+  opacity: 0.24;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84' viewBox='0 0 84 84'%3E%3Cg fill='none' stroke='%23f5d380' stroke-width='0.7'%3E%3Cpath d='M42 4 L80 42 L42 80 L4 42 Z' stroke-opacity='0.45'/%3E%3Cpath d='M42 18 L66 42 L42 66 L18 42 Z' stroke-opacity='0.3'/%3E%3Ccircle cx='42' cy='42' r='4.5' fill='%23f5d380' fill-opacity='0.28' stroke='none'/%3E%3Ccircle cx='42' cy='4' r='2' fill='%23f5d380' fill-opacity='0.35' stroke='none'/%3E%3Ccircle cx='80' cy='42' r='2' fill='%23f5d380' fill-opacity='0.35' stroke='none'/%3E%3Ccircle cx='42' cy='80' r='2' fill='%23f5d380' fill-opacity='0.35' stroke='none'/%3E%3Ccircle cx='4' cy='42' r='2' fill='%23f5d380' fill-opacity='0.35' stroke='none'/%3E%3Ccircle cx='0' cy='0' r='2.5' fill='%232e0206' fill-opacity='0.45' stroke='none'/%3E%3Ccircle cx='84' cy='0' r='2.5' fill='%232e0206' fill-opacity='0.45' stroke='none'/%3E%3Ccircle cx='0' cy='84' r='2.5' fill='%232e0206' fill-opacity='0.45' stroke='none'/%3E%3Ccircle cx='84' cy='84' r='2.5' fill='%232e0206' fill-opacity='0.45' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 84px 84px;
+  animation: bandhaniDrift 36s linear infinite;
+}
+
+/* Layer 3: Fine Raw Silk / Woven Linen Fabric Grain */
+.bg-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.34;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+/* Layer 4: Interactive Warm Sunbeam ("Tadko") Glow */
+.bg-sunbeam {
+  position: absolute;
+  inset: 0;
+  --mx: 50%;
+  --my: 42%;
+  background: radial-gradient(
+    circle 520px at var(--mx) var(--my),
+    rgba(255, 206, 118, 0.22) 0%,
+    rgba(218, 60, 56, 0.14) 38%,
+    transparent 74%
+  );
+  transition: background-position 0.25s ease-out;
+  animation: sunPulse 7s ease-in-out infinite alternate;
+}
+
+/* Layer 5: Deep Royal Vignette for Depth */
+.bg-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 45%,
+    rgba(30, 1, 5, 0.58) 100%
+  );
+}
+
+#zari-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* =========================================================
+   Ornamental Corner Borders
+   ========================================================= */
+.frame-ornaments {
+  position: fixed;
+  inset: clamp(8px, 1.8vw, 20px);
+  z-index: 1;
+  pointer-events: none;
+  border: 1px solid rgba(245, 211, 128, 0.16);
+  border-radius: 18px;
+}
+
+.corner {
+  position: absolute;
+  width: clamp(46px, 7vw, 88px);
+  height: clamp(46px, 7vw, 88px);
+  animation: cornerGlow 5s ease-in-out infinite alternate;
+}
+
+.corner-tl { top: 6px; left: 6px; }
+.corner-tr { top: 6px; right: 6px; transform: scaleX(-1); }
+.corner-bl { bottom: 6px; left: 6px; transform: scaleY(-1); }
+.corner-br { bottom: 6px; right: 6px; transform: scale(-1); }
+
+/* =========================================================
+   Main Responsive Layout Shell
+   ========================================================= */
+.page-shell {
+  position: relative;
+  z-index: 2;
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(18px, 3.4vh, 36px) clamp(16px, 4vw, 32px) clamp(14px, 2.5vh, 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(10px, 2vh, 18px);
+}
+
+.hero-card {
+  position: relative;
+  margin: auto 0;
+  width: min(100%, 660px);
+  padding: clamp(20px, 3.8vh, 40px) clamp(16px, 4vw, 44px);
+  border-radius: 26px;
+  background: linear-gradient(
+    165deg,
+    rgba(98, 9, 19, 0.56) 0%,
+    rgba(62, 4, 10, 0.68) 100%
+  );
+  border: 1px solid rgba(245, 211, 128, 0.28);
+  box-shadow:
+    0 24px 64px rgba(22, 1, 4, 0.58),
+    inset 0 1px 0 rgba(255, 238, 195, 0.22),
+    inset 0 0 42px rgba(184, 34, 48, 0.2);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: transform 0.25s ease-out;
+  overflow: hidden;
+}
+
+/* Subtle Rotating Halo Behind Logo */
+.mandala-wrap {
+  position: absolute;
+  top: clamp(-30px, -2vh, 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(230px, 42vw, 350px);
+  height: clamp(230px, 42vw, 350px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.72;
+}
+
+.mandala-ring {
+  width: 100%;
+  height: 100%;
+  animation: rotateSlow 55s linear infinite;
+}
+
+/* =========================================================
+   Live Pill Badge
+   ========================================================= */
+.live-badge {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 14px;
+  margin-bottom: clamp(14px, 2.4vh, 22px);
+  border-radius: 999px;
+  background: rgba(45, 2, 7, 0.55);
+  border: 1px solid rgba(245, 211, 128, 0.34);
+  font-size: clamp(0.72rem, 1.8vw, 0.84rem);
+  letter-spacing: 0.04em;
+  color: var(--gold-light);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffd470;
+  box-shadow: 0 0 0 0 rgba(255, 212, 112, 0.75);
+  animation: livePulse 2s ease-out infinite;
+  flex-shrink: 0;
+}
+
+.guj-tag {
+  font-family: 'Noto Sans Gujarati', sans-serif;
+  font-weight: 500;
+  color: var(--gold-bright);
+}
+
+.sep {
+  opacity: 0.5;
+}
+
+.eng-tag {
+  text-transform: uppercase;
+  font-size: 0.88em;
+  letter-spacing: 0.1em;
+  font-weight: 500;
+}
+
+/* =========================================================
+   Logo Emblem Presentation
+   ========================================================= */
+.logo-stage {
+  position: relative;
+  z-index: 1;
+  width: clamp(210px, 56vw, 330px);
+  margin-bottom: clamp(14px, 2.5vh, 24px);
+  animation: logoFloat 6s ease-in-out infinite;
+}
+
+.logo-frame {
+  position: relative;
+  padding: clamp(6px, 1.2vw, 10px);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f6efe6 0%, #ede0d0 100%);
+  border: 1.5px solid rgba(245, 211, 128, 0.75);
+  box-shadow:
+    0 16px 38px rgba(20, 1, 4, 0.52),
+    0 0 32px rgba(245, 211, 128, 0.18),
+    inset 0 0 0 1px rgba(158, 65, 30, 0.18);
+  overflow: hidden;
+}
+
+.logo-shimmer {
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.45) 48%,
+    rgba(245, 211, 128, 0.28) 52%,
+    transparent 65%
+  );
+  transform: translateX(-120%);
+  animation: logoSheen 5.5s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.brand-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 920 / 580;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+/* =========================================================
+   Live Animated COMING SOON Typography
+   ========================================================= */
+.coming-soon-wrap {
+  position: relative;
+  z-index: 1;
+  margin-bottom: clamp(8px, 1.5vh, 14px);
+}
+
+.coming-soon-title {
+  font-family: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(1.75rem, 6.4vw, 3.25rem);
+  line-height: 1.12;
+  letter-spacing: clamp(0.1em, 0.6vw, 0.2em);
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  text-shadow: 0 6px 24px rgba(25, 0, 4, 0.55);
+}
+
+.word {
+  display: inline-flex;
+}
+
+.word-gap {
+  width: clamp(0.45rem, 2vw, 1.05rem);
+  display: inline-block;
+}
+
+.char {
+  display: inline-block;
+  background: linear-gradient(
+    105deg,
+    #d49e45 0%,
+    #fff4d4 28%,
+    #f6d47d 50%,
+    #fff6dc 72%,
+    #d49e45 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    goldShimmer 4.6s linear infinite,
+    charWave 3.2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.18s), calc(var(--i) * 0.14s);
+  filter: drop-shadow(0 2px 10px rgba(245, 211, 128, 0.22));
+}
+
+/* =========================================================
+   Ornate Divider & Subtitle
+   ========================================================= */
+.ornate-divider {
+  position: relative;
+  z-index: 1;
+  width: min(76%, 300px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 auto clamp(10px, 1.8vh, 16px);
+}
+
+.div-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(245, 211, 128, 0.72) 50%,
+    transparent 100%
+  );
+}
+
+.div-motif {
+  color: var(--gold-bright);
+  font-size: 0.95rem;
+  animation: motifSpin 6s ease-in-out infinite;
+}
+
+.tagline {
+  position: relative;
+  z-index: 1;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.04rem, 2.7vw, 1.34rem);
+  line-height: 1.45;
+  color: var(--text-cream);
+  max-width: 34ch;
+  margin-bottom: clamp(14px, 2.4vh, 22px);
+}
+
+/* =========================================================
+   Live Rotating Collection Showcase Pills
+   ========================================================= */
+.collection-pills {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(6px, 1.4vw, 10px);
+  margin-bottom: clamp(16px, 2.6vh, 24px);
+}
+
+.pill {
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: clamp(0.72rem, 1.7vw, 0.82rem);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: rgba(48, 3, 8, 0.45);
+  border: 1px solid rgba(245, 211, 128, 0.2);
+  transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: default;
+}
+
+.pill.is-active,
+.pill:hover {
+  color: #3d0409;
+  background: linear-gradient(135deg, #fff1ca 0%, #f1c76b 100%);
+  border-color: #fff3d1;
+  box-shadow: 0 4px 18px rgba(245, 211, 128, 0.36);
+  transform: translateY(-2px);
+}
+
+/* =========================================================
+   Woven Progress Thread
+   ========================================================= */
+.loom-progress {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 340px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.loom-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 232, 206, 0.14);
+  overflow: hidden;
+  position: relative;
+}
+
+.loom-fill {
+  position: absolute;
+  top: 0;
+  left: -40%;
+  width: 48%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #d49e45 25%,
+    #fff4d4 55%,
+    #d49e45 80%,
+    transparent 100%
+  );
+  animation: loomSweep 2.8s ease-in-out infinite;
+}
+
+.loom-label {
+  font-size: clamp(0.72rem, 1.8vw, 0.82rem);
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+.loom-label strong {
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+/* =========================================================
+   Footer
+   ========================================================= */
+.site-footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: clamp(0.72rem, 1.7vw, 0.8rem);
+  color: rgba(255, 232, 206, 0.65);
+  letter-spacing: 0.05em;
+  padding-bottom: 2px;
+}
+
+.footer-dot {
+  opacity: 0.45;
+}
+
+/* =========================================================
+   Keyframe Animations
+   ========================================================= */
+@keyframes silkFlow {
+  0% {
+    background-position: 0% 25%;
+    transform: scale(1);
+  }
+  100% {
+    background-position: 100% 75%;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes bandhaniDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(84px, 84px, 0);
+  }
+}
+
+@keyframes sunPulse {
+  0% {
+    opacity: 0.78;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes cornerGlow {
+  0% {
+    opacity: 0.62;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes rotateSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes livePulse {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(255, 212, 112, 0.8);
+  }
+  70% {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 9px rgba(255, 212, 112, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(255, 212, 112, 0);
+  }
+}
+
+@keyframes logoFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes logoSheen {
+  0%, 58% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(130%);
+  }
+}
+
+@keyframes goldShimmer {
+  0% {
+    background-position: 200% 50%;
+  }
+  100% {
+    background-position: -40% 50%;
+  }
+}
+
+@keyframes charWave {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.03);
+  }
+}
+
+@keyframes motifSpin {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.22) rotate(90deg);
+    opacity: 1;
+  }
+}
+
+@keyframes loomSweep {
+  0% {
+    left: -48%;
+  }
+  100% {
+    left: 105%;
+  }
+}
+
+/* =========================================================
+   Responsive Tweaks (Small Phones & Compact Heights)
+   ========================================================= */
+@media (max-width: 480px) {
+  .frame-ornaments {
+    inset: 6px;
+    border-radius: 14px;
+  }
+
+  .hero-card {
+    border-radius: 20px;
+    padding: 18px 14px;
+  }
+
+  .live-badge {
+    padding: 5px 11px;
+    gap: 5px;
+  }
+
+  .pill {
+    padding: 5px 10px;
+  }
+}
+
+@media (max-height: 670px) and (min-width: 640px) {
+  .hero-card {
+    padding: 18px 32px;
+  }
+
+  .logo-stage {
+    width: 210px;
+    margin-bottom: 10px;
+  }
+
+  .live-badge,
+  .tagline,
+  .collection-pills {
+    margin-bottom: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

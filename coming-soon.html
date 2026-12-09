@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#6b0a14" />
+  <title>Tadko Chhayo | Women's Ethnic Wear — Coming Soon</title>
+  <meta name="description" content="Tadko Chhayo (તડકો છાંયો) — Timeless Women's Ethnic Wear. Our curated collection of sarees, kurtis, lehengas, and festive attire is coming soon at tadkochhayo.com." />
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://tadkochhayo.com/" />
+  <meta property="og:title" content="Tadko Chhayo — Women's Ethnic Wear | Coming Soon" />
+  <meta property="og:description" content="તડકો છાંયો • Crafted for grace, warmth, and timeless Indian elegance. Launching soon." />
+  <meta property="og:image" content="https://tadkochhayo.com/assets/logo.jpg" />
+
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/favicon.png" />
+
+  <!-- Fonts with graceful fallback -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Sans+Gujarati:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Layered Red Textured Background -->
+  <div class="bg-stage" aria-hidden="true">
+    <div class="bg-silk"></div>
+    <div class="bg-bandhani"></div>
+    <div class="bg-grain"></div>
+    <div class="bg-sunbeam" id="sunbeam"></div>
+    <div class="bg-vignette"></div>
+    <canvas id="zari-canvas"></canvas>
+  </div>
+
+  <!-- Ornamental Traditional Frame Corners -->
+  <div class="frame-ornaments" aria-hidden="true">
+    <svg class="corner corner-tl" viewBox="0 0 120 120" fill="none">
+      <path d="M10 110V36C10 21.64 21.64 10 36 10H110" stroke="url(#goldGrad)" stroke-width="1.4" stroke-opacity="0.65"/>
+      <path d="M20 96V42C20 29.85 29.85 20 42 20H96" stroke="url(#goldGrad)" stroke-width="0.9" stroke-opacity="0.45" stroke-dasharray="3 4"/>
+      <circle cx="36" cy="36" r="4" fill="url(#goldGrad)" fill-opacity="0.7"/>
+      <path d="M10 64C18 64 24 58 24 50M64 10C64 18 58 24 50 24" stroke="url(#goldGrad)" stroke-width="1" stroke-opacity="0.5"/>
+      <defs>
+        <linearGradient id="goldGrad" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#FCE7B2"/>
+          <stop offset="0.5" stop-color="#D9A44E"/>
+          <stop offset="1" stop-color="#F7D78E"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <svg class="corner corner-tr" viewBox="0 0 120 120" fill="none">
+      <path d="M10 110V36C10 21.64 21.64 10 36 10H110" stroke="url(#goldGrad2)" stroke-width="1.4" stroke-opacity="0.65"/>
+      <path d="M20 96V42C20 29.85 29.85 20 42 20H96" stroke="url(#goldGrad2)" stroke-width="0.9" stroke-opacity="0.45" stroke-dasharray="3 4"/>
+      <circle cx="36" cy="36" r="4" fill="url(#goldGrad2)" fill-opacity="0.7"/>
+      <path d="M10 64C18 64 24 58 24 50M64 10C64 18 58 24 50 24" stroke="url(#goldGrad2)" stroke-width="1" stroke-opacity="0.5"/>
+      <defs>
+        <linearGradient id="goldGrad2" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#FCE7B2"/>
+          <stop offset="0.5" stop-color="#D9A44E"/>
+          <stop offset="1" stop-color="#F7D78E"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <svg class="corner corner-bl" viewBox="0 0 120 120" fill="none">
+      <path d="M10 110V36C10 21.64 21.64 10 36 10H110" stroke="url(#goldGrad3)" stroke-width="1.4" stroke-opacity="0.65"/>
+      <path d="M20 96V42C20 29.85 29.85 20 42 20H96" stroke="url(#goldGrad3)" stroke-width="0.9" stroke-opacity="0.45" stroke-dasharray="3 4"/>
+      <circle cx="36" cy="36" r="4" fill="url(#goldGrad3)" fill-opacity="0.7"/>
+      <path d="M10 64C18 64 24 58 24 50M64 10C64 18 58 24 50 24" stroke="url(#goldGrad3)" stroke-width="1" stroke-opacity="0.5"/>
+      <defs>
+        <linearGradient id="goldGrad3" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#FCE7B2"/>
+          <stop offset="0.5" stop-color="#D9A44E"/>
+          <stop offset="1" stop-color="#F7D78E"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <svg class="corner corner-br" viewBox="0 0 120 120" fill="none">
+      <path d="M10 110V36C10 21.64 21.64 10 36 10H110" stroke="url(#goldGrad4)" stroke-width="1.4" stroke-opacity="0.65"/>
+      <path d="M20 96V42C20 29.85 29.85 20 42 20H96" stroke="url(#goldGrad4)" stroke-width="0.9" stroke-opacity="0.45" stroke-dasharray="3 4"/>
+      <circle cx="36" cy="36" r="4" fill="url(#goldGrad4)" fill-opacity="0.7"/>
+      <path d="M10 64C18 64 24 58 24 50M64 10C64 18 58 24 50 24" stroke="url(#goldGrad4)" stroke-width="1" stroke-opacity="0.5"/>
+      <defs>
+        <linearGradient id="goldGrad4" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#FCE7B2"/>
+          <stop offset="0.5" stop-color="#D9A44E"/>
+          <stop offset="1" stop-color="#F7D78E"/>
+        </linearGradient>
+      </defs>
+    </svg>
+  </div>
+
+  <!-- Main Responsive Stage -->
+  <main class="page-shell">
+    <section class="hero-card" id="hero-card" aria-label="Tadko Chhayo Coming Soon">
+      <!-- Rotating Subtle Mandala Sun Halo behind Logo -->
+      <div class="mandala-wrap" aria-hidden="true">
+        <svg class="mandala-ring" viewBox="0 0 300 300" fill="none">
+          <circle cx="150" cy="150" r="142" stroke="#f4d58d" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="4 7"/>
+          <circle cx="150" cy="150" r="126" stroke="#f4d58d" stroke-opacity="0.14" stroke-width="0.8"/>
+          <g stroke="#f4d58d" stroke-opacity="0.24" stroke-width="1">
+            <line x1="150" y1="2" x2="150" y2="16"/>
+            <line x1="150" y1="284" x2="150" y2="298"/>
+            <line x1="2" y1="150" x2="16" y2="150"/>
+            <line x1="284" y1="150" x2="298" y2="150"/>
+            <line x1="45" y1="45" x2="55" y2="55"/>
+            <line x1="245" y1="245" x2="255" y2="255"/>
+            <line x1="255" y1="45" x2="245" y2="55"/>
+            <line x1="55" y1="245" x2="45" y2="255"/>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Live Status Pill -->
+      <div class="live-badge">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span class="guj-tag" lang="gu">નવો સંગ્રહ ટૂંક સમયમાં</span>
+        <span class="sep" aria-hidden="true">•</span>
+        <span class="eng-tag">Women's Ethnic Wear</span>
+      </div>
+
+      <!-- Logo Emblem -->
+      <div class="logo-stage">
+        <div class="logo-frame">
+          <div class="logo-shimmer" aria-hidden="true"></div>
+          <img
+            src="assets/logo.jpg"
+            alt="Tadko Chhayo (તડકો છાંયો) Logo"
+            class="brand-logo"
+            width="920"
+            height="580"
+          />
+        </div>
+      </div>
+
+      <!-- Animated Coming Soon Headline -->
+      <div class="coming-soon-wrap">
+        <h1 class="coming-soon-title" aria-label="Coming Soon">
+          <span class="word" aria-hidden="true">
+            <span class="char" style="--i:0">C</span><span class="char" style="--i:1">O</span><span class="char" style="--i:2">M</span><span class="char" style="--i:3">I</span><span class="char" style="--i:4">N</span><span class="char" style="--i:5">G</span>
+          </span>
+          <span class="word-gap" aria-hidden="true"></span>
+          <span class="word" aria-hidden="true">
+            <span class="char" style="--i:6">S</span><span class="char" style="--i:7">O</span><span class="char" style="--i:8">O</span><span class="char" style="--i:9">N</span>
+          </span>
+        </h1>
+      </div>
+
+      <!-- Animated Gold Thread Divider -->
+      <div class="ornate-divider" aria-hidden="true">
+        <span class="div-line"></span>
+        <span class="div-motif">✦</span>
+        <span class="div-line"></span>
+      </div>
+
+      <!-- Poetic Subtitle -->
+      <p class="tagline">
+        Timeless Indian silhouettes woven in heritage grace, warmth &amp; tradition.
+      </p>
+
+      <!-- Live Rotating Ethnic Wear Showcase Pills -->
+      <ul class="collection-pills" id="collection-pills" aria-label="Upcoming Collections">
+        <li class="pill is-active">Sarees</li>
+        <li class="pill">Kurtis &amp; Sets</li>
+        <li class="pill">Lehengas</li>
+        <li class="pill">Festive Couture</li>
+      </ul>
+
+      <!-- Woven Progress Indicator -->
+      <div class="loom-progress" aria-label="Website launch in progress">
+        <div class="loom-track">
+          <div class="loom-fill"></div>
+        </div>
+        <span class="loom-label">Weaving our online boutique at <strong>tadkochhayo.com</strong></span>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <span>&copy; <span id="year">2026</span> Tadko Chhayo</span>
+      <span class="footer-dot" aria-hidden="true">•</span>
+      <span>tadkochhayo.com</span>
+    </footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

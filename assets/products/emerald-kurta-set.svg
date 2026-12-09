@@ -1,0 +1,34 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 580" width="460" height="580">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#570A12"/>
+      <stop offset="100%" stop-color="#350409"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0%" stop-color="#FFF2CC" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="460" height="580" fill="url(#bg)"/>
+  <rect width="460" height="580" fill="url(#glow)"/>
+  <!-- Rajwadi Jharokha Arch Frame -->
+  <path d="M36 544 V196 Q36 96 146 66 Q230 34 314 66 Q424 96 424 196 V544 Z" fill="none" stroke="#E7C16B" stroke-opacity="0.48" stroke-width="2"/>
+  <path d="M50 532 V202 Q50 112 152 84 Q230 54 308 84 Q410 112 410 202 V532 Z" fill="none" stroke="#E7C16B" stroke-opacity="0.26" stroke-width="1" stroke-dasharray="4 5"/>
+  <!-- Top Sun Emblem -->
+  <circle cx="230" cy="58" r="7" fill="#E7C16B" fill-opacity="0.75"/>
+      <!-- Flowing Dupatta Drape Behind -->
+    <path d="M148 115 Q116 240 132 455 L174 445 Q162 270 185 130 Z" fill="#8E1320" opacity="0.9" stroke="#E7C16B" stroke-width="1.6"/>
+    <!-- Trousers / Palazzo -->
+    <path d="M180 355 L224 355 L218 485 L172 485 Z" fill="#8E1320" stroke="#E7C16B" stroke-width="1.6"/>
+    <path d="M236 355 L280 355 L288 485 L242 485 Z" fill="#8E1320" stroke="#E7C16B" stroke-width="1.6"/>
+    <!-- Kurta Top -->
+    <path d="M170 118 L210 105 L250 105 L290 118 L334 218 L306 234 L284 182 L288 378 L172 378 L176 182 L154 234 L126 218 Z" fill="#145943" stroke="#E7C16B" stroke-width="2.2"/>
+    <path d="M206 108 Q230 142 254 108 L264 168 Q230 184 196 168 Z" fill="#8E1320" stroke="#E7C16B" stroke-width="1.8"/>
+    <rect x="172" y="354" width="116" height="24" fill="#8E1320" stroke="#E7C16B" stroke-width="1.5"/>
+    <g fill="#E7C16B" opacity="0.85">
+      <circle cx="202" cy="225" r="3"/><circle cx="258" cy="225" r="3"/>
+      <circle cx="230" cy="268" r="4"/><circle cx="202" cy="312" r="3"/><circle cx="258" cy="312" r="3"/>
+    </g>
+  <!-- Footer Seal -->
+  <text x="230" y="528" text-anchor="middle" fill="#E7C16B" fill-opacity="0.72" font-family="Georgia, serif" font-size="11" letter-spacing="3.5">TADKO CHHAYO</text>
+</svg>
