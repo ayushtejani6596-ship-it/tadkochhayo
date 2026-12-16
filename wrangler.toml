@@ -6,6 +6,7 @@ compatibility_date = "2026-12-01"
 directory = "."
 binding = "ASSETS"
 
-# After creating your free D1 database in Cloudflare:
-#   Storage & Databases -> D1 SQL Database -> Create "tadkochhayo_db"
-# Bind it in Workers & Pages -> tadkochhayo -> Settings -> Bindings -> D1 database (Variable name: DB)
+[[d1_databases]]
+binding = "DB"
+database_name = "tadkochhayo_db"
+database_id = "0eb74c70-2b0d-436e-8436-803daa5457a2"
