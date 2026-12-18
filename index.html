@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/store.css?v=4" />
+  <link rel="stylesheet" href="css/store.css?v=5" />
 </head>
 <body>
   <!-- Top Live Royal Announcement Ticker -->
@@ -141,7 +141,7 @@
       </div>
     </section>
 
-    <!-- Shop by Category Strip (Libas Style Visual Tiles) -->
+    <!-- Shop by Category Strip (Biba Inspired Visual Arches) -->
     <section class="category-strip-section container">
       <div class="section-heading-row">
         <div>
@@ -152,6 +152,46 @@
       </div>
       <div class="category-strip" id="category-cards-strip">
         <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Jaypore & Biba Inspired Curated Occasion & Craft Edits -->
+    <section class="curated-edits-section container" aria-label="Curated Edits">
+      <div class="section-heading-row">
+        <div>
+          <span class="eyebrow">Artisanal Edits</span>
+          <h2>Shop By Occasion &amp; Craft</h2>
+        </div>
+      </div>
+      <div class="curated-edits-grid" id="curated-edits-grid">
+        <button type="button" class="edit-tile" data-edit-occasion="Wedding &amp; Bridal">
+          <img src="assets/products/royal-bridal-lehenga-1.jpg" alt="Bridal &amp; Shaadi Couture" loading="lazy" />
+          <div class="edit-overlay">
+            <span class="edit-kicker">Royal Velvet &amp; Zardozi</span>
+            <strong>Bridal &amp; Shaadi Edit</strong>
+          </div>
+        </button>
+        <button type="button" class="edit-tile" data-edit-occasion="Haldi &amp; Mehendi">
+          <img src="assets/products/haldi-lehenga-1.jpg" alt="Haldi &amp; Mehendi Edit" loading="lazy" />
+          <div class="edit-overlay">
+            <span class="edit-kicker">Sunlit Marigold &amp; Mehendi</span>
+            <strong>Haldi &amp; Mehendi</strong>
+          </div>
+        </button>
+        <button type="button" class="edit-tile" data-edit-cat="sarees">
+          <img src="assets/products/patola-saree-1.jpg" alt="Bandhani &amp; Patola Sarees" loading="lazy" />
+          <div class="edit-overlay">
+            <span class="edit-kicker">Kutchi Bandhej &amp; Patan Weaves</span>
+            <strong>Heirloom Silk Sarees</strong>
+          </div>
+        </button>
+        <button type="button" class="edit-tile" data-edit-cat="kurtas">
+          <img src="assets/products/sindoor-kurta-1.jpg" alt="Chanderi &amp; Handloom Kurtas" loading="lazy" />
+          <div class="edit-overlay">
+            <span class="edit-kicker">Chanderi &amp; Pure Cotton</span>
+            <strong>Everyday Royal Kurtas</strong>
+          </div>
+        </button>
       </div>
     </section>
 
@@ -286,23 +326,56 @@
       </div>
     </section>
 
-    <!-- Rajwadi Heritage Promise Band -->
+    <!-- Biba & Jaypore Inspired Dual Editorial Lookbook Banners -->
+    <section class="editorial-banners container" aria-label="Featured Collections">
+      <div class="editorial-card editorial-crimson">
+        <div class="editorial-copy">
+          <span class="eyebrow">Signature Couture</span>
+          <h3>The Rani Anarkali &amp; Festive Edit</h3>
+          <p>Flowing 24-kali silhouettes finished with antique gold gota &amp; zari panels.</p>
+          <button type="button" class="btn-gold" data-cat="anarkali-suits">Shop Anarkalis →</button>
+        </div>
+        <img src="assets/products/rani-anarkali-2.jpg" alt="Rani Anarkali Edit" loading="lazy" />
+      </div>
+      <div class="editorial-card editorial-sandstone">
+        <div class="editorial-copy">
+          <span class="eyebrow">Handcrafted Weaves</span>
+          <h3>Royal Kurta &amp; Palazzo Sets</h3>
+          <p>Effortless 3-piece Gajji &amp; Chanderi silk ensembles for every celebration.</p>
+          <button type="button" class="btn-maroon" data-cat="kurta-sets">Shop Kurta Sets →</button>
+        </div>
+        <img src="assets/products/emerald-kurta-set-1.jpg" alt="Kurta Sets Edit" loading="lazy" />
+      </div>
+    </section>
+
+    <!-- Jaypore-Inspired Craft Heritage Band -->
     <section class="heritage-band">
-      <div class="container heritage-grid">
-        <div class="heritage-item">
-          <span class="h-icon">❖</span>
-          <h3>Authentic Craftsmanship</h3>
-          <p>Curated Bandhani, Patola, Chanderi &amp; Zari weaves celebrating Indian royal heritage.</p>
+      <div class="container">
+        <div class="heritage-head">
+          <span class="eyebrow">Behind The Craft</span>
+          <h2>Rooted in Timeless Indian Artistry</h2>
         </div>
-        <div class="heritage-item">
-          <span class="h-icon">❖</span>
-          <h3>Tailored Fit XS–XXL</h3>
-          <p>Thoughtful silhouettes designed for comfort from everyday workwear to grand weddings.</p>
-        </div>
-        <div class="heritage-item">
-          <span class="h-icon">❖</span>
-          <h3>Easy WhatsApp &amp; COD</h3>
-          <p>Order directly online or confirm sizes and custom styling with our boutique team on WhatsApp.</p>
+        <div class="heritage-grid">
+          <div class="heritage-item">
+            <span class="h-icon">❖</span>
+            <h3>Kutchi Bandhani</h3>
+            <p>Fine hand-tied resist motifs on luminous Gajji silk finished with rich gold zari borders.</p>
+          </div>
+          <div class="heritage-item">
+            <span class="h-icon">❖</span>
+            <h3>Chanderi &amp; Patola</h3>
+            <p>Airy handloom weaves and heirloom geometric patterns inspired by royal Gujarat &amp; Malwa.</p>
+          </div>
+          <div class="heritage-item">
+            <span class="h-icon">❖</span>
+            <h3>Tailored Fit XS–XXL</h3>
+            <p>Thoughtful silhouettes designed for comfort from everyday workwear to grand weddings.</p>
+          </div>
+          <div class="heritage-item">
+            <span class="h-icon">❖</span>
+            <h3>Boutique Concierge</h3>
+            <p>Order directly online or confirm sizes and custom styling with our team on WhatsApp.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -352,12 +425,12 @@
       <button class="modal-close" id="pm-close" aria-label="Close product details">✕</button>
       <div class="pm-grid">
         <div class="pm-gallery">
-          <div class="pm-media" id="pm-media-stage">
-            <img id="pm-image" src="" alt="" />
+          <div class="pm-media" id="pm-media-stage" title="Swipe left or right to view all angles">
+            <div class="pm-swipe-track" id="pm-swipe-track"></div>
             <span class="pm-badge" id="pm-badge" hidden></span>
-            <button type="button" class="pm-nav-btn pm-prev" id="pm-prev-angle" aria-label="Previous photo">‹</button>
-            <button type="button" class="pm-nav-btn pm-next" id="pm-next-angle" aria-label="Next photo">›</button>
+            <div class="pm-swipe-dots" id="pm-swipe-dots"></div>
           </div>
+          <p class="pm-swipe-hint" id="pm-swipe-hint">← Swipe photo left or right to see all angles • Tap to zoom →</p>
           <div class="pm-thumbs" id="pm-thumbs"></div>
         </div>
 
@@ -453,18 +526,29 @@
           <button type="submit" class="btn-maroon full-w" id="signin-submit-btn">Sign In</button>
         </form>
 
-        <form id="customer-signup-form" hidden>
+        <form id="customer-signup-form" novalidate hidden>
           <label class="field">
             <span>Full Name *</span>
             <input type="text" name="name" required placeholder="e.g. Meera Jadeja" />
           </label>
           <label class="field">
             <span>Mobile No. *</span>
-            <input type="tel" name="phone" required placeholder="+91 98XXXXXXXX" />
+            <input type="tel" name="phone" inputmode="tel" required placeholder="10-digit mobile number" />
           </label>
           <label class="field">
-            <span>Email ID *</span>
-            <input type="email" name="email" required placeholder="you@example.com" />
+            <span>Email ID (lowercase only) *</span>
+            <input
+              type="text"
+              name="email"
+              id="signup-email-input"
+              inputmode="email"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              required
+              placeholder="e.g. meera.jadeja@gmail.com"
+            />
+            <small class="field-hint" id="signup-email-hint">Use small (lowercase) letters only, no spaces or capitals.</small>
           </label>
           <label class="field">
             <span>Password *</span>
@@ -561,8 +645,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/catalog-seed.js?v=4"></script>
-  <script src="js/api.js?v=4"></script>
-  <script src="js/store.js?v=4"></script>
+  <script src="js/catalog-seed.js?v=5"></script>
+  <script src="js/api.js?v=5"></script>
+  <script src="js/store.js?v=5"></script>
 </body>
 </html>

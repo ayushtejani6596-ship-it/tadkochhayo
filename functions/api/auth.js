@@ -7,6 +7,8 @@ import {
   verifyPassword
 } from './_utils.js';
 
+const LOWERCASE_EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
+
 export async function onRequestGet({ request, env }) {
   if (!env || !env.DB) return json({ error: 'D1 not bound' }, 503);
   const customer = await verifyCustomer(request, env);
@@ -23,17 +25,31 @@ export async function onRequestPost({ request, env }) {
 
   if (action === 'signup') {
     const name = String(body.name || '').trim();
-    const email = String(body.email || '').trim().toLowerCase();
+    const rawEmail = String(body.email || '').trim();
     const phone = String(body.phone || '').trim();
     const password = String(body.password || '');
 
-    if (!name || !email || !phone || password.length < 4) {
-      return json({ error: 'Please fill name, email, phone, and password (min 4 chars).' }, 400);
+    if (name.length < 2) {
+      return json({ error: 'Please enter your full name (min 2 letters).' }, 400);
+    }
+    const digits = phone.replace(/\D/g, '');
+    if (digits.length < 10 || digits.length > 13) {
+      return json({ error: 'Please enter a valid 10-digit mobile number.' }, 400);
+    }
+    if (/[A-Z]/.test(rawEmail)) {
+      return json({ error: 'Email ID must be in small (lowercase) letters only.' }, 400);
+    }
+    if (!LOWERCASE_EMAIL_RE.test(rawEmail)) {
+      return json({ error: 'Please enter a valid lowercase Email ID (e.g. name@gmail.com).' }, 400);
+    }
+    if (password.length < 4) {
+      return json({ error: 'Password must be at least 4 characters.' }, 400);
     }
 
+    const email = rawEmail;
     const existing = await env.DB.prepare('SELECT id FROM customers WHERE email = ?').bind(email).first('id');
     if (existing) {
-      return json({ error: 'An account with this email already exists. Please sign in.' }, 409);
+      return json({ error: 'An account with this Email ID already exists. Please Sign In.' }, 409);
     }
 
     const { hash, salt } = await hashPassword(password);
@@ -50,7 +66,7 @@ export async function onRequestPost({ request, env }) {
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
     if (!email || !password) {
-      return json({ error: 'Please enter email and password.' }, 400);
+      return json({ error: 'Please enter your Email ID and Password.' }, 400);
     }
 
     const row = await env.DB.prepare(
@@ -58,7 +74,7 @@ export async function onRequestPost({ request, env }) {
     ).bind(email).first();
 
     if (!row || !(await verifyPassword(password, row.salt, row.password_hash))) {
-      return json({ error: 'Invalid email or password.' }, 401);
+      return json({ error: 'Invalid Email ID or Password.' }, 401);
     }
 
     const user = { id: row.id, name: row.name, email: row.email, phone: row.phone };

@@ -152,22 +152,34 @@
     },
 
     async customerSignup({ name, email, phone, password }) {
+      const cleanName = String(name || '').trim();
+      const rawEmail = String(email || '').trim();
+      const cleanPhone = String(phone || '').trim();
+      const pass = String(password || '');
+      if (cleanName.length < 2) throw new Error('Please enter your full name (min 2 letters).');
+      const digits = cleanPhone.replace(/\D/g, '');
+      if (digits.length < 10 || digits.length > 13) throw new Error('Please enter a valid 10-digit mobile number.');
+      if (/[A-Z]/.test(rawEmail)) throw new Error('Email ID must be in small (lowercase) letters only.');
+      if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(rawEmail)) {
+        throw new Error('Please enter a valid lowercase Email ID (e.g. name@gmail.com).');
+      }
+      if (pass.length < 4) throw new Error('Password must be at least 4 characters.');
+
       const mode = await this.getMode();
       if (mode === 'd1') {
         const res = await apiFetch('/api/auth', {
           method: 'POST',
-          body: JSON.stringify({ action: 'signup', name, email, phone, password })
+          body: JSON.stringify({ action: 'signup', name: cleanName, email: rawEmail, phone: cleanPhone, password: pass })
         });
         setCustomerSession(res.token, res.user);
         return res.user;
       }
       const list = JSON.parse(localStorage.getItem(LOCAL_CUST_KEY) || '[]');
-      const cleanEmail = String(email || '').trim().toLowerCase();
-      if (list.some((u) => u.email === cleanEmail)) {
-        throw new Error('An account with this email already exists. Please sign in.');
+      if (list.some((u) => u.email === rawEmail)) {
+        throw new Error('An account with this Email ID already exists. Please Sign In.');
       }
-      const user = { id: Date.now(), name: name.trim(), email: cleanEmail, phone: phone.trim() };
-      list.push({ ...user, password });
+      const user = { id: Date.now(), name: cleanName, email: rawEmail, phone: cleanPhone };
+      list.push({ ...user, password: pass });
       localStorage.setItem(LOCAL_CUST_KEY, JSON.stringify(list));
       setCustomerSession('local-cust-' + user.id, user);
       return user;
@@ -229,7 +241,7 @@
       }
       const localId = localStorage.getItem('tadko_local_admin_id') || 'tadko_admin';
       const localPass = localStorage.getItem('tadko_local_admin_pass') || 'tadko2026';
-      if (String(adminId || '').trim() !== localId || password !== localPass) {
+      if (String(adminId || '').trim().toLowerCase() !== localId.toLowerCase() || password !== localPass) {
         throw new Error('Invalid Admin ID or Password');
       }
       setAuthToken('local-admin-session');

@@ -646,20 +646,25 @@
   }
 
   // =========================================================
-  // Product Detail Modal (4-Angle Showcase + Zoom + Auto-Rotate)
+  // Product Detail Modal (4-Angle Swipe Gallery + Tap Zoom)
   // =========================================================
-  function updateModalAngle(idx) {
+  function updateModalAngle(idx, animate = true) {
     if (!state.activeProduct) return;
     const imgs = getProductImages(state.activeProduct);
-    const nextIdx = ((idx % imgs.length) + imgs.length) % imgs.length;
+    const nextIdx = Math.max(0, Math.min(imgs.length - 1, idx));
     state.activeAngleIdx = nextIdx;
 
-    const mainImg = document.getElementById('pm-image');
-    mainImg.src = imgs[nextIdx];
-    mainImg.alt = state.activeProduct.name;
+    const track = document.getElementById('pm-swipe-track');
+    if (track) {
+      track.style.transition = animate ? 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+      track.style.transform = `translate3d(-${nextIdx * 100}%, 0, 0)`;
+    }
 
     document.querySelectorAll('.pm-thumb-btn').forEach((btn, i) => {
       btn.classList.toggle('is-active', i === nextIdx);
+    });
+    document.querySelectorAll('.pm-swipe-dot').forEach((dot, i) => {
+      dot.classList.toggle('is-active', i === nextIdx);
     });
   }
 
@@ -671,6 +676,18 @@
     state.selectedSize = (p.sizes && p.sizes[0]) || 'M';
 
     const imgs = getProductImages(p);
+    const track = document.getElementById('pm-swipe-track');
+    track.innerHTML = imgs.map((src) => `
+      <div class="pm-swipe-slide">
+        <img src="${esc(src)}" alt="${esc(p.name)}" draggable="false" />
+      </div>
+    `).join('');
+
+    const dotsWrap = document.getElementById('pm-swipe-dots');
+    dotsWrap.innerHTML = imgs.length > 1 ? imgs.map((_, idx) => `
+      <button type="button" class="pm-swipe-dot ${idx === 0 ? 'is-active' : ''}" data-pm-thumb="${idx}" aria-label="Photo ${idx + 1}"></button>
+    `).join('') : '';
+
     const thumbsWrap = document.getElementById('pm-thumbs');
     thumbsWrap.innerHTML = imgs.length > 1 ? imgs.map((src, idx) => `
       <button type="button" class="pm-thumb-btn ${idx === 0 ? 'is-active' : ''}" data-pm-thumb="${idx}" aria-label="View photo ${idx + 1}">
@@ -678,10 +695,8 @@
       </button>
     `).join('') : '';
 
-    document.getElementById('pm-prev-angle').hidden = imgs.length <= 1;
-    document.getElementById('pm-next-angle').hidden = imgs.length <= 1;
-
-    updateModalAngle(0);
+    document.getElementById('pm-swipe-hint').hidden = imgs.length <= 1;
+    updateModalAngle(0, false);
 
     const badgeEl = document.getElementById('pm-badge');
     if (p.badge) {
@@ -1041,20 +1056,75 @@
       }
     });
 
+    // Live lowercase validation on Sign Up Email input
+    const signupEmailInput = document.getElementById('signup-email-input');
+    const signupEmailHint = document.getElementById('signup-email-hint');
+    if (signupEmailInput && signupEmailHint) {
+      signupEmailInput.addEventListener('input', () => {
+        const val = signupEmailInput.value.trim();
+        if (!val) {
+          signupEmailHint.className = 'field-hint';
+          signupEmailHint.textContent = 'Use small (lowercase) letters only, no spaces or capitals.';
+        } else if (/[A-Z]/.test(val)) {
+          signupEmailHint.className = 'field-hint is-error';
+          signupEmailHint.textContent = 'Capital letters not allowed — please use small letters only (e.g. name@gmail.com).';
+        } else if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(val)) {
+          signupEmailHint.className = 'field-hint is-error';
+          signupEmailHint.textContent = 'Enter a valid lowercase email ID (e.g. name@gmail.com).';
+        } else {
+          signupEmailHint.className = 'field-hint is-valid';
+          signupEmailHint.textContent = '✓ Valid lowercase Email ID';
+        }
+      });
+    }
+
     document.getElementById('customer-signup-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('signup-error');
       const btn = document.getElementById('signup-submit-btn');
       errEl.hidden = true;
+
+      const fd = new FormData(e.target);
+      const cleanName = String(fd.get('name') || '').trim();
+      const cleanPhone = String(fd.get('phone') || '').trim();
+      const rawEmail = String(fd.get('email') || '').trim();
+      const pass = String(fd.get('password') || '');
+
+      if (cleanName.length < 2) {
+        errEl.textContent = 'Please enter your Full Name (minimum 2 letters).';
+        errEl.hidden = false;
+        return;
+      }
+      const digits = cleanPhone.replace(/\D/g, '');
+      if (digits.length < 10 || digits.length > 13) {
+        errEl.textContent = 'Please enter a valid 10-digit Mobile Number.';
+        errEl.hidden = false;
+        return;
+      }
+      if (/[A-Z]/.test(rawEmail)) {
+        errEl.textContent = 'Email ID must be in small (lowercase) letters only — no capital letters.';
+        errEl.hidden = false;
+        return;
+      }
+      if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(rawEmail)) {
+        errEl.textContent = 'Please enter a valid lowercase Email ID (e.g. meera@gmail.com).';
+        errEl.hidden = false;
+        return;
+      }
+      if (pass.length < 4) {
+        errEl.textContent = 'Password must be at least 4 characters.';
+        errEl.hidden = false;
+        return;
+      }
+
       btn.disabled = true;
       btn.textContent = 'Signing up...';
-      const fd = new FormData(e.target);
       try {
         const user = await window.TadkoAPI.customerSignup({
-          name: fd.get('name'),
-          phone: fd.get('phone'),
-          email: fd.get('email'),
-          password: fd.get('password')
+          name: cleanName,
+          phone: cleanPhone,
+          email: rawEmail,
+          password: pass
         });
         state.customer = user;
         updateAccountUI();
@@ -1091,8 +1161,43 @@
       if (card) card.dataset.paused = '0';
     }, true);
 
-    // Delegate clicks across cards, nav, modal
+    // Curated Occasion / Craft Edit clicks + Touch Swipe on Product Cards
+    let cardTouchStartX = 0;
+    let cardSwipeTarget = null;
+    grid.addEventListener('pointerdown', (e) => {
+      cardTouchStartX = e.clientX;
+      cardSwipeTarget = e.target.closest('.product-card');
+    });
+    grid.addEventListener('pointerup', (e) => {
+      if (!cardSwipeTarget) return;
+      const dx = e.clientX - cardTouchStartX;
+      if (Math.abs(dx) > 36) {
+        cardSwipeTarget.dataset.paused = '1';
+        const cur = Number(cardSwipeTarget.dataset.angleIdx || 0);
+        setCardAngle(cardSwipeTarget, dx < 0 ? cur + 1 : cur - 1);
+      }
+      cardSwipeTarget = null;
+    });
+
+    // Delegate clicks across cards, edits, nav, modal
     document.addEventListener('click', (e) => {
+      const editOcc = e.target.closest('[data-edit-occasion]');
+      if (editOcc) {
+        const occ = editOcc.dataset.editOccasion;
+        resetAllFilters();
+        state.filters.occasions = [occ];
+        syncCheckboxes();
+        renderCatalog();
+        document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+
+      const editCat = e.target.closest('[data-edit-cat]');
+      if (editCat) {
+        setCategory(editCat.dataset.editCat, true);
+        return;
+      }
+
       const catEl = e.target.closest('[data-cat]');
       if (catEl) {
         if (catEl.tagName === 'A') e.preventDefault();
@@ -1163,29 +1268,72 @@
       }
     });
 
-    // Product Modal Gallery Controls & Hover Zoom
-    document.getElementById('pm-prev-angle').addEventListener('click', () => {
-      updateModalAngle(state.activeAngleIdx - 1);
-    });
-    document.getElementById('pm-next-angle').addEventListener('click', () => {
-      updateModalAngle(state.activeAngleIdx + 1);
+    // Product Modal Touch & Mouse Swipe + Tap Zoom (no arrow buttons)
+    const mediaStage = document.getElementById('pm-media-stage');
+    const swipeTrack = document.getElementById('pm-swipe-track');
+    let dragActive = false;
+    let dragStartX = 0;
+    let dragDeltaX = 0;
+    let suppressNextClick = false;
+
+    mediaStage.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      if (mediaStage.classList.contains('is-zoomed')) return;
+      dragActive = true;
+      suppressNextClick = false;
+      dragStartX = e.clientX;
+      dragDeltaX = 0;
+      mediaStage.classList.add('is-dragging');
+      swipeTrack.style.transition = 'none';
+      if (mediaStage.setPointerCapture) {
+        try { mediaStage.setPointerCapture(e.pointerId); } catch (_) {}
+      }
     });
 
-    const mediaStage = document.getElementById('pm-media-stage');
-    const pmImg = document.getElementById('pm-image');
+    mediaStage.addEventListener('pointermove', (e) => {
+      if (mediaStage.classList.contains('is-zoomed')) {
+        const rect = mediaStage.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 100;
+        const y = ((e.clientY - rect.top) / rect.height) * 100;
+        const activeImg = swipeTrack.children[state.activeAngleIdx]?.querySelector('img');
+        if (activeImg) activeImg.style.transformOrigin = `${x.toFixed(1)}% ${y.toFixed(1)}%`;
+        return;
+      }
+      if (!dragActive || !state.activeProduct) return;
+      dragDeltaX = e.clientX - dragStartX;
+      if (Math.abs(dragDeltaX) > 8) suppressNextClick = true;
+      const stageW = mediaStage.clientWidth || 360;
+      const pctOffset = -(state.activeAngleIdx * 100) + (dragDeltaX / stageW) * 100;
+      swipeTrack.style.transform = `translate3d(${pctOffset.toFixed(2)}%, 0, 0)`;
+    });
+
+    function finishSwipe() {
+      if (!dragActive) return;
+      dragActive = false;
+      mediaStage.classList.remove('is-dragging');
+      const imgs = state.activeProduct ? getProductImages(state.activeProduct) : [];
+      if (Math.abs(dragDeltaX) > 40 && imgs.length > 1) {
+        const dir = dragDeltaX < 0 ? 1 : -1;
+        const targetIdx = (state.activeAngleIdx + dir + imgs.length) % imgs.length;
+        updateModalAngle(targetIdx, true);
+      } else {
+        updateModalAngle(state.activeAngleIdx, true);
+      }
+      dragDeltaX = 0;
+    }
+
+    mediaStage.addEventListener('pointerup', finishSwipe);
+    mediaStage.addEventListener('pointercancel', finishSwipe);
     mediaStage.addEventListener('click', (e) => {
       if (e.target.closest('button')) return;
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        return;
+      }
       mediaStage.classList.toggle('is-zoomed');
     });
-    mediaStage.addEventListener('pointermove', (e) => {
-      if (!mediaStage.classList.contains('is-zoomed')) return;
-      const rect = mediaStage.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 100;
-      const y = ((e.clientY - rect.top) / rect.height) * 100;
-      pmImg.style.transformOrigin = `${x.toFixed(1)}% ${y.toFixed(1)}%`;
-    });
     mediaStage.addEventListener('pointerleave', () => {
-      mediaStage.classList.remove('is-zoomed');
+      if (!dragActive) mediaStage.classList.remove('is-zoomed');
     });
 
     // Sidebar filter change events
