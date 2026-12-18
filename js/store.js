@@ -31,8 +31,6 @@
     appliedPromo: null,
     activeProduct: null,
     activeAngleIdx: 0,
-    modalAutoRotate: true,
-    modalRotateTimer: null,
     cardRotateTimer: null,
     selectedSize: null,
     customer: window.TadkoAPI.getCustomer(),
@@ -656,16 +654,6 @@
     });
   }
 
-  function startModalRotation() {
-    clearInterval(state.modalRotateTimer);
-    if (!state.modalAutoRotate || !state.activeProduct) return;
-    const imgs = getProductImages(state.activeProduct);
-    if (imgs.length <= 1) return;
-    state.modalRotateTimer = setInterval(() => {
-      updateModalAngle(state.activeAngleIdx + 1);
-    }, 2400);
-  }
-
   function openProductModal(id) {
     const p = state.products.find((item) => String(item.id) === String(id));
     if (!p) return;
@@ -675,11 +663,14 @@
 
     const imgs = getProductImages(p);
     const thumbsWrap = document.getElementById('pm-thumbs');
-    thumbsWrap.innerHTML = imgs.map((src, idx) => `
+    thumbsWrap.innerHTML = imgs.length > 1 ? imgs.map((src, idx) => `
       <button type="button" class="pm-thumb-btn ${idx === 0 ? 'is-active' : ''}" data-pm-thumb="${idx}" aria-label="View photo ${idx + 1}">
         <img src="${esc(src)}" alt="" />
       </button>
-    `).join('');
+    `).join('') : '';
+
+    document.getElementById('pm-prev-angle').hidden = imgs.length <= 1;
+    document.getElementById('pm-next-angle').hidden = imgs.length <= 1;
 
     updateModalAngle(0);
 
@@ -728,7 +719,6 @@
     document.getElementById('size-guide-box').hidden = true;
     document.getElementById('pm-media-stage').classList.remove('is-zoomed');
     openOverlay('product-modal');
-    startModalRotation();
   }
 
   // =========================================================
@@ -885,7 +875,6 @@
   // Overlays & Events
   // =========================================================
   function closeAllOverlays() {
-    clearInterval(state.modalRotateTimer);
     document.getElementById('backdrop').hidden = true;
     document.getElementById('product-modal').hidden = true;
     document.getElementById('auth-modal').hidden = true;
@@ -1161,31 +1150,16 @@
 
       const pmThumb = e.target.closest('[data-pm-thumb]');
       if (pmThumb) {
-        state.modalAutoRotate = false;
-        document.getElementById('pm-auto-rotate').classList.remove('is-on');
-        clearInterval(state.modalRotateTimer);
         updateModalAngle(Number(pmThumb.dataset.pmThumb));
       }
     });
 
     // Product Modal Gallery Controls & Hover Zoom
     document.getElementById('pm-prev-angle').addEventListener('click', () => {
-      state.modalAutoRotate = false;
-      document.getElementById('pm-auto-rotate').classList.remove('is-on');
-      clearInterval(state.modalRotateTimer);
       updateModalAngle(state.activeAngleIdx - 1);
     });
     document.getElementById('pm-next-angle').addEventListener('click', () => {
-      state.modalAutoRotate = false;
-      document.getElementById('pm-auto-rotate').classList.remove('is-on');
-      clearInterval(state.modalRotateTimer);
       updateModalAngle(state.activeAngleIdx + 1);
-    });
-    document.getElementById('pm-auto-rotate').addEventListener('click', (e) => {
-      state.modalAutoRotate = !state.modalAutoRotate;
-      e.currentTarget.classList.toggle('is-on', state.modalAutoRotate);
-      if (state.modalAutoRotate) startModalRotation();
-      else clearInterval(state.modalRotateTimer);
     });
 
     const mediaStage = document.getElementById('pm-media-stage');
