@@ -1716,6 +1716,64 @@ a {
   font-weight: 600;
 }
 
+.otp-status-box {
+  background: var(--gold-pale);
+  border: 1px solid var(--border-gold);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 0.82rem;
+  color: var(--crimson-deep);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.otp-code-input {
+  text-align: center;
+  font-size: 1.35rem !important;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+}
+
+.otp-actions-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.floating-wa {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1ea952, #128c3e);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.84rem;
+  box-shadow: 0 10px 26px rgba(10, 62, 28, 0.35);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.floating-wa:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(10, 62, 28, 0.45);
+}
+
+@media (max-width: 520px) {
+  .floating-wa span {
+    display: none;
+  }
+  .floating-wa {
+    padding: 12px;
+  }
+}
+
 /* Customer Auth Modal */
 .auth-modal-card {
   max-width: 440px;

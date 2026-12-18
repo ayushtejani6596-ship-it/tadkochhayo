@@ -151,7 +151,53 @@
       setCustomerSession('', null);
     },
 
-    async customerSignup({ name, email, phone, password }) {
+    async sendSignupOtp({ name, email, phone }) {
+      const cleanName = String(name || '').trim();
+      const rawEmail = String(email || '').trim();
+      const cleanPhone = String(phone || '').trim();
+      if (cleanName.length < 2) throw new Error('Please enter your full name (min 2 letters).');
+      const digits = cleanPhone.replace(/\D/g, '');
+      if (digits.length < 10 || digits.length > 13) throw new Error('Please enter a valid 10-digit mobile number.');
+      if (/[A-Z]/.test(rawEmail)) throw new Error('Email ID must be in small (lowercase) letters only.');
+      if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(rawEmail)) {
+        throw new Error('Please enter a valid lowercase Email ID (e.g. name@gmail.com).');
+      }
+
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        return await apiFetch('/api/otp', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'send', name: cleanName, email: rawEmail, phone: cleanPhone })
+        });
+      }
+      const otp = String(Math.floor(100000 + Math.random() * 900000));
+      sessionStorage.setItem('tadko_local_otp', JSON.stringify({ email: rawEmail, phone: cleanPhone, otp, exp: Date.now() + 300000 }));
+      return { ok: true, channel: 'preview', liveDelivery: false, previewOtp: otp };
+    },
+
+    async verifySignupOtp({ email, phone, otp }) {
+      const rawEmail = String(email || '').trim();
+      const cleanPhone = String(phone || '').trim();
+      const cleanOtp = String(otp || '').trim();
+      if (!/^\d{6}$/.test(cleanOtp)) throw new Error('Please enter the 6-digit OTP.');
+
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        return await apiFetch('/api/otp', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'verify', email: rawEmail, phone: cleanPhone, otp: cleanOtp })
+        });
+      }
+      const saved = JSON.parse(sessionStorage.getItem('tadko_local_otp') || 'null');
+      if (!saved || saved.email !== rawEmail || saved.exp < Date.now()) {
+        throw new Error('OTP expired. Please request a new OTP.');
+      }
+      if (saved.otp !== cleanOtp) throw new Error('Incorrect OTP. Please try again.');
+      sessionStorage.removeItem('tadko_local_otp');
+      return { ok: true, otpToken: 'local-otp-ok' };
+    },
+
+    async customerSignup({ name, email, phone, password, otpToken }) {
       const cleanName = String(name || '').trim();
       const rawEmail = String(email || '').trim();
       const cleanPhone = String(phone || '').trim();
@@ -169,7 +215,7 @@
       if (mode === 'd1') {
         const res = await apiFetch('/api/auth', {
           method: 'POST',
-          body: JSON.stringify({ action: 'signup', name: cleanName, email: rawEmail, phone: cleanPhone, password: pass })
+          body: JSON.stringify({ action: 'signup', name: cleanName, email: rawEmail, phone: cleanPhone, password: pass, otpToken })
         });
         setCustomerSession(res.token, res.user);
         return res.user;

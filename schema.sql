@@ -42,6 +42,16 @@ CREATE TABLE IF NOT EXISTS customers (
   created_at TEXT DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS otp_verifications (
+  email TEXT PRIMARY KEY,
+  phone TEXT NOT NULL,
+  otp_hash TEXT NOT NULL,
+  salt TEXT NOT NULL,
+  attempts INTEGER DEFAULT 0,
+  expires_at INTEGER NOT NULL,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
   customer_name TEXT NOT NULL,

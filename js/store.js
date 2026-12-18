@@ -119,9 +119,14 @@
       track.innerHTML = `<span id="announcement-text">${txt}</span><span aria-hidden="true">${txt}</span>`;
     }
 
+    const waNum = String(state.settings.whatsappNumber || '916356095706').replace(/\D/g, '') || '916356095706';
     const footerContact = document.getElementById('footer-contact-info');
     if (footerContact) {
-      footerContact.innerHTML = `tadkochhayo.com<br/>${esc(state.settings.supportEmail || 'hello@tadkochhayo.com')}<br/>WhatsApp: +${esc(state.settings.whatsappNumber || '919999999999')}`;
+      footerContact.innerHTML = `tadkochhayo.com<br/>${esc(state.settings.supportEmail || 'hello@tadkochhayo.com')}<br/>WhatsApp: +${esc(waNum)}`;
+    }
+    const floatWa = document.getElementById('floating-whatsapp-btn');
+    if (floatWa) {
+      floatWa.href = `https://wa.me/${waNum}?text=${encodeURIComponent('Namaste Tadko Chhayo! I would like assistance with your ethnic wear collection.')}`;
     }
 
     document.getElementById('footer-year').textContent = String(new Date().getFullYear());
@@ -238,6 +243,14 @@
 
     document.getElementById('signin-error').hidden = true;
     document.getElementById('signup-error').hidden = true;
+    const otpErr = document.getElementById('otp-error');
+    if (otpErr) otpErr.hidden = true;
+    const step1 = document.getElementById('signup-step-1');
+    const step2 = document.getElementById('signup-step-2');
+    if (step1 && step2) {
+      step1.hidden = false;
+      step2.hidden = true;
+    }
 
     if (state.customer) {
       titleEl.textContent = 'Your Tadko Chhayo Account';
@@ -792,7 +805,7 @@
   function openWhatsAppForProduct(productId, size) {
     const p = state.products.find((item) => String(item.id) === String(productId));
     if (!p) return;
-    const num = (state.settings.whatsappNumber || '919999999999').replace(/\D/g, '');
+    const num = (state.settings.whatsappNumber || '916356095706').replace(/\D/g, '');
     const customerNote = state.customer ? `\n• Customer: ${state.customer.name} (${state.customer.phone})` : '';
     const text = encodeURIComponent(
       `Namaste Tadko Chhayo! I would like to order:\n• ${p.name} (SKU: ${p.sku})\n• Size: ${size || 'M'}\n• Price: ${formatINR(p.price)}${customerNote}\nFrom tadkochhayo.com`
@@ -1078,8 +1091,56 @@
       });
     }
 
+    // 2-Step OTP Sign Up Flow
+    let pendingSignup = null;
+    let resendCountdown = null;
+
+    function startResendCooldown() {
+      const resendBtn = document.getElementById('resend-otp-btn');
+      if (!resendBtn) return;
+      clearInterval(resendCountdown);
+      let secs = 30;
+      resendBtn.disabled = true;
+      resendBtn.textContent = `Resend OTP (${secs}s)`;
+      resendCountdown = setInterval(() => {
+        secs -= 1;
+        if (secs <= 0) {
+          clearInterval(resendCountdown);
+          resendBtn.disabled = false;
+          resendBtn.textContent = 'Resend OTP';
+        } else {
+          resendBtn.textContent = `Resend OTP (${secs}s)`;
+        }
+      }, 1000);
+    }
+
+    async function dispatchSignupOtp(payload) {
+      const res = await window.TadkoAPI.sendSignupOtp({
+        name: payload.name,
+        phone: payload.phone,
+        email: payload.email
+      });
+      const box = document.getElementById('otp-status-box');
+      if (res.liveDelivery) {
+        box.innerHTML = `A 6-digit OTP has been sent to your ${esc(res.channel)} (<strong>${esc(res.channel === 'email' ? payload.email : payload.phone)}</strong>). Valid for 5 minutes.`;
+      } else if (res.previewOtp) {
+        box.innerHTML = `Instant Verification Mode (add SMS/WhatsApp/Email API key in Cloudflare for external delivery):<br/>Your 6-digit OTP for <strong>${esc(payload.phone)}</strong> / <strong>${esc(payload.email)}</strong> is: <strong style="font-size:1.1rem;letter-spacing:2px;">${esc(res.previewOtp)}</strong>`;
+      }
+      document.getElementById('signup-step-1').hidden = true;
+      document.getElementById('signup-step-2').hidden = false;
+      document.getElementById('signup-otp-input').value = '';
+      document.getElementById('otp-error').hidden = true;
+      document.getElementById('signup-otp-input').focus();
+      startResendCooldown();
+    }
+
     document.getElementById('customer-signup-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!document.getElementById('signup-step-2').hidden) {
+        document.getElementById('verify-otp-btn').click();
+        return;
+      }
+
       const errEl = document.getElementById('signup-error');
       const btn = document.getElementById('signup-submit-btn');
       errEl.hidden = true;
@@ -1117,28 +1178,79 @@
         return;
       }
 
+      pendingSignup = { name: cleanName, phone: cleanPhone, email: rawEmail, password: pass };
       btn.disabled = true;
-      btn.textContent = 'Signing up...';
+      btn.textContent = 'Sending OTP...';
       try {
-        const user = await window.TadkoAPI.customerSignup({
-          name: cleanName,
-          phone: cleanPhone,
-          email: rawEmail,
-          password: pass
+        await dispatchSignupOtp(pendingSignup);
+      } catch (err) {
+        errEl.textContent = err.message || 'Could not send OTP';
+        errEl.hidden = false;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send OTP & Continue';
+      }
+    });
+
+    document.getElementById('otp-edit-btn').addEventListener('click', () => {
+      clearInterval(resendCountdown);
+      document.getElementById('signup-step-2').hidden = true;
+      document.getElementById('signup-step-1').hidden = false;
+    });
+
+    document.getElementById('resend-otp-btn').addEventListener('click', async () => {
+      if (!pendingSignup) return;
+      const otpErr = document.getElementById('otp-error');
+      otpErr.hidden = true;
+      try {
+        await dispatchSignupOtp(pendingSignup);
+        showToast('New OTP sent!');
+      } catch (err) {
+        otpErr.textContent = err.message || 'Could not resend OTP';
+        otpErr.hidden = false;
+      }
+    });
+
+    document.getElementById('verify-otp-btn').addEventListener('click', async () => {
+      if (!pendingSignup) return;
+      const otpErr = document.getElementById('otp-error');
+      const btn = document.getElementById('verify-otp-btn');
+      const otp = document.getElementById('signup-otp-input').value.trim();
+      otpErr.hidden = true;
+
+      if (!/^\d{6}$/.test(otp)) {
+        otpErr.textContent = 'Please enter the 6-digit OTP.';
+        otpErr.hidden = false;
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
+      try {
+        const ver = await window.TadkoAPI.verifySignupOtp({
+          email: pendingSignup.email,
+          phone: pendingSignup.phone,
+          otp
         });
+        const user = await window.TadkoAPI.customerSignup({
+          ...pendingSignup,
+          otpToken: ver.otpToken
+        });
+        clearInterval(resendCountdown);
+        pendingSignup = null;
         state.customer = user;
         updateAccountUI();
         const pending = state.pendingAction;
         state.pendingAction = null;
         closeAllOverlays();
-        showToast(`Welcome to Tadko Chhayo, ${user.name.split(' ')[0]}!`);
+        showToast(`Verified! Welcome to Tadko Chhayo, ${user.name.split(' ')[0]}!`);
         if (pending) executeCustomerAction(pending);
       } catch (err) {
-        errEl.textContent = err.message || 'Could not create account';
-        errEl.hidden = false;
+        otpErr.textContent = err.message || 'OTP verification failed';
+        otpErr.hidden = false;
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Sign Up';
+        btn.textContent = 'Verify OTP & Create Account';
       }
     });
 
@@ -1518,7 +1630,7 @@
         const orderId = (res.order && res.order.id) || `TC-${Date.now()}`;
         document.getElementById('confirmed-order-id').textContent = orderId;
 
-        const num = (state.settings.whatsappNumber || '919999999999').replace(/\D/g, '');
+        const num = (state.settings.whatsappNumber || '916356095706').replace(/\D/g, '');
         const itemsText = payload.items.map((i) => `• ${i.name} (${i.size}) x${i.qty} = ${formatINR(i.price * i.qty)}`).join('\n');
         const waText = encodeURIComponent(
           `Namaste Tadko Chhayo! New Order ${orderId}\nName: ${payload.customerName}\nPhone: ${payload.phone}\nItems:\n${itemsText}\nTotal: ${formatINR(payload.total)}\nPayment: ${payload.paymentMethod}\nAddress: ${payload.address}`

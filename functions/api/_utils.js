@@ -88,6 +88,27 @@ export async function createCustomerToken(env, user) {
   return `${payloadB64}.${sig}`;
 }
 
+export async function createOtpVerifiedToken(env, email, phone) {
+  const payload = {
+    role: 'otp_verified',
+    email,
+    phone,
+    exp: Date.now() + 1000 * 60 * 10 // 10 minutes to finish signup
+  };
+  const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const sig = await signPayload(payloadB64, getSecret(env));
+  return `${payloadB64}.${sig}`;
+}
+
+export async function verifyOtpVerifiedToken(token, env, email, phone) {
+  const data = await verifySignedToken(token, env);
+  return Boolean(
+    data &&
+    data.role === 'otp_verified' &&
+    data.email === email &&
+    data.phone === phone
+  );
+}
 export async function verifyCustomer(request, env) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return null;
@@ -171,7 +192,7 @@ const DEFAULT_SETTINGS = {
   storeName: 'Tadko Chhayo',
   tagline: 'Royal Rajwadi Women’s Ethnic Wear',
   announcementText: '✦ RAJWADI FESTIVE EDIT LIVE • USE CODE RAJWADI10 FOR 10% OFF • FREE SHIPPING ABOVE ₹1,999 ✦',
-  whatsappNumber: '919999999999',
+  whatsappNumber: '916356095706',
   supportEmail: 'hello@tadkochhayo.com',
   freeShippingAbove: 1999,
   shippingFee: 99,
@@ -246,6 +267,15 @@ export async function ensureSchemaAndSeed(db) {
       salt TEXT NOT NULL,
       created_at TEXT DEFAULT (datetime('now'))
     )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS otp_verifications (
+      email TEXT PRIMARY KEY,
+      phone TEXT NOT NULL,
+      otp_hash TEXT NOT NULL,
+      salt TEXT NOT NULL,
+      attempts INTEGER DEFAULT 0,
+      expires_at INTEGER NOT NULL,
+      created_at TEXT DEFAULT (datetime('now'))
+    )`),
     db.prepare(`CREATE TABLE IF NOT EXISTS orders (
       id TEXT PRIMARY KEY,
       customer_name TEXT NOT NULL,
@@ -305,6 +335,14 @@ export async function ensureSchemaAndSeed(db) {
   const settingsRow = await db.prepare("SELECT value FROM settings WHERE key = 'store_config'").first('value');
   if (!settingsRow) {
     await db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('store_config', ?)").bind(JSON.stringify(DEFAULT_SETTINGS)).run();
+  } else {
+    try {
+      const parsed = JSON.parse(settingsRow);
+      if (!parsed.whatsappNumber || parsed.whatsappNumber === '919999999999') {
+        parsed.whatsappNumber = '916356095706';
+        await db.prepare("UPDATE settings SET value = ? WHERE key = 'store_config'").bind(JSON.stringify(parsed)).run();
+      }
+    } catch (_) {}
   }
 }
 

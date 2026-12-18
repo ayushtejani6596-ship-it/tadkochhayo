@@ -12,7 +12,7 @@ window.TADKO_SEED = {
     storeName: 'Tadko Chhayo',
     tagline: 'Royal Rajwadi Women’s Ethnic Wear',
     announcementText: '✦ RAJWADI FESTIVE EDIT LIVE • USE CODE RAJWADI10 FOR 10% OFF • FREE SHIPPING ABOVE ₹1,999 ✦',
-    whatsappNumber: '919999999999',
+    whatsappNumber: '916356095706',
     supportEmail: 'hello@tadkochhayo.com',
     freeShippingAbove: 1999,
     shippingFee: 99,

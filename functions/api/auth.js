@@ -4,6 +4,7 @@ import {
   hashPassword,
   json,
   verifyCustomer,
+  verifyOtpVerifiedToken,
   verifyPassword
 } from './_utils.js';
 
@@ -44,6 +45,11 @@ export async function onRequestPost({ request, env }) {
     }
     if (password.length < 4) {
       return json({ error: 'Password must be at least 4 characters.' }, 400);
+    }
+
+    const otpToken = String(body.otpToken || '').trim();
+    if (!(await verifyOtpVerifiedToken(otpToken, env, rawEmail, phone))) {
+      return json({ error: 'Please verify your 6-digit OTP before creating your account.' }, 403);
     }
 
     const email = rawEmail;
