@@ -1115,17 +1115,13 @@
     }
 
     async function dispatchSignupOtp(payload) {
-      const res = await window.TadkoAPI.sendSignupOtp({
+      await window.TadkoAPI.sendSignupOtp({
         name: payload.name,
         phone: payload.phone,
         email: payload.email
       });
       const box = document.getElementById('otp-status-box');
-      if (res.liveDelivery) {
-        box.innerHTML = `A 6-digit OTP has been sent to your ${esc(res.channel)} (<strong>${esc(res.channel === 'email' ? payload.email : payload.phone)}</strong>). Valid for 5 minutes.`;
-      } else if (res.previewOtp) {
-        box.innerHTML = `Instant Verification Mode (add SMS/WhatsApp/Email API key in Cloudflare for external delivery):<br/>Your 6-digit OTP for <strong>${esc(payload.phone)}</strong> / <strong>${esc(payload.email)}</strong> is: <strong style="font-size:1.1rem;letter-spacing:2px;">${esc(res.previewOtp)}</strong>`;
-      }
+      box.innerHTML = `We have sent a 6-digit verification OTP to your Email ID: <strong>${esc(payload.email)}</strong>.<br/><span style="font-size:0.76rem;opacity:0.85;">Please check your Inbox (and Spam/Promotions folder). Valid for 5 minutes.</span>`;
       document.getElementById('signup-step-1').hidden = true;
       document.getElementById('signup-step-2').hidden = false;
       document.getElementById('signup-otp-input').value = '';

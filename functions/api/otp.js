@@ -14,56 +14,27 @@ function generate6DigitOtp() {
   return String(100000 + (arr[0] % 900000));
 }
 
-async function deliverOtp(env, { name, phone, email, otp }) {
-  const cleanDigits = phone.replace(/\D/g, '');
-  const phoneWithCC = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
+function buildOtpEmailHtml(name, otp) {
+  return `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:28px;background:#fbf7f1;border:1.5px solid #c99239;border-radius:16px;">
+    <h2 style="color:#7a0c16;margin:0 0 8px;letter-spacing:1px;">TADKO CHHAYO</h2>
+    <p style="color:#6c4d50;font-size:13px;margin:0 0 18px;">Royal Rajwadi Women's Ethnic Wear</p>
+    <p style="color:#271012;font-size:15px;">Namaste ${name || 'Guest'},</p>
+    <p style="color:#271012;font-size:14px;line-height:1.5;">Use the 6-digit verification OTP below to complete your sign up on <strong>tadkochhayo.com</strong>:</p>
+    <div style="margin:20px 0;padding:16px;background:#7a0c16;color:#f4d482;text-align:center;font-size:30px;font-weight:bold;letter-spacing:8px;border-radius:12px;">
+      ${otp}
+    </div>
+    <p style="font-size:12px;color:#6c4d50;margin:0;">This OTP is valid for 5 minutes. Do not share it with anyone.</p>
+  </div>`;
+}
 
-  // 1. Meta WhatsApp Cloud API (if configured in Cloudflare Secrets)
-  if (env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_ID) {
-    const templateName = env.WHATSAPP_OTP_TEMPLATE || 'hello_world';
-    const res = await fetch(`https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_ID}/messages`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.WHATSAPP_TOKEN}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        messaging_product: 'whatsapp',
-        to: phoneWithCC,
-        type: 'template',
-        template: {
-          name: templateName,
-          language: { code: 'en' },
-          components: templateName === 'hello_world'
-            ? []
-            : [{ type: 'body', parameters: [{ type: 'text', text: otp }] }]
-        }
-      })
-    });
-    if (res.ok) return { channel: 'whatsapp', live: true };
-  }
+async function sendEmailOtp(env, { name, email, otp }) {
+  const subject = `${otp} is your Tadko Chhayo verification OTP`;
+  const html = buildOtpEmailHtml(name, otp);
+  const text = `Namaste ${name || 'Guest'}, your Tadko Chhayo verification OTP is ${otp}. Valid for 5 minutes.`;
 
-  // 2. Fast2SMS (if configured in Cloudflare Secrets)
-  if (env.FAST2SMS_API_KEY && cleanDigits.length >= 10) {
-    const tenDigit = cleanDigits.slice(-10);
-    const res = await fetch('https://www.fast2sms.com/dev/bulkV2', {
-      method: 'POST',
-      headers: {
-        authorization: env.FAST2SMS_API_KEY,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        route: 'otp',
-        variables_values: otp,
-        numbers: tenDigit
-      })
-    });
-    if (res.ok) return { channel: 'sms', live: true };
-  }
-
-  // 3. Resend Email OTP (free tier available, if RESEND_API_KEY is configured)
+  // 1. Resend API (free 3,000 emails/month)
   if (env.RESEND_API_KEY) {
-    const fromEmail = env.RESEND_FROM_EMAIL || 'Tadko Chhayo <onboarding@resend.dev>';
+    const fromEmail = env.RESEND_FROM_EMAIL || 'Tadko Chhayo <noreply@tadkochhayo.com>';
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -73,21 +44,62 @@ async function deliverOtp(env, { name, phone, email, otp }) {
       body: JSON.stringify({
         from: fromEmail,
         to: [email],
-        subject: `${otp} is your Tadko Chhayo verification OTP`,
-        html: `<div style="font-family:Georgia,serif;padding:24px;background:#fbf7f1;border:1px solid #c99239;border-radius:12px;">
-          <h2 style="color:#7a0c16;margin-top:0;">Tadko Chhayo</h2>
-          <p>Namaste ${name || 'Guest'},</p>
-          <p>Your 6-digit verification OTP to complete sign up is:</p>
-          <p style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#7a0c16;">${otp}</p>
-          <p style="font-size:12px;color:#6c4d50;">This OTP expires in 5 minutes.</p>
-        </div>`
+        subject,
+        html,
+        text
       })
     });
-    if (res.ok) return { channel: 'email', live: true };
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      throw new Error(`Email service error (Resend): ${errBody || res.status}`);
+    }
+    return { ok: true, provider: 'resend' };
   }
 
-  // Fallback when no SMS/WhatsApp/Email gateway key is set in Cloudflare yet
-  return { channel: 'preview', live: false };
+  // 2. Brevo API (free 300 emails/day)
+  if (env.BREVO_API_KEY) {
+    const senderEmail = env.BREVO_SENDER_EMAIL || 'hello@tadkochhayo.com';
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': env.BREVO_API_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        sender: { name: 'Tadko Chhayo', email: senderEmail },
+        to: [{ email, name: name || email }],
+        subject,
+        htmlContent: html,
+        textContent: text
+      })
+    });
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => '');
+      throw new Error(`Email service error (Brevo): ${errBody || res.status}`);
+    }
+    return { ok: true, provider: 'brevo' };
+  }
+
+  // 3. Free Gmail Google Apps Script Webhook (zero domain DNS required)
+  if (env.EMAIL_WEBHOOK_URL) {
+    const res = await fetch(env.EMAIL_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret: env.EMAIL_WEBHOOK_SECRET || '',
+        to: email,
+        subject,
+        html,
+        text
+      })
+    });
+    if (!res.ok) {
+      throw new Error(`Email webhook failed (${res.status})`);
+    }
+    return { ok: true, provider: 'gmail_webhook' };
+  }
+
+  return { ok: false };
 }
 
 export async function onRequestPost({ request, env }) {
@@ -123,30 +135,37 @@ export async function onRequestPost({ request, env }) {
 
     const otp = generate6DigitOtp();
     const { hash, salt } = await hashPassword(otp);
-    const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes
+    const expiresAt = Date.now() + 5 * 60 * 1000;
+
+    let delivered;
+    try {
+      delivered = await sendEmailOtp(env, { name, email: rawEmail, otp });
+    } catch (err) {
+      return json({ error: err.message || 'Failed to send OTP email.' }, 502);
+    }
+
+    if (!delivered.ok) {
+      return json({
+        error: 'Email OTP sender is not connected yet. Add RESEND_API_KEY, BREVO_API_KEY, or EMAIL_WEBHOOK_URL in Cloudflare Settings -> Variables.'
+      }, 503);
+    }
 
     await env.DB.prepare(`
       INSERT OR REPLACE INTO otp_verifications (email, phone, otp_hash, salt, attempts, expires_at, created_at)
       VALUES (?, ?, ?, ?, 0, ?, datetime('now'))
     `).bind(rawEmail, phone, hash, salt, expiresAt).run();
 
-    const delivery = await deliverOtp(env, { name, phone, email: rawEmail, otp });
-    const resp = {
+    return json({
       ok: true,
-      channel: delivery.channel,
-      liveDelivery: delivery.live,
+      channel: 'email',
       expiresInSeconds: 300
-    };
-    if (!delivery.live) {
-      resp.previewOtp = otp;
-    }
-    return json(resp, 200);
+    }, 200);
   }
 
   if (action === 'verify') {
     const otp = String(body.otp || '').trim();
     if (!/^\d{6}$/.test(otp)) {
-      return json({ error: 'Please enter the 6-digit OTP.' }, 400);
+      return json({ error: 'Please enter the 6-digit OTP sent to your email.' }, 400);
     }
 
     const row = await env.DB.prepare(
@@ -166,7 +185,7 @@ export async function onRequestPost({ request, env }) {
     const valid = await verifyPassword(otp, row.salt, row.otp_hash);
     if (!valid) {
       await env.DB.prepare('UPDATE otp_verifications SET attempts = attempts + 1 WHERE email = ?').bind(rawEmail).run();
-      return json({ error: 'Incorrect OTP. Please check and try again.' }, 400);
+      return json({ error: 'Incorrect OTP. Please check your email and try again.' }, 400);
     }
 
     await env.DB.prepare('DELETE FROM otp_verifications WHERE email = ?').bind(rawEmail).run();
