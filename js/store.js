@@ -89,10 +89,20 @@
   // Initialization
   // =========================================================
   async function init() {
-    const data = await window.TadkoAPI.getStoreData();
-    state.settings = Object.assign({}, window.TADKO_SEED.settings, data.settings || {});
-    state.categories = (data.categories || []).filter((c) => c.active !== false).sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
-    state.products = data.products || [];
+    bindEvents();
+    updateCounts();
+    updateAccountUI();
+
+    try {
+      const data = await window.TadkoAPI.getStoreData();
+      state.settings = Object.assign({}, window.TADKO_SEED.settings, data.settings || {});
+      state.categories = (data.categories || []).filter((c) => c.active !== false).sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+      state.products = data.products || [];
+    } catch (_) {
+      state.settings = window.TADKO_SEED.settings;
+      state.categories = window.TADKO_SEED.categories;
+      state.products = window.TADKO_SEED.products;
+    }
 
     const urlParams = new URLSearchParams(window.location.search);
     if (state.settings.comingSoonMode && urlParams.get('preview') !== '1') {
@@ -118,7 +128,6 @@
 
     renderNavAndCategories();
     renderDynamicFilterOptions();
-    bindEvents();
     renderCatalog();
     updateCounts();
     updateAccountUI();

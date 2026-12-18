@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/store.css?v=3" />
+  <link rel="stylesheet" href="css/store.css?v=4" />
 </head>
 <body>
   <!-- Top Live Royal Announcement Ticker -->
@@ -60,7 +60,13 @@
 
       <div class="header-actions">
         <div class="auth-header-group" id="auth-header-group">
-          <button type="button" class="auth-btn-outline" id="header-signin-btn">Sign In</button>
+          <button type="button" class="auth-btn-outline" id="header-signin-btn">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span>Sign In</span>
+          </button>
           <button type="button" class="auth-btn-solid" id="header-signup-btn">Sign Up</button>
         </div>
         <button type="button" class="account-pill is-signed-in" id="account-btn" hidden aria-label="My Account">
@@ -555,8 +561,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/catalog-seed.js?v=3"></script>
-  <script src="js/api.js?v=3"></script>
-  <script src="js/store.js?v=3"></script>
+  <script src="js/catalog-seed.js?v=4"></script>
+  <script src="js/api.js?v=4"></script>
+  <script src="js/store.js?v=4"></script>
 </body>
 </html>
