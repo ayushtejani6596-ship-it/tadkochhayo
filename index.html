@@ -59,12 +59,16 @@
       </div>
 
       <div class="header-actions">
-        <button type="button" class="account-pill" id="account-btn" aria-label="Sign In or Account">
+        <div class="auth-header-group" id="auth-header-group">
+          <button type="button" class="auth-btn-outline" id="header-signin-btn">Sign In</button>
+          <button type="button" class="auth-btn-solid" id="header-signup-btn">Sign Up</button>
+        </div>
+        <button type="button" class="account-pill is-signed-in" id="account-btn" hidden aria-label="My Account">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
             <circle cx="12" cy="7" r="4"/>
           </svg>
-          <span id="account-btn-label">Sign In</span>
+          <span id="account-btn-label">Account</span>
         </button>
         <button class="icon-btn" id="wishlist-btn" aria-label="Wishlist">
           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9">
@@ -121,7 +125,6 @@
 
         <div class="hero-showcase" aria-hidden="true">
           <div class="jharokha-frame">
-            <div class="showcase-angle-pill" id="hero-angle-label">Bridal Look • Front</div>
             <img src="assets/products/royal-bridal-lehenga-1.jpg" alt="" class="showcase-img" id="hero-showcase-img" />
             <div class="showcase-caption">
               <span>Shaadi &amp; Festive Edit</span>
@@ -346,7 +349,6 @@
           <div class="pm-media" id="pm-media-stage">
             <img id="pm-image" src="" alt="" />
             <span class="pm-badge" id="pm-badge" hidden></span>
-            <span class="pm-angle-tag" id="pm-angle-tag">Angle 1 • Front</span>
             <button type="button" class="pm-nav-btn pm-prev" id="pm-prev-angle" aria-label="Previous angle">‹</button>
             <button type="button" class="pm-nav-btn pm-next" id="pm-next-angle" aria-label="Next angle">›</button>
           </div>
@@ -434,20 +436,20 @@
       <div id="auth-forms-view">
         <div class="auth-tabs">
           <button type="button" class="auth-tab is-active" data-auth-tab="signin">Sign In</button>
-          <button type="button" class="auth-tab" data-auth-tab="signup">Create Account</button>
+          <button type="button" class="auth-tab" data-auth-tab="signup">Sign Up</button>
         </div>
 
         <form id="customer-signin-form">
           <label class="field">
-            <span>Email Address *</span>
-            <input type="email" name="email" required placeholder="you@example.com" />
+            <span>Email ID *</span>
+            <input type="text" name="email" required placeholder="Enter your email ID" autocomplete="username" />
           </label>
           <label class="field">
             <span>Password *</span>
-            <input type="password" name="password" required placeholder="Enter your password" />
+            <input type="password" name="password" required placeholder="Enter your password" autocomplete="current-password" />
           </label>
           <p class="auth-error" id="signin-error" hidden></p>
-          <button type="submit" class="btn-maroon full-w" id="signin-submit-btn">Sign In &amp; Continue</button>
+          <button type="submit" class="btn-maroon full-w" id="signin-submit-btn">Sign In</button>
         </form>
 
         <form id="customer-signup-form" hidden>
@@ -456,19 +458,19 @@
             <input type="text" name="name" required placeholder="e.g. Meera Jadeja" />
           </label>
           <label class="field">
-            <span>Phone / WhatsApp *</span>
+            <span>Mobile No. *</span>
             <input type="tel" name="phone" required placeholder="+91 98XXXXXXXX" />
           </label>
           <label class="field">
-            <span>Email Address *</span>
+            <span>Email ID *</span>
             <input type="email" name="email" required placeholder="you@example.com" />
           </label>
           <label class="field">
-            <span>Create Password *</span>
-            <input type="password" name="password" minlength="4" required placeholder="Min 4 characters" />
+            <span>Password *</span>
+            <input type="password" name="password" minlength="4" required placeholder="Create password (min 4 characters)" />
           </label>
           <p class="auth-error" id="signup-error" hidden></p>
-          <button type="submit" class="btn-maroon full-w" id="signup-submit-btn">Create Account &amp; Continue</button>
+          <button type="submit" class="btn-gold full-w" id="signup-submit-btn">Sign Up</button>
         </form>
       </div>
     </div>

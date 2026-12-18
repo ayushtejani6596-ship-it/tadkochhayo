@@ -211,6 +211,51 @@ a {
   gap: 8px;
 }
 
+.auth-header-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.auth-header-group[hidden],
+.account-pill[hidden] {
+  display: none !important;
+}
+
+.auth-btn-outline {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--crimson);
+  border: 1px solid var(--crimson);
+  background: #ffffff;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.auth-btn-outline:hover {
+  background: var(--gold-pale);
+}
+
+.auth-btn-solid {
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--gold-light);
+  border: 1px solid var(--crimson);
+  background: linear-gradient(135deg, var(--crimson-bright), var(--crimson-deep));
+  box-shadow: 0 3px 10px rgba(122, 12, 22, 0.2);
+  transition: transform 0.2s, box-shadow 0.2s;
+  white-space: nowrap;
+}
+
+.auth-btn-solid:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(122, 12, 22, 0.28);
+}
+
 .account-pill {
   display: inline-flex;
   align-items: center;
@@ -229,7 +274,7 @@ a {
 .account-pill:hover,
 .account-pill.is-signed-in {
   background: var(--crimson);
-  color: #fff;
+  color: var(--gold-light);
   border-color: var(--crimson);
 }
 
@@ -991,20 +1036,9 @@ a {
   z-index: 3;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 8px;
   pointer-events: none;
-}
-
-.pc-angle-badge {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(39, 16, 18, 0.72);
-  color: var(--gold-light);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  backdrop-filter: blur(4px);
 }
 
 .pc-angle-dots {
@@ -2113,12 +2147,22 @@ a {
 
 @media (max-width: 520px) {
   .brand-logo-wrap {
-    width: 56px;
-    height: 36px;
+    width: 50px;
+    height: 34px;
   }
 
   .brand-sub {
     display: none;
+  }
+
+  .auth-btn-outline,
+  .auth-btn-solid {
+    padding: 6px 10px;
+    font-size: 0.72rem;
+  }
+
+  .header-actions {
+    gap: 5px;
   }
 
   .pc-quick-bar {

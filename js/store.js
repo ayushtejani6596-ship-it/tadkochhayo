@@ -3,7 +3,6 @@
 
   const BAG_KEY = 'tadko_bag_v1';
   const WISH_KEY = 'tadko_wishlist_v1';
-  const ANGLE_LABELS = ['Front View', 'Side Drape', 'Back View', 'Fabric Detail'];
 
   const AVAIL_LABELS = {
     in_stock: 'Ready to Ship',
@@ -135,23 +134,21 @@
   function initHeroLiveEffects() {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const heroImg = document.getElementById('hero-showcase-img');
-    const heroLabel = document.getElementById('hero-angle-label');
     const heroSlides = [
-      { src: 'assets/products/royal-bridal-lehenga-1.jpg', label: 'Bridal Lehenga • Front' },
-      { src: 'assets/products/royal-bridal-lehenga-2.jpg', label: 'Bridal Lehenga • Side Twirl' },
-      { src: 'assets/products/rani-anarkali-2.jpg', label: 'Kalidar Anarkali • Flare' },
-      { src: 'assets/products/bandhani-saree-1.jpg', label: 'Bandhani Silk • Drape' },
-      { src: 'assets/products/royal-bridal-lehenga-4.jpg', label: 'Zardozi • Macro Detail' }
+      'assets/products/royal-bridal-lehenga-1.jpg',
+      'assets/products/royal-bridal-lehenga-2.jpg',
+      'assets/products/rani-anarkali-2.jpg',
+      'assets/products/bandhani-saree-1.jpg',
+      'assets/products/royal-bridal-lehenga-4.jpg'
     ];
     let heroIdx = 0;
 
-    if (!prefersReduced && heroImg && heroLabel) {
+    if (!prefersReduced && heroImg) {
       setInterval(() => {
         heroIdx = (heroIdx + 1) % heroSlides.length;
         heroImg.style.opacity = '0.2';
         setTimeout(() => {
-          heroImg.src = heroSlides[heroIdx].src;
-          heroLabel.textContent = heroSlides[heroIdx].label;
+          heroImg.src = heroSlides[heroIdx];
           heroImg.style.opacity = '1';
         }, 240);
       }, 3200);
@@ -208,19 +205,21 @@
   // Customer Sign In / Sign Up Gate
   // =========================================================
   function updateAccountUI() {
+    const authGroup = document.getElementById('auth-header-group');
     const btn = document.getElementById('account-btn');
     const label = document.getElementById('account-btn-label');
     const footerLink = document.getElementById('footer-account-link');
 
     if (state.customer) {
       const firstName = String(state.customer.name || 'Account').split(' ')[0];
+      authGroup.hidden = true;
+      btn.hidden = false;
       label.textContent = `Hi, ${firstName}`;
-      btn.classList.add('is-signed-in');
       if (footerLink) footerLink.textContent = `My Account (${firstName})`;
     } else {
-      label.textContent = 'Sign In';
-      btn.classList.remove('is-signed-in');
-      if (footerLink) footerLink.textContent = 'Sign In / Create Account';
+      authGroup.hidden = false;
+      btn.hidden = true;
+      if (footerLink) footerLink.textContent = 'Sign In / Sign Up';
     }
   }
 
@@ -535,13 +534,11 @@
   function setCardAngle(card, nextIdx) {
     const slides = card.querySelectorAll('.pc-slide');
     const dots = card.querySelectorAll('.pc-angle-dot');
-    const badge = card.querySelector('.pc-angle-badge');
     if (!slides.length) return;
     const idx = ((nextIdx % slides.length) + slides.length) % slides.length;
     card.dataset.angleIdx = String(idx);
     slides.forEach((s, i) => s.classList.toggle('is-active', i === idx));
     dots.forEach((d, i) => d.classList.toggle('is-active', i === idx));
-    if (badge) badge.textContent = ANGLE_LABELS[idx] || `Angle ${idx + 1}`;
   }
 
   function startCardAngleRotation() {
@@ -597,7 +594,7 @@
           <div class="pc-media" data-open-product="${esc(p.id)}">
             <div class="pc-slides">
               ${imgs.map((src, idx) => `
-                <img src="${esc(src)}" alt="${esc(p.name)} - ${esc(ANGLE_LABELS[idx] || 'View')}" class="pc-slide ${idx === 0 ? 'is-active' : ''}" loading="lazy" />
+                <img src="${esc(src)}" alt="${esc(p.name)}" class="pc-slide ${idx === 0 ? 'is-active' : ''}" loading="lazy" />
               `).join('')}
             </div>
             <div class="pc-badges">
@@ -616,9 +613,8 @@
             </div>
             ${imgs.length > 1 ? `
               <div class="pc-angle-controls">
-                <span class="pc-angle-badge">${esc(ANGLE_LABELS[0])}</span>
                 <div class="pc-angle-dots">
-                  ${imgs.map((_, idx) => `<button type="button" class="pc-angle-dot ${idx === 0 ? 'is-active' : ''}" data-card-angle="${idx}" aria-label="View angle ${idx + 1}"></button>`).join('')}
+                  ${imgs.map((_, idx) => `<button type="button" class="pc-angle-dot ${idx === 0 ? 'is-active' : ''}" data-card-angle="${idx}" aria-label="View photo ${idx + 1}"></button>`).join('')}
                 </div>
               </div>
             ` : ''}
@@ -634,7 +630,7 @@
               ${p.mrp > p.price ? `<span class="pc-mrp">${formatINR(p.mrp)}</span>` : ''}
             </div>
             <button type="button" class="pc-mobile-add" data-open-product="${esc(p.id)}">
-              ${p.availability === 'out_of_stock' ? 'View Details' : 'Select Size & View 4 Angles'}
+              ${p.availability === 'out_of_stock' ? 'View Details' : 'Select Size & Add'}
             </button>
           </div>
         </article>
@@ -653,8 +649,7 @@
 
     const mainImg = document.getElementById('pm-image');
     mainImg.src = imgs[nextIdx];
-    mainImg.alt = `${state.activeProduct.name} — ${ANGLE_LABELS[nextIdx] || 'View'}`;
-    document.getElementById('pm-angle-tag').textContent = `Angle ${nextIdx + 1} • ${ANGLE_LABELS[nextIdx] || 'Studio View'}`;
+    mainImg.alt = state.activeProduct.name;
 
     document.querySelectorAll('.pm-thumb-btn').forEach((btn, i) => {
       btn.classList.toggle('is-active', i === nextIdx);
@@ -681,7 +676,7 @@
     const imgs = getProductImages(p);
     const thumbsWrap = document.getElementById('pm-thumbs');
     thumbsWrap.innerHTML = imgs.map((src, idx) => `
-      <button type="button" class="pm-thumb-btn ${idx === 0 ? 'is-active' : ''}" data-pm-thumb="${idx}" title="${esc(ANGLE_LABELS[idx] || 'Angle')}">
+      <button type="button" class="pm-thumb-btn ${idx === 0 ? 'is-active' : ''}" data-pm-thumb="${idx}" aria-label="View photo ${idx + 1}">
         <img src="${esc(src)}" alt="" />
       </button>
     `).join('');
@@ -972,6 +967,14 @@
     });
 
     // Account & Auth Modal Events
+    document.getElementById('header-signin-btn').addEventListener('click', () => {
+      state.pendingAction = null;
+      openAuthModal('Sign in with your Email ID and Password.', 'signin');
+    });
+    document.getElementById('header-signup-btn').addEventListener('click', () => {
+      state.pendingAction = null;
+      openAuthModal('Create your Tadko Chhayo account with Name, Mobile No., Email ID & Password.', 'signup');
+    });
     document.getElementById('account-btn').addEventListener('click', () => {
       state.pendingAction = null;
       openAuthModal();
@@ -999,11 +1002,31 @@
       btn.disabled = true;
       btn.textContent = 'Signing in...';
       const fd = new FormData(e.target);
+      const identifier = String(fd.get('email') || '').trim();
+      const password = String(fd.get('password') || '');
+
       try {
-        const user = await window.TadkoAPI.customerSignin({
-          email: fd.get('email'),
-          password: fd.get('password')
-        });
+        let user = null;
+        if (identifier.includes('@')) {
+          try {
+            user = await window.TadkoAPI.customerSignin({ email: identifier, password });
+          } catch (custErr) {
+            // Silently check if owner entered email-based Admin credentials
+            try {
+              await window.TadkoAPI.adminLogin(identifier, password);
+              window.location.href = 'admin.html';
+              return;
+            } catch (_) {
+              throw custErr;
+            }
+          }
+        } else {
+          // Non-email ID: validate Admin ID + Password and open Admin Panel
+          await window.TadkoAPI.adminLogin(identifier, password);
+          window.location.href = 'admin.html';
+          return;
+        }
+
         state.customer = user;
         updateAccountUI();
         const pending = state.pendingAction;
@@ -1012,11 +1035,11 @@
         showToast(`Welcome back, ${user.name.split(' ')[0]}!`);
         if (pending) executeCustomerAction(pending);
       } catch (err) {
-        errEl.textContent = err.message || 'Sign in failed';
+        errEl.textContent = err.message || 'Invalid Email ID or Password';
         errEl.hidden = false;
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Sign In & Continue';
+        btn.textContent = 'Sign In';
       }
     });
 
@@ -1026,7 +1049,7 @@
       const btn = document.getElementById('signup-submit-btn');
       errEl.hidden = true;
       btn.disabled = true;
-      btn.textContent = 'Creating account...';
+      btn.textContent = 'Signing up...';
       const fd = new FormData(e.target);
       try {
         const user = await window.TadkoAPI.customerSignup({
@@ -1047,7 +1070,7 @@
         errEl.hidden = false;
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Create Account & Continue';
+        btn.textContent = 'Sign Up';
       }
     });
 
