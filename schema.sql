@@ -27,7 +27,18 @@ CREATE TABLE IF NOT EXISTS products (
   badge TEXT DEFAULT '',
   featured INTEGER DEFAULT 0,
   image TEXT DEFAULT '',
+  images_json TEXT DEFAULT '[]',
   description TEXT DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS customers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  phone TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  salt TEXT NOT NULL,
   created_at TEXT DEFAULT (datetime('now'))
 );
 

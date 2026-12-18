@@ -1,8 +1,11 @@
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'tadko_chhayo_store_v1';
+  const STORAGE_KEY = 'tadko_chhayo_store_v2';
   const TOKEN_KEY = 'tadko_chhayo_admin_token';
+  const CUST_TOKEN_KEY = 'tadko_chhayo_customer_token';
+  const CUST_USER_KEY = 'tadko_chhayo_customer_user';
+  const LOCAL_CUST_KEY = 'tadko_chhayo_local_customers';
 
   function cloneSeed() {
     return JSON.parse(JSON.stringify(window.TADKO_SEED));
@@ -51,15 +54,41 @@
     } catch (_) {}
   }
 
+  function getCustomerSession() {
+    try {
+      const token = localStorage.getItem(CUST_TOKEN_KEY) || '';
+      const rawUser = localStorage.getItem(CUST_USER_KEY);
+      const user = rawUser ? JSON.parse(rawUser) : null;
+      return token && user ? { token, user } : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function setCustomerSession(token, user) {
+    try {
+      if (token && user) {
+        localStorage.setItem(CUST_TOKEN_KEY, token);
+        localStorage.setItem(CUST_USER_KEY, JSON.stringify(user));
+      } else {
+        localStorage.removeItem(CUST_TOKEN_KEY);
+        localStorage.removeItem(CUST_USER_KEY);
+      }
+    } catch (_) {}
+  }
+
   let detectedMode = null; // 'd1' | 'local'
 
   async function apiFetch(path, options = {}) {
     const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
-    const token = getAuthToken();
-    if (token) {
+    const token = options.useCustomerToken ? (getCustomerSession()?.token || '') : getAuthToken();
+    if (token && !headers.Authorization) {
       headers.Authorization = `Bearer ${token}`;
     }
-    const res = await fetch(path, Object.assign({}, options, { headers }));
+    const fetchOpts = Object.assign({}, options, { headers });
+    delete fetchOpts.useCustomerToken;
+
+    const res = await fetch(path, fetchOpts);
     const text = await res.text();
     let json = null;
     try {
@@ -111,6 +140,60 @@
       };
     },
 
+    // =========================================================
+    // Customer Authentication (Sign Up / Sign In)
+    // =========================================================
+    getCustomer() {
+      return getCustomerSession()?.user || null;
+    },
+
+    customerLogout() {
+      setCustomerSession('', null);
+    },
+
+    async customerSignup({ name, email, phone, password }) {
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        const res = await apiFetch('/api/auth', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'signup', name, email, phone, password })
+        });
+        setCustomerSession(res.token, res.user);
+        return res.user;
+      }
+      const list = JSON.parse(localStorage.getItem(LOCAL_CUST_KEY) || '[]');
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      if (list.some((u) => u.email === cleanEmail)) {
+        throw new Error('An account with this email already exists. Please sign in.');
+      }
+      const user = { id: Date.now(), name: name.trim(), email: cleanEmail, phone: phone.trim() };
+      list.push({ ...user, password });
+      localStorage.setItem(LOCAL_CUST_KEY, JSON.stringify(list));
+      setCustomerSession('local-cust-' + user.id, user);
+      return user;
+    },
+
+    async customerSignin({ email, password }) {
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        const res = await apiFetch('/api/auth', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'signin', email, password })
+        });
+        setCustomerSession(res.token, res.user);
+        return res.user;
+      }
+      const list = JSON.parse(localStorage.getItem(LOCAL_CUST_KEY) || '[]');
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const found = list.find((u) => u.email === cleanEmail && u.password === password);
+      if (!found) {
+        throw new Error('Invalid email or password.');
+      }
+      const user = { id: found.id, name: found.name, email: found.email, phone: found.phone };
+      setCustomerSession('local-cust-' + user.id, user);
+      return user;
+    },
+
     async placeOrder(orderPayload) {
       const mode = await this.getMode();
       if (mode === 'd1') {
@@ -131,19 +214,23 @@
       return { ok: true, order: newOrder };
     },
 
-    async adminLogin(password) {
+    // =========================================================
+    // Admin Authentication (Admin ID + Password)
+    // =========================================================
+    async adminLogin(adminId, password) {
       const mode = await this.getMode();
       if (mode === 'd1') {
         const res = await apiFetch('/api/admin/login', {
           method: 'POST',
-          body: JSON.stringify({ password })
+          body: JSON.stringify({ adminId, password })
         });
         if (res.token) setAuthToken(res.token);
         return res;
       }
+      const localId = localStorage.getItem('tadko_local_admin_id') || 'tadko_admin';
       const localPass = localStorage.getItem('tadko_local_admin_pass') || 'tadko2026';
-      if (password !== localPass) {
-        throw new Error('Invalid admin password');
+      if (String(adminId || '').trim() !== localId || password !== localPass) {
+        throw new Error('Invalid Admin ID or Password');
       }
       setAuthToken('local-admin-session');
       return { ok: true, mode: 'local', token: 'local-admin-session' };

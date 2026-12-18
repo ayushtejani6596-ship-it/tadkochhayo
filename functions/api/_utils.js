@@ -12,6 +12,14 @@ function getSecret(env) {
   return env.TOKEN_SECRET || `${env.ADMIN_PASSWORD || 'tadko2026'}::tadko-chhayo-hmac-key`;
 }
 
+function toBase64Url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 async function signPayload(payloadB64, secret) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
@@ -22,21 +30,39 @@ async function signPayload(payloadB64, secret) {
     ['sign']
   );
   const sig = await crypto.subtle.sign('HMAC', key, enc.encode(payloadB64));
-  return btoa(String.fromCharCode(...new Uint8Array(sig)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
+  return toBase64Url(new Uint8Array(sig));
 }
 
-export async function createAdminToken(env) {
+async function verifySignedToken(token, env) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 2) return null;
+  const [payloadB64, providedSig] = parts;
+  const expectedSig = await signPayload(payloadB64, getSecret(env));
+  if (providedSig.length !== expectedSig.length) return null;
+
+  let diff = 0;
+  for (let i = 0; i < providedSig.length; i++) {
+    diff |= providedSig.charCodeAt(i) ^ expectedSig.charCodeAt(i);
+  }
+  if (diff !== 0) return null;
+
+  try {
+    const padded = payloadB64.replace(/-/g, '+').replace(/_/g, '/');
+    const data = JSON.parse(atob(padded));
+    if (!data || Number(data.exp) <= Date.now()) return null;
+    return data;
+  } catch (_) {
+    return null;
+  }
+}
+
+export async function createAdminToken(env, adminId) {
   const payload = {
     role: 'admin',
-    exp: Date.now() + 1000 * 60 * 60 * 24 * 7 // 7 days
+    adminId: adminId || 'tadko_admin',
+    exp: Date.now() + 1000 * 60 * 60 * 24 * 7
   };
-  const payloadB64 = btoa(JSON.stringify(payload))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
+  const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
   const sig = await signPayload(payloadB64, getSecret(env));
   return `${payloadB64}.${sig}`;
 }
@@ -44,56 +70,105 @@ export async function createAdminToken(env) {
 export async function verifyAdmin(request, env) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return false;
-  const token = auth.slice(7).trim();
-  const parts = token.split('.');
-  if (parts.length !== 2) return false;
+  const data = await verifySignedToken(auth.slice(7).trim(), env);
+  return Boolean(data && data.role === 'admin');
+}
 
-  const [payloadB64, providedSig] = parts;
-  const expectedSig = await signPayload(payloadB64, getSecret(env));
-  if (providedSig.length !== expectedSig.length) return false;
+export async function createCustomerToken(env, user) {
+  const payload = {
+    role: 'customer',
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    exp: Date.now() + 1000 * 60 * 60 * 24 * 30
+  };
+  const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const sig = await signPayload(payloadB64, getSecret(env));
+  return `${payloadB64}.${sig}`;
+}
 
+export async function verifyCustomer(request, env) {
+  const auth = request.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ')) return null;
+  const data = await verifySignedToken(auth.slice(7).trim(), env);
+  if (!data || data.role !== 'customer') return null;
+  return {
+    id: data.id,
+    name: data.name,
+    email: data.email,
+    phone: data.phone
+  };
+}
+
+export async function hashPassword(password, existingSalt = null) {
+  const enc = new TextEncoder();
+  const saltBytes = existingSalt
+    ? Uint8Array.from(atob(existingSalt), (c) => c.charCodeAt(0))
+    : crypto.getRandomValues(new Uint8Array(16));
+  const saltB64 = existingSalt || btoa(String.fromCharCode(...saltBytes));
+
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: saltBytes, iterations: 10000, hash: 'SHA-256' },
+    keyMaterial,
+    256
+  );
+  const hashB64 = btoa(String.fromCharCode(...new Uint8Array(bits)));
+  return { hash: hashB64, salt: saltB64 };
+}
+
+export async function verifyPassword(password, salt, expectedHash) {
+  const { hash } = await hashPassword(password, salt);
+  if (hash.length !== expectedHash.length) return false;
   let diff = 0;
-  for (let i = 0; i < providedSig.length; i++) {
-    diff |= providedSig.charCodeAt(i) ^ expectedSig.charCodeAt(i);
+  for (let i = 0; i < hash.length; i++) {
+    diff |= hash.charCodeAt(i) ^ expectedHash.charCodeAt(i);
   }
-  if (diff !== 0) return false;
+  return diff === 0;
+}
 
-  try {
-    const padded = payloadB64.replace(/-/g, '+').replace(/_/g, '/');
-    const data = JSON.parse(atob(padded));
-    return data && data.role === 'admin' && Number(data.exp) > Date.now();
-  } catch (_) {
-    return false;
-  }
+function buildAngles(base, ext = 'jpg') {
+  return [
+    `assets/products/${base}-1.${ext}`,
+    `assets/products/${base}-2.${ext}`,
+    `assets/products/${base}-3.${ext}`,
+    `assets/products/${base}-4.${ext}`
+  ];
 }
 
 const SEED_CATEGORIES = [
-  ['Kurtas', 'kurtas', 'કુર્તા', 'Straight, A-line & festive zari-yoke kurtas', 'assets/products/sindoor-kurta.svg', 1, 1],
-  ['Kurta Sets', 'kurta-sets', 'કુર્તા સેટ', '3-piece heritage kurta, palazzo & dupatta ensembles', 'assets/products/marigold-kurta-set.svg', 2, 1],
-  ['Sarees', 'sarees', 'સાડી', 'Handcrafted Bandhani, Patola & silk drapes', 'assets/products/bandhani-saree.svg', 3, 1],
-  ['Lehengas', 'lehengas', 'લહેંગા', 'Bridal & sangeet flared zari ghagra cholis', 'assets/products/royal-bridal-lehenga.svg', 4, 1],
-  ['Anarkali & Suits', 'anarkali-suits', 'અનારકલી', 'Kalidar royal silhouettes for grand celebrations', 'assets/products/rani-anarkali.svg', 5, 1],
-  ['Dupattas', 'dupattas', 'દુપટ્ટા', 'Gajji silk, organza & bandhej finishing drapes', 'assets/products/zari-dupatta.svg', 6, 1]
+  ['Kurtas', 'kurtas', '', 'Straight, A-line & festive zari-yoke kurtas', 'assets/products/sindoor-kurta-1.jpg', 1, 1],
+  ['Kurta Sets', 'kurta-sets', '', '3-piece heritage kurta, palazzo & dupatta ensembles', 'assets/products/marigold-kurta-set-1.jpg', 2, 1],
+  ['Sarees', 'sarees', '', 'Handcrafted Bandhani, Patola & silk drapes', 'assets/products/bandhani-saree-1.jpg', 3, 1],
+  ['Lehengas', 'lehengas', '', 'Bridal & sangeet flared zari ghagra cholis', 'assets/products/royal-bridal-lehenga-1.jpg', 4, 1],
+  ['Anarkali & Suits', 'anarkali-suits', '', 'Kalidar royal silhouettes for grand celebrations', 'assets/products/rani-anarkali-1.jpg', 5, 1],
+  ['Dupattas', 'dupattas', '', 'Gajji silk, organza & bandhej finishing drapes', 'assets/products/zari-dupatta-1.jpg', 6, 1]
 ];
 
 const SEED_PRODUCTS = [
-  ['TC-KRT-101', 'Sindoor Zari Yoke Straight Kurta', 'kurtas', 1799, 2599, '["XS","S","M","L","XL","XXL"]', 'Crimson Red', '#9E1422', 'Chanderi Silk', 'Festive', 'Straight', 'in_stock', 'Bestseller', 1, 'assets/products/sindoor-kurta.svg', 'Hand-finished Chanderi silk straight kurta in royal sindoor red with antique gold gota-patti neckline and scalloped zari hem.'],
-  ['TC-KRT-102', 'Rajwadi Ivory & Maroon Heritage Kurta', 'kurtas', 1499, 2199, '["S","M","L","XL"]', 'Ivory Cream', '#EFE4D4', 'Pure Cotton', 'Everyday Ethnic', 'A-Line', 'warehouse_only', 'New', 1, 'assets/products/ivory-chanderi-kurta.svg', 'Breathable handloom cotton A-line kurta accented with deep maroon yoke work and subtle golden butti.'],
-  ['TC-SET-201', 'Marigold & Crimson 3-Piece Kurta Set', 'kurta-sets', 2999, 4299, '["XS","S","M","L","XL","XXL"]', 'Marigold', '#D9821E', 'Silk Blend', 'Haldi & Mehendi', 'Straight', 'in_stock', 'Festive Edit', 1, 'assets/products/marigold-kurta-set.svg', 'Vibrant marigold-saffron kurta paired with crimson zari palazzo trousers and a bordered festive dupatta.'],
-  ['TC-SET-202', 'Panna Emerald Zardozi Kurta Suit Set', 'kurta-sets', 3499, 4999, '["S","M","L","XL","XXL"]', 'Emerald Green', '#145943', 'Gajji Silk', 'Wedding & Bridal', 'Straight', 'warehouse_only', 'Bestseller', 1, 'assets/products/emerald-kurta-set.svg', 'Rich royal emerald Gajji silk kurta set contrasted with deep sindoor-red silk dupatta and gold zari border.'],
-  ['TC-SET-203', 'Noor Ivory & Sindoor Festive Kurta Set', 'kurta-sets', 2699, 3799, '["XS","S","M","L","XL"]', 'Ivory Cream', '#EFE4D4', 'Muslin', 'Festive', 'Straight', 'in_stock', 'New', 0, 'assets/products/ivory-festive-set.svg', 'Featherlight festive muslin set featuring hand-embroidered antique gold motifs and contrast crimson trim.'],
-  ['TC-ANR-301', 'Rani Padmavati Kalidar Anarkali', 'anarkali-suits', 4499, 6299, '["S","M","L","XL","XXL"]', 'Rani Pink', '#B3194F', 'Georgette', 'Wedding & Bridal', 'Anarkali', 'in_stock', 'Rajwadi Royal', 1, 'assets/products/rani-anarkali.svg', '24-kali flowing Rani pink georgette Anarkali detailed with antique gold zari panels and wide ceremonial border.'],
-  ['TC-ANR-302', 'Mehendi Bagh Flared Anarkali Suit', 'anarkali-suits', 3899, 5499, '["XS","S","M","L","XL"]', 'Emerald Green', '#285C3A', 'Chanderi Silk', 'Haldi & Mehendi', 'Anarkali', 'made_to_order', 'New', 0, 'assets/products/mehendi-anarkali.svg', 'Mehendi-green Chanderi silk kalidar silhouette highlighted with hand-woven golden neckline medallion.'],
-  ['TC-SAR-401', 'Kutch Bandhani Zari Border Saree', 'sarees', 4999, 6999, '["Free Size"]', 'Crimson Red', '#A6111F', 'Gajji Silk', 'Wedding & Bridal', 'Draped', 'in_stock', 'Bestseller', 1, 'assets/products/bandhani-saree.svg', 'Authentic crimson Gajji silk saree adorned with fine Kutchi bandhej dots and golden woven pallu.'],
-  ['TC-SAR-402', 'Patan Heritage Patola Silk Saree', 'sarees', 6499, 8999, '["Free Size"]', 'Maroon', '#6E1432', 'Gajji Silk', 'Wedding & Bridal', 'Draped', 'warehouse_only', 'Heirloom', 1, 'assets/products/patola-saree.svg', 'Timeless deep wine-maroon Patola-inspired silk saree with teal-emerald contrast blouse and gold border.'],
-  ['TC-LEH-501', 'Maharani Sindoor Bridal Lehenga', 'lehengas', 11999, 15999, '["S","M","L","XL"]', 'Crimson Red', '#8E0D19', 'Velvet', 'Wedding & Bridal', 'Flared', 'made_to_order', 'Bridal Edit', 1, 'assets/products/royal-bridal-lehenga.svg', 'Grand crimson bridal velvet lehenga crafted with intricate Rajwadi arch embroidery, matching choli, and net dupatta.'],
-  ['TC-LEH-502', 'Kesariya Haldi Festive Lehenga Set', 'lehengas', 5999, 8499, '["XS","S","M","L","XL"]', 'Marigold', '#E09D2B', 'Organza', 'Haldi & Mehendi', 'Flared', 'in_stock', 'Festive Edit', 0, 'assets/products/haldi-lehenga.svg', 'Luminous marigold organza lehenga set with deep maroon velvet blouse and sunlit golden gota arches.'],
-  ['TC-DUP-601', 'Shahi Bandhej Gold Zari Dupatta', 'dupattas', 1299, 1899, '["Free Size"]', 'Crimson Red', '#9A1322', 'Gajji Silk', 'Festive', 'Draped', 'in_stock', 'New', 0, 'assets/products/zari-dupatta.svg', 'Pure Gajji silk crimson dupatta studded with fine golden bandhej chakras and rich four-sided zari pallu.']
+  ['TC-KRT-101', 'Sindoor Zari Yoke Straight Kurta', 'kurtas', 1799, 2599, '["XS","S","M","L","XL","XXL"]', 'Crimson Red', '#9E1422', 'Chanderi Silk', 'Festive', 'Straight', 'in_stock', 'Bestseller', 1, 'assets/products/sindoor-kurta-1.jpg', JSON.stringify(buildAngles('sindoor-kurta', 'jpg')), 'Hand-finished Chanderi silk straight kurta in royal sindoor red with antique gold gota-patti neckline and scalloped zari hem.'],
+  ['TC-KRT-102', 'Rajwadi Ivory & Maroon Heritage Kurta', 'kurtas', 1499, 2199, '["S","M","L","XL"]', 'Ivory Cream', '#EFE4D4', 'Pure Cotton', 'Everyday Ethnic', 'A-Line', 'warehouse_only', 'New', 1, 'assets/products/ivory-chanderi-kurta-1.jpg', JSON.stringify(buildAngles('ivory-chanderi-kurta', 'jpg')), 'Breathable handloom cotton A-line kurta accented with deep maroon yoke work and subtle golden butti.'],
+  ['TC-SET-201', 'Marigold & Crimson 3-Piece Kurta Set', 'kurta-sets', 2999, 4299, '["XS","S","M","L","XL","XXL"]', 'Marigold', '#D9821E', 'Silk Blend', 'Haldi & Mehendi', 'Straight', 'in_stock', 'Festive Edit', 1, 'assets/products/marigold-kurta-set-1.jpg', JSON.stringify(buildAngles('marigold-kurta-set', 'jpg')), 'Vibrant marigold-saffron kurta paired with crimson zari palazzo trousers and a bordered festive dupatta.'],
+  ['TC-SET-202', 'Panna Emerald Zardozi Kurta Suit Set', 'kurta-sets', 3499, 4999, '["S","M","L","XL","XXL"]', 'Emerald Green', '#145943', 'Gajji Silk', 'Wedding & Bridal', 'Straight', 'warehouse_only', 'Bestseller', 1, 'assets/products/emerald-kurta-set-1.jpg', JSON.stringify(buildAngles('emerald-kurta-set', 'jpg')), 'Rich royal emerald Gajji silk kurta set contrasted with deep sindoor-red silk dupatta and gold zari border.'],
+  ['TC-SET-203', 'Noor Ivory & Sindoor Festive Kurta Set', 'kurta-sets', 2699, 3799, '["XS","S","M","L","XL"]', 'Ivory Cream', '#EFE4D4', 'Muslin', 'Festive', 'Straight', 'in_stock', 'New', 0, 'assets/products/ivory-festive-set-1.jpg', JSON.stringify(buildAngles('ivory-festive-set', 'jpg')), 'Featherlight festive muslin set featuring hand-embroidered antique gold motifs and contrast crimson trim.'],
+  ['TC-ANR-301', 'Rani Padmavati Kalidar Anarkali', 'anarkali-suits', 4499, 6299, '["S","M","L","XL","XXL"]', 'Rani Pink', '#B3194F', 'Georgette', 'Wedding & Bridal', 'Anarkali', 'in_stock', 'Rajwadi Royal', 1, 'assets/products/rani-anarkali-1.jpg', JSON.stringify(buildAngles('rani-anarkali', 'jpg')), '24-kali flowing Rani pink georgette Anarkali detailed with antique gold zari panels and wide ceremonial border.'],
+  ['TC-ANR-302', 'Mehendi Bagh Flared Anarkali Suit', 'anarkali-suits', 3899, 5499, '["XS","S","M","L","XL"]', 'Emerald Green', '#285C3A', 'Chanderi Silk', 'Haldi & Mehendi', 'Anarkali', 'made_to_order', 'New', 0, 'assets/products/mehendi-anarkali-1.jpg', JSON.stringify(buildAngles('mehendi-anarkali', 'jpg')), 'Mehendi-green Chanderi silk kalidar silhouette highlighted with hand-woven golden neckline medallion.'],
+  ['TC-SAR-401', 'Kutch Bandhani Zari Border Saree', 'sarees', 4999, 6999, '["Free Size"]', 'Crimson Red', '#A6111F', 'Gajji Silk', 'Wedding & Bridal', 'Draped', 'in_stock', 'Bestseller', 1, 'assets/products/bandhani-saree-1.jpg', JSON.stringify(buildAngles('bandhani-saree', 'jpg')), 'Authentic crimson Gajji silk saree adorned with fine Kutchi bandhej dots and golden woven pallu.'],
+  ['TC-SAR-402', 'Patan Heritage Patola Silk Saree', 'sarees', 6499, 8999, '["Free Size"]', 'Maroon', '#6E1432', 'Gajji Silk', 'Wedding & Bridal', 'Draped', 'warehouse_only', 'Heirloom', 1, 'assets/products/patola-saree-1.jpg', JSON.stringify(buildAngles('patola-saree', 'jpg')), 'Timeless deep wine-maroon Patola-inspired silk saree with teal-emerald contrast blouse and gold border.'],
+  ['TC-LEH-501', 'Maharani Sindoor Bridal Lehenga', 'lehengas', 11999, 15999, '["S","M","L","XL"]', 'Crimson Red', '#8E0D19', 'Velvet', 'Wedding & Bridal', 'Flared', 'made_to_order', 'Bridal Edit', 1, 'assets/products/royal-bridal-lehenga-1.jpg', JSON.stringify(buildAngles('royal-bridal-lehenga', 'jpg')), 'Grand crimson bridal velvet lehenga crafted with intricate Rajwadi arch embroidery, matching choli, and net dupatta.'],
+  ['TC-LEH-502', 'Kesariya Haldi Festive Lehenga Set', 'lehengas', 5999, 8499, '["XS","S","M","L","XL"]', 'Marigold', '#E09D2B', 'Organza', 'Haldi & Mehendi', 'Flared', 'in_stock', 'Festive Edit', 0, 'assets/products/haldi-lehenga-1.jpg', JSON.stringify(buildAngles('haldi-lehenga', 'jpg')), 'Luminous marigold organza lehenga set with deep maroon velvet blouse and sunlit golden gota arches.'],
+  ['TC-DUP-601', 'Shahi Bandhej Gold Zari Dupatta', 'dupattas', 1299, 1899, '["Free Size"]', 'Crimson Red', '#9A1322', 'Gajji Silk', 'Festive', 'Draped', 'in_stock', 'New', 0, 'assets/products/zari-dupatta-1.jpg', JSON.stringify(buildAngles('zari-dupatta', 'jpg')), 'Pure Gajji silk crimson dupatta studded with fine golden bandhej chakras and rich four-sided zari pallu.']
 ];
 
 const DEFAULT_SETTINGS = {
   storeName: 'Tadko Chhayo',
-  gujaratiName: 'તડકો છાંયો',
   tagline: 'Royal Rajwadi Women’s Ethnic Wear',
   announcementText: '✦ RAJWADI FESTIVE EDIT LIVE • USE CODE RAJWADI10 FOR 10% OFF • FREE SHIPPING ABOVE ₹1,999 ✦',
   whatsappNumber: '919999999999',
@@ -103,6 +178,30 @@ const DEFAULT_SETTINGS = {
   promoCode: 'RAJWADI10',
   promoDiscountPct: 10,
   comingSoonMode: false
+};
+
+const UPGRADE_IMAGES = {
+  'TC-KRT-101': buildAngles('sindoor-kurta', 'jpg'),
+  'TC-KRT-102': buildAngles('ivory-chanderi-kurta', 'jpg'),
+  'TC-SET-201': buildAngles('marigold-kurta-set', 'jpg'),
+  'TC-SET-202': buildAngles('emerald-kurta-set', 'jpg'),
+  'TC-SET-203': buildAngles('ivory-festive-set', 'jpg'),
+  'TC-ANR-301': buildAngles('rani-anarkali', 'jpg'),
+  'TC-ANR-302': buildAngles('mehendi-anarkali', 'jpg'),
+  'TC-SAR-401': buildAngles('bandhani-saree', 'jpg'),
+  'TC-SAR-402': buildAngles('patola-saree', 'jpg'),
+  'TC-LEH-501': buildAngles('royal-bridal-lehenga', 'jpg'),
+  'TC-LEH-502': buildAngles('haldi-lehenga', 'jpg'),
+  'TC-DUP-601': buildAngles('zari-dupatta', 'jpg')
+};
+
+const UPGRADE_CAT_IMAGES = {
+  'kurtas': 'assets/products/sindoor-kurta-1.jpg',
+  'kurta-sets': 'assets/products/marigold-kurta-set-1.jpg',
+  'sarees': 'assets/products/bandhani-saree-1.jpg',
+  'lehengas': 'assets/products/royal-bridal-lehenga-1.jpg',
+  'anarkali-suits': 'assets/products/rani-anarkali-1.jpg',
+  'dupattas': 'assets/products/zari-dupatta-1.jpg'
 };
 
 export async function ensureSchemaAndSeed(db) {
@@ -134,7 +233,17 @@ export async function ensureSchemaAndSeed(db) {
       badge TEXT DEFAULT '',
       featured INTEGER DEFAULT 0,
       image TEXT DEFAULT '',
+      images_json TEXT DEFAULT '[]',
       description TEXT DEFAULT '',
+      created_at TEXT DEFAULT (datetime('now'))
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS customers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE,
+      phone TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      salt TEXT NOT NULL,
       created_at TEXT DEFAULT (datetime('now'))
     )`),
     db.prepare(`CREATE TABLE IF NOT EXISTS orders (
@@ -158,21 +267,39 @@ export async function ensureSchemaAndSeed(db) {
     )`)
   ]);
 
+  try {
+    await db.prepare("ALTER TABLE products ADD COLUMN images_json TEXT DEFAULT '[]'").run();
+  } catch (_) {}
+
   const catCount = await db.prepare('SELECT COUNT(*) AS cnt FROM categories').first('cnt');
   if (!catCount) {
     const stmts = SEED_CATEGORIES.map((row) =>
       db.prepare('INSERT OR IGNORE INTO categories (name, slug, gujarati, description, image, sort_order, active) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(...row)
     );
     await db.batch(stmts);
+  } else {
+    // Strip Gujarati text & upgrade old single-SVG category thumbnails
+    await db.prepare("UPDATE categories SET gujarati = '' WHERE gujarati != ''").run();
+    const catUpgrades = Object.entries(UPGRADE_CAT_IMAGES).map(([slug, img]) =>
+      db.prepare("UPDATE categories SET image = ? WHERE slug = ? AND (image LIKE 'assets/products/%.svg' OR image = '')").bind(img, slug)
+    );
+    await db.batch(catUpgrades);
   }
 
   const prodCount = await db.prepare('SELECT COUNT(*) AS cnt FROM products').first('cnt');
   if (!prodCount) {
     const stmts = SEED_PRODUCTS.map((row) =>
-      db.prepare(`INSERT INTO products (sku, name, category_slug, price, mrp, sizes_json, color, color_hex, fabric, occasion, silhouette, availability, badge, featured, image, description)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(...row)
+      db.prepare(`INSERT INTO products (sku, name, category_slug, price, mrp, sizes_json, color, color_hex, fabric, occasion, silhouette, availability, badge, featured, image, images_json, description)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(...row)
     );
     await db.batch(stmts);
+  } else {
+    // Upgrade existing seeded products to multi-angle gallery when still on old single SVGs or SVG previews
+    const prodUpgrades = Object.entries(UPGRADE_IMAGES).map(([sku, imgs]) =>
+      db.prepare("UPDATE products SET image = ?, images_json = ? WHERE sku = ? AND (images_json IS NULL OR images_json = '[]' OR image LIKE '%.svg' OR images_json LIKE '%.svg%')")
+        .bind(imgs[0], JSON.stringify(imgs), sku)
+    );
+    await db.batch(prodUpgrades);
   }
 
   const settingsRow = await db.prepare("SELECT value FROM settings WHERE key = 'store_config'").first('value');
@@ -186,7 +313,6 @@ export function mapCategoryRow(r) {
     id: r.id,
     name: r.name,
     slug: r.slug,
-    gujarati: r.gujarati || '',
     description: r.description || '',
     image: r.image || '',
     sortOrder: Number(r.sort_order || 1),
@@ -196,9 +322,16 @@ export function mapCategoryRow(r) {
 
 export function mapProductRow(r) {
   let sizes = ['S', 'M', 'L', 'XL'];
+  let images = [];
   try {
     sizes = JSON.parse(r.sizes_json || '[]');
   } catch (_) {}
+  try {
+    images = JSON.parse(r.images_json || '[]');
+  } catch (_) {}
+  if (!Array.isArray(images) || images.length === 0) {
+    images = r.image ? [r.image] : ['assets/products/sindoor-kurta-1.jpg'];
+  }
   return {
     id: r.id,
     sku: r.sku,
@@ -215,7 +348,8 @@ export function mapProductRow(r) {
     availability: r.availability || 'in_stock',
     badge: r.badge || '',
     featured: Boolean(r.featured),
-    image: r.image || '',
+    image: images[0],
+    images,
     description: r.description || ''
   };
 }

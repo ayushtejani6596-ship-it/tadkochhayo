@@ -5,25 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#6e0a14" />
   <title>Tadko Chhayo | Royal Rajwadi Women's Ethnic Wear — tadkochhayo.com</title>
-  <meta name="description" content="Shop Tadko Chhayo (તડકો છાંયો) — Royal Rajwadi Kurtas, Kurta Sets, Bandhani & Patola Sarees, Anarkalis, and Bridal Lehengas. Free shipping available." />
+  <meta name="description" content="Shop Tadko Chhayo — Royal Rajwadi Kurtas, Kurta Sets, Bandhani & Patola Sarees, Anarkalis, and Bridal Lehengas. Free shipping available." />
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="apple-touch-icon" href="assets/favicon.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Sans+Gujarati:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="css/store.css" />
 </head>
 <body>
-  <!-- Top Royal Announcement Bar -->
+  <!-- Top Live Royal Announcement Ticker -->
   <div class="announcement-bar">
-    <div class="announcement-inner" id="announcement-text">
-      ✦ RAJWADI FESTIVE EDIT LIVE • USE CODE RAJWADI10 FOR 10% OFF • FREE SHIPPING ABOVE ₹1,999 ✦
+    <div class="announcement-marquee">
+      <div class="announcement-track" id="announcement-track">
+        <span id="announcement-text">✦ RAJWADI FESTIVE EDIT LIVE • USE CODE RAJWADI10 FOR 10% OFF • FREE SHIPPING ABOVE ₹1,999 ✦</span>
+        <span aria-hidden="true">✦ RAJWADI FESTIVE EDIT LIVE • USE CODE RAJWADI10 FOR 10% OFF • FREE SHIPPING ABOVE ₹1,999 ✦</span>
+      </div>
     </div>
   </div>
 
-  <!-- Sticky Header -->
+  <!-- Sticky Header (Customer Facing Only) -->
   <header class="site-header">
     <div class="header-main container">
       <div class="header-left">
@@ -38,7 +41,7 @@
           </span>
           <span class="brand-text">
             <span class="brand-title">Tadko Chhayo</span>
-            <span class="brand-sub" lang="gu">તડકો છાંયો • રાજવાડી સંગ્રહ</span>
+            <span class="brand-sub">Royal Rajwadi Heritage</span>
           </span>
         </a>
       </div>
@@ -56,7 +59,13 @@
       </div>
 
       <div class="header-actions">
-        <a href="admin.html" class="admin-pill" title="Manage products, categories & orders">Admin</a>
+        <button type="button" class="account-pill" id="account-btn" aria-label="Sign In or Account">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span id="account-btn-label">Sign In</span>
+        </button>
         <button class="icon-btn" id="wishlist-btn" aria-label="Wishlist">
           <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
@@ -83,16 +92,17 @@
   </header>
 
   <main id="top">
-    <!-- Rajwadi Editorial Hero -->
+    <!-- Live Animated Rajwadi Editorial Hero -->
     <section class="rajwadi-hero">
       <div class="hero-texture" aria-hidden="true"></div>
+      <div class="hero-shimmer-glow" aria-hidden="true"></div>
+      <canvas class="hero-sparkles" id="hero-sparkles" aria-hidden="true"></canvas>
+
       <div class="container hero-grid">
         <div class="hero-copy">
           <div class="hero-kicker">
             <span class="kicker-dot"></span>
-            <span lang="gu">રાજવાડી પહેરવેશ</span>
-            <span>•</span>
-            <span>ROYAL HERITAGE EDIT</span>
+            <span>ROYAL HERITAGE EDIT • LIVE COLLECTION</span>
           </div>
           <h1>Grace Woven in <span>Crimson &amp; Gold</span></h1>
           <p class="hero-desc">
@@ -104,14 +114,15 @@
           </div>
           <div class="hero-trust-strip">
             <span>✦ Authentic Zari &amp; Bandhej</span>
-            <span>✦ Sizes XS to XXL</span>
+            <span>✦ 4-Angle Studio Lookbook</span>
             <span>✦ Pan-India Delivery</span>
           </div>
         </div>
 
         <div class="hero-showcase" aria-hidden="true">
           <div class="jharokha-frame">
-            <img src="assets/products/royal-bridal-lehenga.svg" alt="" class="showcase-img" />
+            <div class="showcase-angle-pill" id="hero-angle-label">Bridal Look • Front</div>
+            <img src="assets/products/royal-bridal-lehenga-1.jpg" alt="" class="showcase-img" id="hero-showcase-img" />
             <div class="showcase-caption">
               <span>Shaadi &amp; Festive Edit</span>
               <strong>Tadko Chhayo Couture</strong>
@@ -189,7 +200,7 @@
               <div class="filter-options" id="filter-categories"></div>
             </details>
 
-            <!-- Availability Filter (like Libas inventory filter) -->
+            <!-- Availability Filter -->
             <details class="filter-group" open>
               <summary>Availability</summary>
               <div class="filter-options" id="filter-availability">
@@ -272,7 +283,7 @@
         <div class="heritage-item">
           <span class="h-icon">❖</span>
           <h3>Authentic Craftsmanship</h3>
-          <p>Curated Bandhani, Patola, Chanderi &amp; Zari weaves celebrating Gujarat &amp; Rajasthan.</p>
+          <p>Curated Bandhani, Patola, Chanderi &amp; Zari weaves celebrating Indian royal heritage.</p>
         </div>
         <div class="heritage-item">
           <span class="h-icon">❖</span>
@@ -288,23 +299,23 @@
     </section>
   </main>
 
-  <!-- Royal Footer -->
+  <!-- Royal Customer Footer -->
   <footer class="site-footer">
     <div class="container footer-grid">
       <div class="footer-brand">
         <img src="assets/logo.jpg" alt="Tadko Chhayo" class="footer-logo" />
-        <p><strong>Tadko Chhayo (તડકો છાંયો)</strong> — Women's Ethnic Wear celebrating royal Indian tradition with modern grace.</p>
+        <p><strong>Tadko Chhayo</strong> — Women's Ethnic Wear celebrating royal Indian tradition with modern grace.</p>
       </div>
       <div>
         <h4>Collections</h4>
         <ul class="footer-links" id="footer-cat-links"></ul>
       </div>
       <div>
-        <h4>Store &amp; Admin</h4>
+        <h4>Customer Care</h4>
         <ul class="footer-links">
-          <li><a href="admin.html">Admin Panel</a></li>
-          <li><a href="coming-soon.html">Coming Soon Page</a></li>
+          <li><a href="#top" id="footer-account-link">Sign In / Create Account</a></li>
           <li><a href="#catalog-section" id="footer-wishlist-link">Saved Wishlist</a></li>
+          <li><a href="#catalog-section" id="footer-bag-link">Shopping Bag</a></li>
         </ul>
       </div>
       <div>
@@ -318,23 +329,35 @@
     <div class="footer-bottom">
       <div class="container footer-bottom-inner">
         <span>&copy; <span id="footer-year">2026</span> Tadko Chhayo. All rights reserved.</span>
-        <span>Hosted on Cloudflare • Rajwadi Heritage Theme</span>
+        <span>Royal Rajwadi Women's Ethnic Wear</span>
       </div>
     </div>
   </footer>
 
-  <!-- Mobile Nav Drawer -->
+  <!-- Backdrop -->
   <div class="backdrop" id="backdrop" hidden></div>
 
-  <!-- Product Detail Modal -->
+  <!-- Product Detail Modal with 4-Angle Interactive Showcase -->
   <div class="modal" id="product-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pm-title">
     <div class="modal-card product-modal-card">
       <button class="modal-close" id="pm-close" aria-label="Close product details">✕</button>
       <div class="pm-grid">
-        <div class="pm-media">
-          <img id="pm-image" src="" alt="" />
-          <span class="pm-badge" id="pm-badge" hidden></span>
+        <div class="pm-gallery">
+          <div class="pm-media" id="pm-media-stage">
+            <img id="pm-image" src="" alt="" />
+            <span class="pm-badge" id="pm-badge" hidden></span>
+            <span class="pm-angle-tag" id="pm-angle-tag">Angle 1 • Front</span>
+            <button type="button" class="pm-nav-btn pm-prev" id="pm-prev-angle" aria-label="Previous angle">‹</button>
+            <button type="button" class="pm-nav-btn pm-next" id="pm-next-angle" aria-label="Next angle">›</button>
+          </div>
+          <div class="pm-thumbs-row">
+            <div class="pm-thumbs" id="pm-thumbs"></div>
+            <button type="button" class="pm-rotate-btn is-on" id="pm-auto-rotate" title="Toggle 360° angle rotation">
+              ⟳ Auto View
+            </button>
+          </div>
         </div>
+
         <div class="pm-info">
           <div class="pm-meta-top">
             <span id="pm-sku"></span>
@@ -380,6 +403,73 @@
             <button type="button" class="btn-gold pm-wa-btn" id="pm-whatsapp-btn">Order on WhatsApp</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer Sign In / Sign Up Modal -->
+  <div class="modal" id="auth-modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card auth-modal-card">
+      <button class="modal-close" id="auth-close" aria-label="Close sign in">✕</button>
+      <div class="auth-header">
+        <img src="assets/favicon.png" alt="Tadko Chhayo" class="auth-crest" />
+        <h2 id="auth-modal-title">Welcome to Tadko Chhayo</h2>
+        <p class="auth-subtitle" id="auth-subtitle">Sign in or create an account to save favorites and place orders.</p>
+      </div>
+
+      <!-- Signed-In Profile View -->
+      <div id="auth-profile-view" hidden>
+        <div class="profile-summary">
+          <div class="profile-avatar" id="profile-avatar">T</div>
+          <div>
+            <strong id="profile-name"></strong>
+            <div id="profile-email"></div>
+            <div id="profile-phone"></div>
+          </div>
+        </div>
+        <button type="button" class="btn-outline-maroon full-w" id="customer-signout-btn">Sign Out</button>
+      </div>
+
+      <!-- Auth Tabs View -->
+      <div id="auth-forms-view">
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab is-active" data-auth-tab="signin">Sign In</button>
+          <button type="button" class="auth-tab" data-auth-tab="signup">Create Account</button>
+        </div>
+
+        <form id="customer-signin-form">
+          <label class="field">
+            <span>Email Address *</span>
+            <input type="email" name="email" required placeholder="you@example.com" />
+          </label>
+          <label class="field">
+            <span>Password *</span>
+            <input type="password" name="password" required placeholder="Enter your password" />
+          </label>
+          <p class="auth-error" id="signin-error" hidden></p>
+          <button type="submit" class="btn-maroon full-w" id="signin-submit-btn">Sign In &amp; Continue</button>
+        </form>
+
+        <form id="customer-signup-form" hidden>
+          <label class="field">
+            <span>Full Name *</span>
+            <input type="text" name="name" required placeholder="e.g. Meera Jadeja" />
+          </label>
+          <label class="field">
+            <span>Phone / WhatsApp *</span>
+            <input type="tel" name="phone" required placeholder="+91 98XXXXXXXX" />
+          </label>
+          <label class="field">
+            <span>Email Address *</span>
+            <input type="email" name="email" required placeholder="you@example.com" />
+          </label>
+          <label class="field">
+            <span>Create Password *</span>
+            <input type="password" name="password" minlength="4" required placeholder="Min 4 characters" />
+          </label>
+          <p class="auth-error" id="signup-error" hidden></p>
+          <button type="submit" class="btn-maroon full-w" id="signup-submit-btn">Create Account &amp; Continue</button>
+        </form>
       </div>
     </div>
   </div>

@@ -1,7 +1,15 @@
+function angles(base) {
+  return [
+    `assets/products/${base}-1.jpg`,
+    `assets/products/${base}-2.jpg`,
+    `assets/products/${base}-3.jpg`,
+    `assets/products/${base}-4.jpg`
+  ];
+}
+
 window.TADKO_SEED = {
   settings: {
     storeName: 'Tadko Chhayo',
-    gujaratiName: 'તડકો છાંયો',
     tagline: 'Royal Rajwadi Women’s Ethnic Wear',
     announcementText: '✦ RAJWADI FESTIVE EDIT LIVE • USE CODE RAJWADI10 FOR 10% OFF • FREE SHIPPING ABOVE ₹1,999 ✦',
     whatsappNumber: '919999999999',
@@ -13,12 +21,12 @@ window.TADKO_SEED = {
     comingSoonMode: false
   },
   categories: [
-    { id: 1, name: 'Kurtas', slug: 'kurtas', gujarati: 'કુર્તા', description: 'Straight, A-line & festive zari-yoke kurtas', image: 'assets/products/sindoor-kurta.svg', sortOrder: 1, active: true },
-    { id: 2, name: 'Kurta Sets', slug: 'kurta-sets', gujarati: 'કુર્તા સેટ', description: '3-piece heritage kurta, palazzo & dupatta ensembles', image: 'assets/products/marigold-kurta-set.svg', sortOrder: 2, active: true },
-    { id: 3, name: 'Sarees', slug: 'sarees', gujarati: 'સાડી', description: 'Handcrafted Bandhani, Patola & silk drapes', image: 'assets/products/bandhani-saree.svg', sortOrder: 3, active: true },
-    { id: 4, name: 'Lehengas', slug: 'lehengas', gujarati: 'લહેંગા', description: 'Bridal & sangeet flared zari ghagra cholis', image: 'assets/products/royal-bridal-lehenga.svg', sortOrder: 4, active: true },
-    { id: 5, name: 'Anarkali & Suits', slug: 'anarkali-suits', gujarati: 'અનારકલી', description: 'Kalidar royal silhouettes for grand celebrations', image: 'assets/products/rani-anarkali.svg', sortOrder: 5, active: true },
-    { id: 6, name: 'Dupattas', slug: 'dupattas', gujarati: 'દુપટ્ટા', description: 'Gajji silk, organza & bandhej finishing drapes', image: 'assets/products/zari-dupatta.svg', sortOrder: 6, active: true }
+    { id: 1, name: 'Kurtas', slug: 'kurtas', description: 'Straight, A-line & festive zari-yoke kurtas', image: 'assets/products/sindoor-kurta-1.jpg', sortOrder: 1, active: true },
+    { id: 2, name: 'Kurta Sets', slug: 'kurta-sets', description: '3-piece heritage kurta, palazzo & dupatta ensembles', image: 'assets/products/marigold-kurta-set-1.jpg', sortOrder: 2, active: true },
+    { id: 3, name: 'Sarees', slug: 'sarees', description: 'Handcrafted Bandhani, Patola & silk drapes', image: 'assets/products/bandhani-saree-1.jpg', sortOrder: 3, active: true },
+    { id: 4, name: 'Lehengas', slug: 'lehengas', description: 'Bridal & sangeet flared zari ghagra cholis', image: 'assets/products/royal-bridal-lehenga-1.jpg', sortOrder: 4, active: true },
+    { id: 5, name: 'Anarkali & Suits', slug: 'anarkali-suits', description: 'Kalidar royal silhouettes for grand celebrations', image: 'assets/products/rani-anarkali-1.jpg', sortOrder: 5, active: true },
+    { id: 6, name: 'Dupattas', slug: 'dupattas', description: 'Gajji silk, organza & bandhej finishing drapes', image: 'assets/products/zari-dupatta-1.jpg', sortOrder: 6, active: true }
   ],
   products: [
     {
@@ -37,7 +45,8 @@ window.TADKO_SEED = {
       availability: 'in_stock',
       badge: 'Bestseller',
       featured: true,
-      image: 'assets/products/sindoor-kurta.svg',
+      image: 'assets/products/sindoor-kurta-1.jpg',
+      images: angles('sindoor-kurta'),
       description: 'Hand-finished Chanderi silk straight kurta in royal sindoor red with antique gold gota-patti neckline and scalloped zari hem.'
     },
     {
@@ -56,8 +65,9 @@ window.TADKO_SEED = {
       availability: 'warehouse_only',
       badge: 'New',
       featured: true,
-      image: 'assets/products/ivory-chanderi-kurta.svg',
-      description: 'Breathable handloom cotton A-line kurta accented with deep maroon block-inspired yoke work and subtle golden butti.'
+      image: 'assets/products/ivory-chanderi-kurta-1.jpg',
+      images: angles('ivory-chanderi-kurta'),
+      description: 'Breathable handloom cotton A-line kurta accented with deep maroon yoke work and subtle golden butti.'
     },
     {
       id: 103,
@@ -75,7 +85,8 @@ window.TADKO_SEED = {
       availability: 'in_stock',
       badge: 'Festive Edit',
       featured: true,
-      image: 'assets/products/marigold-kurta-set.svg',
+      image: 'assets/products/marigold-kurta-set-1.jpg',
+      images: angles('marigold-kurta-set'),
       description: 'Vibrant marigold-saffron kurta paired with crimson zari palazzo trousers and a bordered festive dupatta.'
     },
     {
@@ -94,7 +105,8 @@ window.TADKO_SEED = {
       availability: 'warehouse_only',
       badge: 'Bestseller',
       featured: true,
-      image: 'assets/products/emerald-kurta-set.svg',
+      image: 'assets/products/emerald-kurta-set-1.jpg',
+      images: angles('emerald-kurta-set'),
       description: 'Rich royal emerald Gajji silk kurta set contrasted with deep sindoor-red silk dupatta and gold zari border.'
     },
     {
@@ -113,7 +125,8 @@ window.TADKO_SEED = {
       availability: 'in_stock',
       badge: 'New',
       featured: false,
-      image: 'assets/products/ivory-festive-set.svg',
+      image: 'assets/products/ivory-festive-set-1.jpg',
+      images: angles('ivory-festive-set'),
       description: 'Featherlight festive muslin set featuring hand-embroidered antique gold motifs and contrast crimson trim.'
     },
     {
@@ -132,7 +145,8 @@ window.TADKO_SEED = {
       availability: 'in_stock',
       badge: 'Rajwadi Royal',
       featured: true,
-      image: 'assets/products/rani-anarkali.svg',
+      image: 'assets/products/rani-anarkali-1.jpg',
+      images: angles('rani-anarkali'),
       description: '24-kali flowing Rani pink georgette Anarkali detailed with antique gold zari panels and wide ceremonial border.'
     },
     {
@@ -151,7 +165,8 @@ window.TADKO_SEED = {
       availability: 'made_to_order',
       badge: 'New',
       featured: false,
-      image: 'assets/products/mehendi-anarkali.svg',
+      image: 'assets/products/mehendi-anarkali-1.jpg',
+      images: angles('mehendi-anarkali'),
       description: 'Mehendi-green Chanderi silk kalidar silhouette highlighted with hand-woven golden neckline medallion.'
     },
     {
@@ -170,7 +185,8 @@ window.TADKO_SEED = {
       availability: 'in_stock',
       badge: 'Bestseller',
       featured: true,
-      image: 'assets/products/bandhani-saree.svg',
+      image: 'assets/products/bandhani-saree-1.jpg',
+      images: angles('bandhani-saree'),
       description: 'Authentic crimson Gajji silk saree adorned with fine Kutchi bandhej dots and golden woven pallu.'
     },
     {
@@ -189,7 +205,8 @@ window.TADKO_SEED = {
       availability: 'warehouse_only',
       badge: 'Heirloom',
       featured: true,
-      image: 'assets/products/patola-saree.svg',
+      image: 'assets/products/patola-saree-1.jpg',
+      images: angles('patola-saree'),
       description: 'Timeless deep wine-maroon Patola-inspired silk saree with teal-emerald contrast blouse and gold border.'
     },
     {
@@ -208,7 +225,8 @@ window.TADKO_SEED = {
       availability: 'made_to_order',
       badge: 'Bridal Edit',
       featured: true,
-      image: 'assets/products/royal-bridal-lehenga.svg',
+      image: 'assets/products/royal-bridal-lehenga-1.jpg',
+      images: angles('royal-bridal-lehenga'),
       description: 'Grand crimson bridal velvet lehenga crafted with intricate Rajwadi arch embroidery, matching choli, and net dupatta.'
     },
     {
@@ -227,7 +245,8 @@ window.TADKO_SEED = {
       availability: 'in_stock',
       badge: 'Festive Edit',
       featured: false,
-      image: 'assets/products/haldi-lehenga.svg',
+      image: 'assets/products/haldi-lehenga-1.jpg',
+      images: angles('haldi-lehenga'),
       description: 'Luminous marigold organza lehenga set with deep maroon velvet blouse and sunlit golden gota arches.'
     },
     {
@@ -246,7 +265,8 @@ window.TADKO_SEED = {
       availability: 'in_stock',
       badge: 'New',
       featured: false,
-      image: 'assets/products/zari-dupatta.svg',
+      image: 'assets/products/zari-dupatta-1.jpg',
+      images: angles('zari-dupatta'),
       description: 'Pure Gajji silk crimson dupatta studded with fine golden bandhej chakras and rich four-sided zari pallu.'
     }
   ],

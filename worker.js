@@ -1,5 +1,6 @@
 import { onRequestGet as healthGet } from './functions/api/health.js';
 import { onRequestGet as storeGet } from './functions/api/store.js';
+import { onRequestGet as authGet, onRequestPost as authPost } from './functions/api/auth.js';
 import {
   onRequestGet as ordersGet,
   onRequestPost as ordersPost,
@@ -29,6 +30,11 @@ export default {
     try {
       if (path === '/api/health' && method === 'GET') return await healthGet(context);
       if (path === '/api/store' && method === 'GET') return await storeGet(context);
+
+      if (path === '/api/auth') {
+        if (method === 'GET') return await authGet(context);
+        if (method === 'POST') return await authPost(context);
+      }
 
       if (path === '/api/orders') {
         if (method === 'GET') return await ordersGet(context);

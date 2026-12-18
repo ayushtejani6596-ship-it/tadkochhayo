@@ -132,7 +132,7 @@
         <tr>
           <td>
             <div class="prod-cell">
-              <img src="${esc(p.image || 'assets/products/sindoor-kurta.svg')}" alt="" />
+              <img src="${esc(p.image || 'assets/products/sindoor-kurta-1.jpg')}" alt="" />
               <div>
                 <strong>${esc(p.name)}</strong>
                 <small>${esc(p.sku)} • ${esc(p.fabric || '')} • ${esc((p.sizes || []).join(', '))}</small>
@@ -167,8 +167,8 @@
       <tr>
         <td>
           <div class="prod-cell">
-            <img src="${esc(c.image || 'assets/products/sindoor-kurta.svg')}" alt="" />
-            <div><strong>${esc(c.name)}</strong><small>${esc(c.gujarati || '')}</small></div>
+            <img src="${esc(c.image || 'assets/products/sindoor-kurta-1.jpg')}" alt="" />
+            <div><strong>${esc(c.name)}</strong><small>${esc(c.description || '')}</small></div>
           </div>
         </td>
         <td><code>${esc(c.slug)}</code></td>
@@ -250,6 +250,7 @@
       form.color.value = product.color || '';
       form.colorHex.value = product.colorHex || '#9E1422';
       form.image.value = product.image || '';
+      form.imagesText.value = (product.images && product.images.length ? product.images : [product.image || '']).filter(Boolean).join('\n');
       form.description.value = product.description || '';
       form.featured.checked = Boolean(product.featured);
       const sizes = product.sizes || [];
@@ -260,7 +261,8 @@
       form.id.value = '';
       form.availability.value = 'in_stock';
       form.colorHex.value = '#9E1422';
-      form.image.value = 'assets/products/sindoor-kurta.svg';
+      form.image.value = 'assets/products/sindoor-kurta-1.jpg';
+      form.imagesText.value = '';
       document.querySelectorAll('#prod-size-checks input').forEach((cb) => {
         cb.checked = ['S', 'M', 'L', 'XL'].includes(cb.value);
       });
@@ -277,7 +279,7 @@
       form.id.value = category.id;
       form.name.value = category.name || '';
       form.slug.value = category.slug || '';
-      form.gujarati.value = category.gujarati || '';
+      form.description.value = category.description || '';
       form.image.value = category.image || '';
       form.sortOrder.value = category.sortOrder || 1;
       form.active.checked = category.active !== false;
@@ -285,7 +287,7 @@
       form.id.value = '';
       form.sortOrder.value = state.categories.length + 1;
       form.active.checked = true;
-      form.image.value = 'assets/products/sindoor-kurta.svg';
+      form.image.value = 'assets/products/sindoor-kurta-1.jpg';
     }
     document.getElementById('category-modal').hidden = false;
   }
@@ -330,9 +332,10 @@
       e.preventDefault();
       const errEl = document.getElementById('login-error');
       errEl.hidden = true;
+      const adminId = document.getElementById('admin-id').value.trim();
       const password = document.getElementById('admin-password').value;
       try {
-        await window.TadkoAPI.adminLogin(password);
+        await window.TadkoAPI.adminLogin(adminId, password);
         await loadDashboard();
         showApp();
       } catch (err) {
@@ -368,14 +371,18 @@
     document.getElementById('admin-prod-search').addEventListener('input', renderProductsTable);
     document.getElementById('admin-prod-cat-filter').addEventListener('change', renderProductsTable);
 
-    // Product image file upload compression
+    // Product image file upload compression (supports up to 4 angles)
     document.getElementById('prod-image-file').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+      const files = Array.from(e.target.files || []).slice(0, 4);
+      if (files.length === 0) return;
       try {
-        const dataUrl = await compressImageFile(file);
-        document.getElementById('prod-image-url').value = dataUrl;
-        toast('Photo attached & compressed');
+        const urls = await Promise.all(files.map(compressImageFile));
+        document.getElementById('prod-image-url').value = urls[0];
+        const existing = document.getElementById('prod-images-text').value
+          .split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+        const merged = files.length > 1 ? urls : [urls[0], ...existing.slice(1)];
+        document.getElementById('prod-images-text').value = merged.slice(0, 4).join('\n');
+        toast(`${urls.length} photo(s) attached & compressed`);
       } catch (err) {
         toast(err.message);
       }
@@ -386,6 +393,9 @@
       e.preventDefault();
       const form = e.target;
       const sizes = Array.from(document.querySelectorAll('#prod-size-checks input:checked')).map((c) => c.value);
+      const primaryImg = form.image.value.trim() || 'assets/products/sindoor-kurta-1.jpg';
+      const extraImgs = form.imagesText.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      const images = extraImgs.length ? extraImgs : [primaryImg];
       const payload = {
         id: form.id.value ? Number(form.id.value) : null,
         name: form.name.value.trim(),
@@ -400,7 +410,8 @@
         badge: form.badge.value.trim(),
         color: form.color.value.trim(),
         colorHex: form.colorHex.value,
-        image: form.image.value.trim() || 'assets/products/sindoor-kurta.svg',
+        image: images[0],
+        images,
         description: form.description.value.trim(),
         featured: form.featured.checked,
         sizes: sizes.length ? sizes : ['Free Size']
@@ -425,8 +436,8 @@
         id: form.id.value ? Number(form.id.value) : null,
         name: form.name.value.trim(),
         slug,
-        gujarati: form.gujarati.value.trim(),
-        image: form.image.value.trim() || 'assets/products/sindoor-kurta.svg',
+        description: form.description.value.trim(),
+        image: form.image.value.trim() || 'assets/products/sindoor-kurta-1.jpg',
         sortOrder: Number(form.sortOrder.value || 1),
         active: form.active.checked
       };

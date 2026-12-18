@@ -29,6 +29,7 @@ Without D1, the site works in **Local Browser Mode**. Connecting free D1 takes 2
    - **Variable name**: `DB`
    - **D1 database**: `tadkochhayo_db`
 3. Under **Settings** → **Environment variables** (Production & Preview), add:
+   - `ADMIN_ID` = *(your secret admin ID; default is `tadko_admin`)*
    - `ADMIN_PASSWORD` = *(your secret admin password; default before setting is `tadko2026`)*
 4. **Redeploy** the latest deployment once so bindings take effect.
    - On the first visit, `/api/store` automatically creates all tables (`categories`, `products`, `orders`, `settings`) and seeds your Rajwadi catalog! (You can also run `schema.sql` via Wrangler if you prefer.)

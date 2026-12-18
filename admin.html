@@ -21,13 +21,17 @@
       <div class="mode-pill" id="login-mode-pill">Checking hosting mode...</div>
 
       <label class="field">
-        <span>Admin Password</span>
-        <input type="password" id="admin-password" required placeholder="Enter admin password" autocomplete="current-password" />
+        <span>Admin ID</span>
+        <input type="text" id="admin-id" required placeholder="Enter Admin ID" autocomplete="username" />
       </label>
-      <p class="login-hint">Default password (before setting <code>ADMIN_PASSWORD</code> in Cloudflare): <code>tadko2026</code></p>
+
+      <label class="field">
+        <span>Admin Password</span>
+        <input type="password" id="admin-password" required placeholder="Enter Admin Password" autocomplete="current-password" />
+      </label>
       <p class="login-error" id="login-error" hidden></p>
       <button type="submit" class="btn-maroon full-w">Sign In to Admin Panel</button>
-      <a href="index.html?preview=1" class="back-store-link">← Back to Storefront</a>
+      <a href="index.html?preview=1" class="back-store-link">← Go to Storefront</a>
     </form>
   </main>
 
@@ -268,14 +272,19 @@
 
         <div class="form-grid-2">
           <label class="field">
-            <span>Image URL or Asset Path</span>
-            <input type="text" name="image" id="prod-image-url" placeholder="assets/products/sindoor-kurta.svg or https://..." />
+            <span>Primary Image URL / Asset Path</span>
+            <input type="text" name="image" id="prod-image-url" placeholder="assets/products/sindoor-kurta-1.jpg" />
           </label>
           <label class="field">
-            <span>Or Upload Photo (auto-compressed)</span>
-            <input type="file" id="prod-image-file" accept="image/*" />
+            <span>Or Upload Photos (up to 4 angles)</span>
+            <input type="file" id="prod-image-file" accept="image/*" multiple />
           </label>
         </div>
+
+        <label class="field">
+          <span>Gallery Angle URLs (1 per line — Front, Side, Back, Detail)</span>
+          <textarea name="imagesText" id="prod-images-text" rows="3" placeholder="assets/products/sindoor-kurta-1.jpg&#10;assets/products/sindoor-kurta-2.jpg&#10;assets/products/sindoor-kurta-3.jpg&#10;assets/products/sindoor-kurta-4.jpg"></textarea>
+        </label>
 
         <label class="field">
           <span>Description</span>
@@ -310,12 +319,12 @@
           <input type="text" name="slug" required placeholder="e.g. bandhani-sarees" />
         </label>
         <label class="field">
-          <span>Gujarati Label</span>
-          <input type="text" name="gujarati" placeholder="e.g. બાંધણી સાડી" />
+          <span>Category Description</span>
+          <input type="text" name="description" placeholder="e.g. Handcrafted festive & bridal weaves" />
         </label>
         <label class="field">
           <span>Category Thumbnail Path / URL</span>
-          <input type="text" name="image" placeholder="assets/products/bandhani-saree.svg" />
+          <input type="text" name="image" placeholder="assets/products/bandhani-saree-1.jpg" />
         </label>
         <label class="field">
           <span>Sort Order</span>

@@ -3,6 +3,7 @@
 
   const BAG_KEY = 'tadko_bag_v1';
   const WISH_KEY = 'tadko_wishlist_v1';
+  const ANGLE_LABELS = ['Front View', 'Side Drape', 'Back View', 'Fabric Detail'];
 
   const AVAIL_LABELS = {
     in_stock: 'Ready to Ship',
@@ -30,7 +31,13 @@
     wishlist: readJson(WISH_KEY, []),
     appliedPromo: null,
     activeProduct: null,
-    selectedSize: null
+    activeAngleIdx: 0,
+    modalAutoRotate: true,
+    modalRotateTimer: null,
+    cardRotateTimer: null,
+    selectedSize: null,
+    customer: window.TadkoAPI.getCustomer(),
+    pendingAction: null
   };
 
   function readJson(key, fallback) {
@@ -66,6 +73,11 @@
     return Math.round(((p.mrp - p.price) / p.mrp) * 100);
   }
 
+  function getProductImages(p) {
+    if (Array.isArray(p.images) && p.images.length) return p.images;
+    return [p.image || 'assets/products/sindoor-kurta-1.jpg'];
+  }
+
   let toastTimer = null;
   function showToast(msg) {
     const el = document.getElementById('toast');
@@ -73,7 +85,7 @@
     el.textContent = msg;
     el.classList.add('is-visible');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2500);
+    toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2600);
   }
 
   // =========================================================
@@ -94,9 +106,10 @@
     const catParam = urlParams.get('category');
     if (catParam) state.filters.category = catParam;
 
-    const ann = document.getElementById('announcement-text');
-    if (ann && state.settings.announcementText) {
-      ann.textContent = state.settings.announcementText;
+    const track = document.getElementById('announcement-track');
+    if (track && state.settings.announcementText) {
+      const txt = esc(state.settings.announcementText);
+      track.innerHTML = `<span id="announcement-text">${txt}</span><span aria-hidden="true">${txt}</span>`;
     }
 
     const footerContact = document.getElementById('footer-contact-info');
@@ -111,6 +124,180 @@
     bindEvents();
     renderCatalog();
     updateCounts();
+    updateAccountUI();
+    initHeroLiveEffects();
+    startCardAngleRotation();
+  }
+
+  // =========================================================
+  // Live Hero Ambience & Rotating Jharokha Showcase
+  // =========================================================
+  function initHeroLiveEffects() {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const heroImg = document.getElementById('hero-showcase-img');
+    const heroLabel = document.getElementById('hero-angle-label');
+    const heroSlides = [
+      { src: 'assets/products/royal-bridal-lehenga-1.jpg', label: 'Bridal Lehenga • Front' },
+      { src: 'assets/products/royal-bridal-lehenga-2.jpg', label: 'Bridal Lehenga • Side Twirl' },
+      { src: 'assets/products/rani-anarkali-2.jpg', label: 'Kalidar Anarkali • Flare' },
+      { src: 'assets/products/bandhani-saree-1.jpg', label: 'Bandhani Silk • Drape' },
+      { src: 'assets/products/royal-bridal-lehenga-4.jpg', label: 'Zardozi • Macro Detail' }
+    ];
+    let heroIdx = 0;
+
+    if (!prefersReduced && heroImg && heroLabel) {
+      setInterval(() => {
+        heroIdx = (heroIdx + 1) % heroSlides.length;
+        heroImg.style.opacity = '0.2';
+        setTimeout(() => {
+          heroImg.src = heroSlides[heroIdx].src;
+          heroLabel.textContent = heroSlides[heroIdx].label;
+          heroImg.style.opacity = '1';
+        }, 240);
+      }, 3200);
+    }
+
+    const canvas = document.getElementById('hero-sparkles');
+    if (!canvas || prefersReduced) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let w = 0;
+    let h = 0;
+    let particles = [];
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      w = rect.width;
+      h = rect.height;
+      canvas.width = w;
+      canvas.height = h;
+      particles = Array.from({ length: w < 640 ? 18 : 34 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 1.9 + 0.7,
+        vy: -(Math.random() * 0.35 + 0.12),
+        vx: (Math.random() - 0.5) * 0.22,
+        phase: Math.random() * Math.PI * 2
+      }));
+    }
+
+    function tick() {
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.phase += 0.025;
+        p.x += p.vx + Math.sin(p.phase) * 0.16;
+        p.y += p.vy;
+        if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+        const alpha = 0.25 + 0.4 * (0.5 + 0.5 * Math.sin(p.phase * 1.5));
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 226, 152, ${alpha.toFixed(2)})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener('resize', resize, { passive: true });
+    resize();
+    tick();
+  }
+
+  // =========================================================
+  // Customer Sign In / Sign Up Gate
+  // =========================================================
+  function updateAccountUI() {
+    const btn = document.getElementById('account-btn');
+    const label = document.getElementById('account-btn-label');
+    const footerLink = document.getElementById('footer-account-link');
+
+    if (state.customer) {
+      const firstName = String(state.customer.name || 'Account').split(' ')[0];
+      label.textContent = `Hi, ${firstName}`;
+      btn.classList.add('is-signed-in');
+      if (footerLink) footerLink.textContent = `My Account (${firstName})`;
+    } else {
+      label.textContent = 'Sign In';
+      btn.classList.remove('is-signed-in');
+      if (footerLink) footerLink.textContent = 'Sign In / Create Account';
+    }
+  }
+
+  function openAuthModal(promptText, defaultTab = 'signin') {
+    const profileView = document.getElementById('auth-profile-view');
+    const formsView = document.getElementById('auth-forms-view');
+    const titleEl = document.getElementById('auth-modal-title');
+    const subEl = document.getElementById('auth-subtitle');
+
+    document.getElementById('signin-error').hidden = true;
+    document.getElementById('signup-error').hidden = true;
+
+    if (state.customer) {
+      titleEl.textContent = 'Your Tadko Chhayo Account';
+      subEl.textContent = 'Signed in for seamless shopping & saved favorites.';
+      profileView.hidden = false;
+      formsView.hidden = true;
+      document.getElementById('profile-avatar').textContent = (state.customer.name || 'T')[0].toUpperCase();
+      document.getElementById('profile-name').textContent = state.customer.name;
+      document.getElementById('profile-email').textContent = state.customer.email;
+      document.getElementById('profile-phone').textContent = state.customer.phone || '';
+    } else {
+      titleEl.textContent = 'Sign In to Shop & Save';
+      subEl.textContent = promptText || 'Sign in or create a free account to add pieces to your bag or wishlist.';
+      profileView.hidden = true;
+      formsView.hidden = false;
+      switchAuthTab(defaultTab);
+    }
+
+    openOverlay('auth-modal');
+  }
+
+  function switchAuthTab(tabName) {
+    document.querySelectorAll('.auth-tab').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.authTab === tabName);
+    });
+    document.getElementById('customer-signin-form').hidden = tabName !== 'signin';
+    document.getElementById('customer-signup-form').hidden = tabName !== 'signup';
+  }
+
+  function requireCustomerForAction(action, promptMessage) {
+    if (state.customer) {
+      executeCustomerAction(action);
+      return;
+    }
+    state.pendingAction = action;
+    openAuthModal(promptMessage || 'Please Sign In or Create an Account to continue with your selected piece.', 'signup');
+  }
+
+  function executeCustomerAction(action) {
+    if (!action) return;
+    if (action.type === 'addBag') {
+      addToBag(action.productId, action.size);
+      if (action.openBag) {
+        closeAllOverlays();
+        renderBagDrawer();
+        openOverlay('bag-drawer');
+      }
+    } else if (action.type === 'wishlist') {
+      toggleWishlist(action.productId);
+    } else if (action.type === 'whatsapp') {
+      openWhatsAppForProduct(action.productId, action.size);
+    } else if (action.type === 'checkout') {
+      prefillCheckoutFromCustomer();
+      document.getElementById('bag-items-view').hidden = true;
+      document.getElementById('checkout-form').hidden = false;
+      document.getElementById('checkout-total-display').textContent = formatINR(getBagTotals().total);
+    }
+  }
+
+  function prefillCheckoutFromCustomer() {
+    if (!state.customer) return;
+    const form = document.getElementById('checkout-form');
+    if (!form) return;
+    if (!form.customerName.value) form.customerName.value = state.customer.name || '';
+    if (!form.phone.value) form.phone.value = state.customer.phone || '';
+    if (!form.email.value) form.email.value = state.customer.email || '';
   }
 
   // =========================================================
@@ -136,7 +323,7 @@
       const count = state.products.filter((p) => p.categorySlug === c.slug).length;
       return `
         <button type="button" class="cat-card ${state.filters.category === c.slug ? 'is-active' : ''}" data-cat="${esc(c.slug)}">
-          <span class="cat-thumb"><img src="${esc(c.image || 'assets/products/sindoor-kurta.svg')}" alt="${esc(c.name)}" loading="lazy"/></span>
+          <span class="cat-thumb"><img src="${esc(c.image || 'assets/products/sindoor-kurta-1.jpg')}" alt="${esc(c.name)}" loading="lazy"/></span>
           <span class="cat-name">${esc(c.name)}</span>
           <span class="cat-meta">${count} ${count === 1 ? 'Piece' : 'Pieces'}</span>
         </button>
@@ -194,7 +381,7 @@
   }
 
   // =========================================================
-  // Filtering & Sorting
+  // Filtering, Sorting & 4-Angle Rotating Product Cards
   // =========================================================
   function getFilteredProducts() {
     const f = state.filters;
@@ -345,6 +532,36 @@
     });
   }
 
+  function setCardAngle(card, nextIdx) {
+    const slides = card.querySelectorAll('.pc-slide');
+    const dots = card.querySelectorAll('.pc-angle-dot');
+    const badge = card.querySelector('.pc-angle-badge');
+    if (!slides.length) return;
+    const idx = ((nextIdx % slides.length) + slides.length) % slides.length;
+    card.dataset.angleIdx = String(idx);
+    slides.forEach((s, i) => s.classList.toggle('is-active', i === idx));
+    dots.forEach((d, i) => d.classList.toggle('is-active', i === idx));
+    if (badge) badge.textContent = ANGLE_LABELS[idx] || `Angle ${idx + 1}`;
+  }
+
+  function startCardAngleRotation() {
+    clearInterval(state.cardRotateTimer);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let tickStep = 0;
+    state.cardRotateTimer = setInterval(() => {
+      tickStep += 1;
+      const cards = document.querySelectorAll('#product-grid .product-card');
+      cards.forEach((card, i) => {
+        if (card.dataset.paused === '1') return;
+        // Stagger rotation gently across rows so page feels naturally alive
+        if ((tickStep + i) % 2 !== 0) return;
+        const cur = Number(card.dataset.angleIdx || 0);
+        setCardAngle(card, cur + 1);
+      });
+    }, 1800);
+  }
+
   function renderCatalog() {
     const items = getFilteredProducts();
     const grid = document.getElementById('product-grid');
@@ -373,11 +590,16 @@
       const isWished = state.wishlist.includes(Number(p.id));
       const sizes = (p.sizes || []).slice(0, 5);
       const availText = AVAIL_LABELS[p.availability] || 'In Stock';
+      const imgs = getProductImages(p);
 
       return `
-        <article class="product-card" data-id="${esc(p.id)}">
+        <article class="product-card" data-id="${esc(p.id)}" data-angle-idx="0">
           <div class="pc-media" data-open-product="${esc(p.id)}">
-            <img src="${esc(p.image || 'assets/products/sindoor-kurta.svg')}" alt="${esc(p.name)}" loading="lazy" />
+            <div class="pc-slides">
+              ${imgs.map((src, idx) => `
+                <img src="${esc(src)}" alt="${esc(p.name)} - ${esc(ANGLE_LABELS[idx] || 'View')}" class="pc-slide ${idx === 0 ? 'is-active' : ''}" loading="lazy" />
+              `).join('')}
+            </div>
             <div class="pc-badges">
               ${p.badge ? `<span class="pc-tag">${esc(p.badge)}</span>` : ''}
               ${disc > 0 ? `<span class="pc-off">-${disc}%</span>` : ''}
@@ -392,6 +614,14 @@
                 ${sizes.map((s) => `<button type="button" class="pc-size-pill" data-quick-add="${esc(p.id)}" data-size="${esc(s)}">${esc(s)}</button>`).join('')}
               </div>
             </div>
+            ${imgs.length > 1 ? `
+              <div class="pc-angle-controls">
+                <span class="pc-angle-badge">${esc(ANGLE_LABELS[0])}</span>
+                <div class="pc-angle-dots">
+                  ${imgs.map((_, idx) => `<button type="button" class="pc-angle-dot ${idx === 0 ? 'is-active' : ''}" data-card-angle="${idx}" aria-label="View angle ${idx + 1}"></button>`).join('')}
+                </div>
+              </div>
+            ` : ''}
           </div>
           <div class="pc-body">
             <div class="pc-meta-row">
@@ -404,7 +634,7 @@
               ${p.mrp > p.price ? `<span class="pc-mrp">${formatINR(p.mrp)}</span>` : ''}
             </div>
             <button type="button" class="pc-mobile-add" data-open-product="${esc(p.id)}">
-              ${p.availability === 'out_of_stock' ? 'View Details' : 'Select Size & Add'}
+              ${p.availability === 'out_of_stock' ? 'View Details' : 'Select Size & View 4 Angles'}
             </button>
           </div>
         </article>
@@ -413,16 +643,51 @@
   }
 
   // =========================================================
-  // Product Detail Modal
+  // Product Detail Modal (4-Angle Showcase + Zoom + Auto-Rotate)
   // =========================================================
+  function updateModalAngle(idx) {
+    if (!state.activeProduct) return;
+    const imgs = getProductImages(state.activeProduct);
+    const nextIdx = ((idx % imgs.length) + imgs.length) % imgs.length;
+    state.activeAngleIdx = nextIdx;
+
+    const mainImg = document.getElementById('pm-image');
+    mainImg.src = imgs[nextIdx];
+    mainImg.alt = `${state.activeProduct.name} — ${ANGLE_LABELS[nextIdx] || 'View'}`;
+    document.getElementById('pm-angle-tag').textContent = `Angle ${nextIdx + 1} • ${ANGLE_LABELS[nextIdx] || 'Studio View'}`;
+
+    document.querySelectorAll('.pm-thumb-btn').forEach((btn, i) => {
+      btn.classList.toggle('is-active', i === nextIdx);
+    });
+  }
+
+  function startModalRotation() {
+    clearInterval(state.modalRotateTimer);
+    if (!state.modalAutoRotate || !state.activeProduct) return;
+    const imgs = getProductImages(state.activeProduct);
+    if (imgs.length <= 1) return;
+    state.modalRotateTimer = setInterval(() => {
+      updateModalAngle(state.activeAngleIdx + 1);
+    }, 2400);
+  }
+
   function openProductModal(id) {
     const p = state.products.find((item) => String(item.id) === String(id));
     if (!p) return;
     state.activeProduct = p;
+    state.activeAngleIdx = 0;
     state.selectedSize = (p.sizes && p.sizes[0]) || 'M';
 
-    document.getElementById('pm-image').src = p.image || 'assets/products/sindoor-kurta.svg';
-    document.getElementById('pm-image').alt = p.name;
+    const imgs = getProductImages(p);
+    const thumbsWrap = document.getElementById('pm-thumbs');
+    thumbsWrap.innerHTML = imgs.map((src, idx) => `
+      <button type="button" class="pm-thumb-btn ${idx === 0 ? 'is-active' : ''}" data-pm-thumb="${idx}" title="${esc(ANGLE_LABELS[idx] || 'Angle')}">
+        <img src="${esc(src)}" alt="" />
+      </button>
+    `).join('');
+
+    updateModalAngle(0);
+
     const badgeEl = document.getElementById('pm-badge');
     if (p.badge) {
       badgeEl.textContent = p.badge;
@@ -466,11 +731,13 @@
     addBtn.textContent = p.availability === 'out_of_stock' ? 'Currently Out of Stock' : 'Add to Bag';
 
     document.getElementById('size-guide-box').hidden = true;
+    document.getElementById('pm-media-stage').classList.remove('is-zoomed');
     openOverlay('product-modal');
+    startModalRotation();
   }
 
   // =========================================================
-  // Bag & Wishlist
+  // Bag, Wishlist & WhatsApp
   // =========================================================
   function addToBag(productId, size) {
     const p = state.products.find((item) => String(item.id) === String(productId));
@@ -488,7 +755,7 @@
         productId: p.id,
         name: p.name,
         price: p.price,
-        image: p.image,
+        image: getProductImages(p)[0],
         size: chosenSize,
         qty: 1
       });
@@ -513,6 +780,17 @@
     if (!document.getElementById('wishlist-drawer').hidden) renderWishlistDrawer();
   }
 
+  function openWhatsAppForProduct(productId, size) {
+    const p = state.products.find((item) => String(item.id) === String(productId));
+    if (!p) return;
+    const num = (state.settings.whatsappNumber || '919999999999').replace(/\D/g, '');
+    const customerNote = state.customer ? `\n• Customer: ${state.customer.name} (${state.customer.phone})` : '';
+    const text = encodeURIComponent(
+      `Namaste Tadko Chhayo! I would like to order:\n• ${p.name} (SKU: ${p.sku})\n• Size: ${size || 'M'}\n• Price: ${formatINR(p.price)}${customerNote}\nFrom tadkochhayo.com`
+    );
+    window.open(`https://wa.me/${num}?text=${text}`, '_blank', 'noopener');
+  }
+
   function updateCounts() {
     const bagCount = state.bag.reduce((sum, item) => sum + item.qty, 0);
     document.getElementById('bag-count').textContent = String(bagCount);
@@ -528,7 +806,7 @@
     }
     box.innerHTML = items.map((p) => `
       <div class="bag-item">
-        <img src="${esc(p.image)}" alt="${esc(p.name)}" />
+        <img src="${esc(getProductImages(p)[0])}" alt="${esc(p.name)}" />
         <div>
           <div class="bag-item-title">${esc(p.name)}</div>
           <div class="bag-item-meta">${formatINR(p.price)} • ${esc(p.fabric || '')}</div>
@@ -612,8 +890,10 @@
   // Overlays & Events
   // =========================================================
   function closeAllOverlays() {
+    clearInterval(state.modalRotateTimer);
     document.getElementById('backdrop').hidden = true;
     document.getElementById('product-modal').hidden = true;
+    document.getElementById('auth-modal').hidden = true;
     document.getElementById('wishlist-drawer').hidden = true;
     document.getElementById('bag-drawer').hidden = true;
     document.getElementById('filter-sidebar').classList.remove('is-open');
@@ -669,6 +949,7 @@
   function bindEvents() {
     document.getElementById('backdrop').addEventListener('click', closeAllOverlays);
     document.getElementById('pm-close').addEventListener('click', closeAllOverlays);
+    document.getElementById('auth-close').addEventListener('click', closeAllOverlays);
     document.getElementById('close-wishlist').addEventListener('click', closeAllOverlays);
     document.getElementById('close-bag').addEventListener('click', closeAllOverlays);
     document.getElementById('close-filter-btn').addEventListener('click', closeAllOverlays);
@@ -690,7 +971,106 @@
       setCategory('all', true);
     });
 
-    // Delegate category clicks (nav, strip, footer)
+    // Account & Auth Modal Events
+    document.getElementById('account-btn').addEventListener('click', () => {
+      state.pendingAction = null;
+      openAuthModal();
+    });
+    document.getElementById('footer-account-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      state.pendingAction = null;
+      openAuthModal();
+    });
+    document.getElementById('footer-bag-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      renderBagDrawer();
+      openOverlay('bag-drawer');
+    });
+
+    document.querySelectorAll('.auth-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchAuthTab(btn.dataset.authTab));
+    });
+
+    document.getElementById('customer-signin-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('signin-error');
+      const btn = document.getElementById('signin-submit-btn');
+      errEl.hidden = true;
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+      const fd = new FormData(e.target);
+      try {
+        const user = await window.TadkoAPI.customerSignin({
+          email: fd.get('email'),
+          password: fd.get('password')
+        });
+        state.customer = user;
+        updateAccountUI();
+        const pending = state.pendingAction;
+        state.pendingAction = null;
+        closeAllOverlays();
+        showToast(`Welcome back, ${user.name.split(' ')[0]}!`);
+        if (pending) executeCustomerAction(pending);
+      } catch (err) {
+        errEl.textContent = err.message || 'Sign in failed';
+        errEl.hidden = false;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In & Continue';
+      }
+    });
+
+    document.getElementById('customer-signup-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('signup-error');
+      const btn = document.getElementById('signup-submit-btn');
+      errEl.hidden = true;
+      btn.disabled = true;
+      btn.textContent = 'Creating account...';
+      const fd = new FormData(e.target);
+      try {
+        const user = await window.TadkoAPI.customerSignup({
+          name: fd.get('name'),
+          phone: fd.get('phone'),
+          email: fd.get('email'),
+          password: fd.get('password')
+        });
+        state.customer = user;
+        updateAccountUI();
+        const pending = state.pendingAction;
+        state.pendingAction = null;
+        closeAllOverlays();
+        showToast(`Welcome to Tadko Chhayo, ${user.name.split(' ')[0]}!`);
+        if (pending) executeCustomerAction(pending);
+      } catch (err) {
+        errEl.textContent = err.message || 'Could not create account';
+        errEl.hidden = false;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Account & Continue';
+      }
+    });
+
+    document.getElementById('customer-signout-btn').addEventListener('click', () => {
+      window.TadkoAPI.customerLogout();
+      state.customer = null;
+      updateAccountUI();
+      closeAllOverlays();
+      showToast('Signed out');
+    });
+
+    // Pause card auto-rotation while hovering a card
+    const grid = document.getElementById('product-grid');
+    grid.addEventListener('pointerenter', (e) => {
+      const card = e.target.closest('.product-card');
+      if (card) card.dataset.paused = '1';
+    }, true);
+    grid.addEventListener('pointerleave', (e) => {
+      const card = e.target.closest('.product-card');
+      if (card) card.dataset.paused = '0';
+    }, true);
+
+    // Delegate clicks across cards, nav, modal
     document.addEventListener('click', (e) => {
       const catEl = e.target.closest('[data-cat]');
       if (catEl) {
@@ -699,23 +1079,40 @@
         return;
       }
 
-      const openProd = e.target.closest('[data-open-product]');
-      if (openProd && !e.target.closest('[data-wish]') && !e.target.closest('[data-quick-add]')) {
-        openProductModal(openProd.dataset.openProduct);
+      const angleDot = e.target.closest('[data-card-angle]');
+      if (angleDot) {
+        e.stopPropagation();
+        const card = angleDot.closest('.product-card');
+        if (card) {
+          card.dataset.paused = '1';
+          setCardAngle(card, Number(angleDot.dataset.cardAngle));
+        }
         return;
       }
 
       const wishBtn = e.target.closest('[data-wish]');
       if (wishBtn) {
         e.stopPropagation();
-        toggleWishlist(wishBtn.dataset.wish);
+        requireCustomerForAction(
+          { type: 'wishlist', productId: wishBtn.dataset.wish },
+          'Sign in or create an account to save pieces to your Wishlist.'
+        );
         return;
       }
 
       const quickAdd = e.target.closest('[data-quick-add]');
       if (quickAdd) {
         e.stopPropagation();
-        addToBag(quickAdd.dataset.quickAdd, quickAdd.dataset.size);
+        requireCustomerForAction(
+          { type: 'addBag', productId: quickAdd.dataset.quickAdd, size: quickAdd.dataset.size, openBag: false },
+          'Sign in or create a free account to add this piece to your Shopping Bag.'
+        );
+        return;
+      }
+
+      const openProd = e.target.closest('[data-open-product]');
+      if (openProd) {
+        openProductModal(openProd.dataset.openProduct);
         return;
       }
 
@@ -738,6 +1135,51 @@
         document.querySelectorAll('.pm-size-btn').forEach((b) => b.classList.toggle('is-active', b === pmSizeBtn));
         return;
       }
+
+      const pmThumb = e.target.closest('[data-pm-thumb]');
+      if (pmThumb) {
+        state.modalAutoRotate = false;
+        document.getElementById('pm-auto-rotate').classList.remove('is-on');
+        clearInterval(state.modalRotateTimer);
+        updateModalAngle(Number(pmThumb.dataset.pmThumb));
+      }
+    });
+
+    // Product Modal Gallery Controls & Hover Zoom
+    document.getElementById('pm-prev-angle').addEventListener('click', () => {
+      state.modalAutoRotate = false;
+      document.getElementById('pm-auto-rotate').classList.remove('is-on');
+      clearInterval(state.modalRotateTimer);
+      updateModalAngle(state.activeAngleIdx - 1);
+    });
+    document.getElementById('pm-next-angle').addEventListener('click', () => {
+      state.modalAutoRotate = false;
+      document.getElementById('pm-auto-rotate').classList.remove('is-on');
+      clearInterval(state.modalRotateTimer);
+      updateModalAngle(state.activeAngleIdx + 1);
+    });
+    document.getElementById('pm-auto-rotate').addEventListener('click', (e) => {
+      state.modalAutoRotate = !state.modalAutoRotate;
+      e.currentTarget.classList.toggle('is-on', state.modalAutoRotate);
+      if (state.modalAutoRotate) startModalRotation();
+      else clearInterval(state.modalRotateTimer);
+    });
+
+    const mediaStage = document.getElementById('pm-media-stage');
+    const pmImg = document.getElementById('pm-image');
+    mediaStage.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      mediaStage.classList.toggle('is-zoomed');
+    });
+    mediaStage.addEventListener('pointermove', (e) => {
+      if (!mediaStage.classList.contains('is-zoomed')) return;
+      const rect = mediaStage.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      pmImg.style.transformOrigin = `${x.toFixed(1)}% ${y.toFixed(1)}%`;
+    });
+    mediaStage.addEventListener('pointerleave', () => {
+      mediaStage.classList.remove('is-zoomed');
     });
 
     // Sidebar filter change events
@@ -783,7 +1225,7 @@
     document.getElementById('empty-reset-btn').addEventListener('click', resetAllFilters);
     document.getElementById('drawer-reset-btn').addEventListener('click', resetAllFilters);
 
-    // Product modal controls
+    // Product modal purchase buttons (protected by Customer Sign In / Sign Up)
     document.getElementById('size-guide-toggle').addEventListener('click', () => {
       const box = document.getElementById('size-guide-box');
       box.hidden = !box.hidden;
@@ -791,20 +1233,18 @@
 
     document.getElementById('pm-add-bag').addEventListener('click', () => {
       if (!state.activeProduct) return;
-      addToBag(state.activeProduct.id, state.selectedSize);
-      closeAllOverlays();
-      renderBagDrawer();
-      openOverlay('bag-drawer');
+      requireCustomerForAction(
+        { type: 'addBag', productId: state.activeProduct.id, size: state.selectedSize, openBag: true },
+        'Sign in or create a free account to add this piece to your Shopping Bag.'
+      );
     });
 
     document.getElementById('pm-whatsapp-btn').addEventListener('click', () => {
-      const p = state.activeProduct;
-      if (!p) return;
-      const num = (state.settings.whatsappNumber || '919999999999').replace(/\D/g, '');
-      const text = encodeURIComponent(
-        `Namaste Tadko Chhayo! I would like to order:\n• ${p.name} (SKU: ${p.sku})\n• Size: ${state.selectedSize}\n• Price: ${formatINR(p.price)}\nFrom tadkochhayo.com`
+      if (!state.activeProduct) return;
+      requireCustomerForAction(
+        { type: 'whatsapp', productId: state.activeProduct.id, size: state.selectedSize },
+        'Sign in or create an account to confirm your WhatsApp order.'
       );
-      window.open(`https://wa.me/${num}?text=${text}`, '_blank', 'noopener');
     });
 
     // Wishlist Drawer
@@ -820,7 +1260,10 @@
     document.getElementById('wishlist-items').addEventListener('click', (e) => {
       const add = e.target.closest('[data-wish-add]');
       if (add) {
-        addToBag(add.dataset.wishAdd);
+        requireCustomerForAction(
+          { type: 'addBag', productId: add.dataset.wishAdd, openBag: true },
+          'Sign in or create an account to move items to your Shopping Bag.'
+        );
         return;
       }
       const rem = e.target.closest('[data-wish-remove]');
@@ -874,9 +1317,10 @@
     });
 
     document.getElementById('proceed-checkout-btn').addEventListener('click', () => {
-      document.getElementById('bag-items-view').hidden = true;
-      document.getElementById('checkout-form').hidden = false;
-      document.getElementById('checkout-total-display').textContent = formatINR(getBagTotals().total);
+      requireCustomerForAction(
+        { type: 'checkout' },
+        'Sign in or create an account to complete your royal order.'
+      );
     });
 
     document.getElementById('back-to-bag-btn').addEventListener('click', () => {
