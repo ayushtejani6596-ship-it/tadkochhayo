@@ -1,4 +1,5 @@
 
+
 import {
   createOtpVerifiedToken,
   ensureSchemaAndSeed,
@@ -21,7 +22,7 @@ function getTwoFactorApiKey(env) {
   );
 }
 
-// Convert Indian mobile number to international format
+// Normalize Indian mobile number
 function normalizePhoneNumber(phone) {
   const digits = String(phone || '').replace(/\D/g, '');
 
@@ -56,7 +57,7 @@ async function callTwoFactor(url) {
   return data;
 }
 
-// Send OTP through 2Factor
+// Send SMS OTP through 2Factor
 async function sendSmsOtp(env, phone) {
   const apiKey = getTwoFactorApiKey(env);
 
@@ -74,7 +75,6 @@ async function sendSmsOtp(env, phone) {
     `https://2factor.in/API/V1/${encodeURIComponent(apiKey)}` +
     `/SMS/${encodeURIComponent(phone)}/AUTOGEN`;
 
-  // Add template name only if configured and approved
   if (templateName) {
     endpoint += `/${encodeURIComponent(templateName)}`;
   }
@@ -91,7 +91,7 @@ async function sendSmsOtp(env, phone) {
   return data.Details;
 }
 
-// Verify OTP through 2Factor
+// Verify SMS OTP through 2Factor
 async function verifySmsOtp(env, sessionId, otp) {
   const apiKey = getTwoFactorApiKey(env);
 
@@ -114,14 +114,14 @@ async function verifySmsOtp(env, sessionId, otp) {
 
 export async function onRequestPost({ request, env }) {
   try {
-    // Check Cloudflare D1 database
+    // Check D1 database
     if (!env || !env.DB) {
       return json({ error: 'D1 database not bound.' }, 503);
     }
 
     await ensureSchemaAndSeed(env.DB);
 
-    // Check API key
+    // Check 2Factor API key
     if (!getTwoFactorApiKey(env)) {
       return json({
         error: '2Factor API key is not configured in Cloudflare.'
@@ -133,8 +133,10 @@ export async function onRequestPost({ request, env }) {
     const action = String(body.action || '').toLowerCase();
     const rawEmail = String(body.email || '').trim();
     const phoneInput = String(body.phone || '').trim();
-   const phone = phoneInput;
-    const normalizedPhone = normalizePhoneNumber(phone);
+
+    // Normalize mobile number
+    const normalizedPhone = normalizePhoneNumber(phoneInput);
+
     // Email validation
     if (/[A-Z]/.test(rawEmail)) {
       return json({
@@ -149,7 +151,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     // Mobile validation
-   if (!normalizedPhone) {
+    if (!normalizedPhone) {
       return json({
         error: 'Please enter a valid 10-digit Indian mobile number.'
       }, 400);
@@ -168,7 +170,7 @@ export async function onRequestPost({ request, env }) {
         }, 400);
       }
 
-      // Check existing customer
+      // Check existing customer by email
       const existing = await env.DB.prepare(
         'SELECT id FROM customers WHERE email = ?'
       ).bind(rawEmail).first('id');
@@ -179,10 +181,10 @@ export async function onRequestPost({ request, env }) {
         }, 409);
       }
 
-      // Check existing mobile number
+      // Check existing customer by normalized phone
       const existingPhone = await env.DB.prepare(
         'SELECT id FROM customers WHERE phone = ?'
-      ).bind(phone).first('id');
+      ).bind(normalizedPhone).first('id');
 
       if (existingPhone) {
         return json({
@@ -190,7 +192,7 @@ export async function onRequestPost({ request, env }) {
         }, 409);
       }
 
-      // Send SMS OTP
+      // Send SMS OTP using 2Factor
       let sessionId;
 
       try {
@@ -201,8 +203,7 @@ export async function onRequestPost({ request, env }) {
         }, 502);
       }
 
-      // Store 2Factor session ID in existing OTP table.
-      // No OTP value is stored in the database.
+      // Store 2Factor session ID
       const expiresAt = Date.now() + OTP_EXPIRY_MS;
 
       await env.DB.prepare(`
@@ -211,7 +212,7 @@ export async function onRequestPost({ request, env }) {
         VALUES (?, ?, ?, ?, 0, ?, datetime('now'))
       `).bind(
         rawEmail,
-        phone,
+        normalizedPhone,
         sessionId,
         '2factor-session',
         expiresAt
@@ -251,21 +252,21 @@ export async function onRequestPost({ request, env }) {
         }, 400);
       }
 
-      // Prevent verification of old Email OTP sessions
+      // Ensure SMS OTP session
       if (row.salt !== '2factor-session') {
         return json({
           error: 'Please request a new SMS OTP.'
         }, 400);
       }
 
-      // Check mobile number
-      if (row.phone !== phone) {
+      // Check normalized mobile number
+      if (row.phone !== normalizedPhone) {
         return json({
           error: 'Mobile number does not match the OTP session.'
         }, 400);
       }
 
-      // Check expiry
+      // Check OTP expiry
       if (Number(row.expires_at) < Date.now()) {
         await env.DB.prepare(
           'DELETE FROM otp_verifications WHERE email = ?'
@@ -276,14 +277,14 @@ export async function onRequestPost({ request, env }) {
         }, 400);
       }
 
-      // Check attempts
+      // Check maximum attempts
       if (Number(row.attempts || 0) >= MAX_ATTEMPTS) {
         return json({
           error: 'Too many incorrect attempts. Please request a new OTP.'
         }, 429);
       }
 
-      // Verify with 2Factor server
+      // Verify OTP with 2Factor
       let isValid = false;
 
       try {
@@ -295,10 +296,7 @@ export async function onRequestPost({ request, env }) {
       } catch (error) {
         const message = String(error.message || '');
 
-        // Count incorrect OTP attempts
-        if (
-          /mismatch|invalid otp|incorrect otp/i.test(message)
-        ) {
+        if (/mismatch|invalid otp|incorrect otp/i.test(message)) {
           await env.DB.prepare(`
             UPDATE otp_verifications
             SET attempts = attempts + 1
@@ -336,7 +334,7 @@ export async function onRequestPost({ request, env }) {
       const otpToken = await createOtpVerifiedToken(
         env,
         rawEmail,
-        phone
+        normalizedPhone
       );
 
       return json({
@@ -357,6 +355,3 @@ export async function onRequestPost({ request, env }) {
     }, 500);
   }
 }
-
-      
-    
