@@ -1,5 +1,3 @@
-
-
 import {
   createOtpVerifiedToken,
   ensureSchemaAndSeed,
@@ -11,18 +9,20 @@ const LOWERCASE_EMAIL_RE =
 
 const OTP_EXPIRY_MS = 5 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
+const DEFAULT_OTP_TEMPLATE = 'TadkoChhayo_Signup_OTP';
 
-// Get 2Factor API key from Cloudflare Secret
+// Get 2Factor API key from Cloudflare Secret / Env
 function getTwoFactorApiKey(env) {
-  return (
-    env.TWOfactor_API_KEY ||
+  return String(
     env.TWOFACTOR_API_KEY ||
-    env.TWO_FACTOR_API_KEY ||
-    ''
-  );
+      env.TWOfactor_API_KEY ||
+      env.TWO_FACTOR_API_KEY ||
+      env.FACTOR_API_KEY ||
+      ''
+  ).trim();
 }
 
-// Normalize Indian mobile number
+// Normalize Indian mobile number to 10-digit for 2Factor SMS path
 function normalizePhoneNumber(phone) {
   const digits = String(phone || '').replace(/\D/g, '');
 
@@ -37,6 +37,10 @@ function normalizePhoneNumber(phone) {
   return null;
 }
 
+function getTenDigitPhone(normalizedPhone) {
+  return String(normalizedPhone || '').replace(/\D/g, '').slice(-10);
+}
+
 // Call 2Factor SMS API
 async function callTwoFactor(url) {
   const response = await fetch(url, {
@@ -46,19 +50,28 @@ async function callTwoFactor(url) {
     }
   });
 
-  const data = await response.json().catch(() => null);
+  const text = await response.text();
+  let data = null;
+
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = null;
+  }
 
   if (!response.ok || !data || data.Status !== 'Success') {
-    throw new Error(
-      data?.Details || '2Factor SMS service failed.'
-    );
+    const detail =
+      data?.Details ||
+      text?.slice(0, 200) ||
+      '2Factor SMS service failed.';
+    throw new Error(detail);
   }
 
   return data;
 }
 
-// Send SMS OTP through 2Factor
-async function sendSmsOtp(env, phone) {
+// Send Text SMS OTP through 2Factor using approved template
+async function sendSmsOtp(env, normalizedPhone) {
   const apiKey = getTwoFactorApiKey(env);
 
   if (!apiKey) {
@@ -68,12 +81,15 @@ async function sendSmsOtp(env, phone) {
   }
 
   const templateName = String(
-    env.TWOFACTOR_OTP_TEMPLATE_NAME || ''
+    env.TWOFACTOR_OTP_TEMPLATE_NAME || DEFAULT_OTP_TEMPLATE
   ).trim();
 
+  const phone10 = getTenDigitPhone(normalizedPhone);
+
+  // AUTOGEN2 with approved template routes to SMS (avoids voice fallback)
   let endpoint =
     `https://2factor.in/API/V1/${encodeURIComponent(apiKey)}` +
-    `/SMS/${encodeURIComponent(phone)}/AUTOGEN`;
+    `/SMS/${encodeURIComponent(phone10)}/AUTOGEN2`;
 
   if (templateName) {
     endpoint += `/${encodeURIComponent(templateName)}`;
@@ -88,7 +104,7 @@ async function sendSmsOtp(env, phone) {
     throw new Error('Invalid OTP session response from 2Factor.');
   }
 
-  return data.Details;
+  return data.Details.trim();
 }
 
 // Verify SMS OTP through 2Factor
@@ -105,10 +121,11 @@ async function verifySmsOtp(env, sessionId, otp) {
     `/${encodeURIComponent(otp)}`;
 
   const data = await callTwoFactor(endpoint);
+  const details = String(data.Details || '').trim().toLowerCase();
 
   return (
     data.Status === 'Success' &&
-    String(data.Details).trim().toLowerCase() === 'otp matched'
+    (details === 'otp matched' || details.includes('matched'))
   );
 }
 
@@ -309,7 +326,7 @@ export async function onRequestPost({ request, env }) {
         }
 
         return json({
-          error: 'OTP verification service is temporarily unavailable.'
+          error: message || 'OTP verification service is temporarily unavailable.'
         }, 502);
       }
 
