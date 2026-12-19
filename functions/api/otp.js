@@ -194,7 +194,7 @@ export async function onRequestPost({ request, env }) {
       let sessionId;
 
       try {
-        sessionId = await sendSmsOtp(env, phone);
+        sessionId = await sendSmsOtp(env, normalizedPhone);
       } catch (error) {
         return json({
           error: error.message || 'Unable to send SMS OTP.'
