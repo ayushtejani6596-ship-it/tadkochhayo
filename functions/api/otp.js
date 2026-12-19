@@ -133,8 +133,8 @@ export async function onRequestPost({ request, env }) {
     const action = String(body.action || '').toLowerCase();
     const rawEmail = String(body.email || '').trim();
     const phoneInput = String(body.phone || '').trim();
-    const phone = normalizePhoneNumber(phoneInput);
-
+   const phone = phoneInput;
+    const normalizedPhone = normalizePhoneNumber(phone);
     // Email validation
     if (/[A-Z]/.test(rawEmail)) {
       return json({
