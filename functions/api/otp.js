@@ -149,7 +149,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     // Mobile validation
-    if (!phone) {
+   if (!normalizedPhone) {
       return json({
         error: 'Please enter a valid 10-digit Indian mobile number.'
       }, 400);
