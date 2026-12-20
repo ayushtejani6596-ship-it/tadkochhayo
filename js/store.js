@@ -116,13 +116,14 @@
     const catParam = urlParams.get('category');
     if (catParam) state.filters.category = catParam;
 
-    const track = document.getElementById('announcement-track');
-    if (track && state.settings.announcementText) {
-      const txt = esc(state.settings.announcementText);
-      track.innerHTML = `<span id="announcement-text">${txt}</span><span aria-hidden="true">${txt}</span>`;
+    const annEl = document.getElementById('announcement-text');
+    if (annEl && state.settings.announcementText) {
+      annEl.textContent = state.settings.announcementText;
     }
 
     const waNum = String(state.settings.whatsappNumber || '916356095706').replace(/\D/g, '') || '916356095706';
+    const topWa = document.getElementById('top-wa-link');
+    if (topWa) topWa.href = `https://wa.me/${waNum}`;
     const footerContact = document.getElementById('footer-contact-info');
     if (footerContact) {
       footerContact.innerHTML = `tadkochhayo.com<br/>${esc(state.settings.supportEmail || 'hello@tadkochhayo.com')}<br/>WhatsApp: +${esc(waNum)}`;
@@ -135,6 +136,7 @@
     document.getElementById('footer-year').textContent = String(new Date().getFullYear());
 
     renderNavAndCategories();
+    renderNewArrivals();
     renderDynamicFilterOptions();
     renderCatalog();
     updateCounts();
@@ -150,27 +152,6 @@
   // =========================================================
   function initHeroLiveEffects() {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const heroImg = document.getElementById('hero-showcase-img');
-    const heroSlides = [
-      'assets/products/royal-bridal-lehenga-1.jpg',
-      'assets/products/royal-bridal-lehenga-2.jpg',
-      'assets/products/rani-anarkali-2.jpg',
-      'assets/products/bandhani-saree-1.jpg',
-      'assets/products/royal-bridal-lehenga-4.jpg'
-    ];
-    let heroIdx = 0;
-
-    if (!prefersReduced && heroImg) {
-      setInterval(() => {
-        heroIdx = (heroIdx + 1) % heroSlides.length;
-        heroImg.style.opacity = '0.2';
-        setTimeout(() => {
-          heroImg.src = heroSlides[heroIdx];
-          heroImg.style.opacity = '1';
-        }, 240);
-      }, 3200);
-    }
-
     const canvas = document.getElementById('hero-sparkles');
     if (!canvas || prefersReduced) return;
     const ctx = canvas.getContext('2d');
@@ -472,8 +453,11 @@
       return `
         <button type="button" class="cat-card ${state.filters.category === c.slug ? 'is-active' : ''}" data-cat="${esc(c.slug)}">
           <span class="cat-thumb"><img src="${esc(c.image || 'assets/products/sindoor-kurta-1.jpg')}" alt="${esc(c.name)}" loading="lazy"/></span>
-          <span class="cat-name">${esc(c.name)}</span>
-          <span class="cat-meta">${count} ${count === 1 ? 'Piece' : 'Pieces'}</span>
+          <span class="cat-info">
+            <span class="cat-name">${esc(c.name)}</span>
+            <span class="cat-meta">${count} ${count === 1 ? 'Piece' : 'Pieces'}</span>
+            <span class="cat-shop-cta">Shop Now →</span>
+          </span>
         </button>
       `;
     }).join('');
@@ -483,6 +467,36 @@
         `<li><a href="#catalog-section" data-cat="${esc(c.slug)}">${esc(c.name)}</a></li>`
       ).join('');
     }
+  }
+
+  function renderNewArrivals() {
+    const grid = document.getElementById('new-arrivals-grid');
+    if (!grid) return;
+    const arrivals = state.products.slice(0, 5);
+    grid.innerHTML = arrivals.map((p) => {
+      const isWished = state.wishlist.includes(Number(p.id));
+      const img = getProductImages(p)[0];
+      const defaultSize = (p.sizes && p.sizes[0]) || 'M';
+      return `
+        <article class="arrival-card">
+          <div class="arrival-media" data-open-product="${esc(p.id)}">
+            <img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" />
+            <button type="button" class="arrival-wish ${isWished ? 'is-wished' : ''}" data-wish="${esc(p.id)}" aria-label="Wishlist ${esc(p.name)}">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+            </button>
+          </div>
+          <div class="arrival-body">
+            <div class="arrival-title" data-open-product="${esc(p.id)}">${esc(p.name)}</div>
+            <div class="arrival-price">${formatINR(p.price)}</div>
+            <button type="button" class="arrival-btn" data-quick-add="${esc(p.id)}" data-size="${esc(defaultSize)}">
+              ${p.availability === 'out_of_stock' ? 'View Details' : 'Add to Cart'}
+            </button>
+          </div>
+        </article>
+      `;
+    }).join('');
   }
 
   function renderDynamicFilterOptions() {
@@ -934,6 +948,7 @@
     saveJson(WISH_KEY, state.wishlist);
     updateCounts();
     renderCatalog();
+    renderNewArrivals();
     if (!document.getElementById('wishlist-drawer').hidden) renderWishlistDrawer();
   }
 
@@ -1052,6 +1067,8 @@
     document.getElementById('auth-modal').hidden = true;
     const compModal = document.getElementById('compare-modal');
     if (compModal) compModal.hidden = true;
+    const storyModal = document.getElementById('story-modal');
+    if (storyModal) storyModal.hidden = true;
     document.getElementById('wishlist-drawer').hidden = true;
     document.getElementById('bag-drawer').hidden = true;
     document.getElementById('filter-sidebar').classList.remove('is-open');
@@ -1098,6 +1115,7 @@
     const allPrice = document.querySelector('input[name="priceRange"][value="all"]');
     if (allPrice) allPrice.checked = true;
     renderNavAndCategories();
+    renderNewArrivals();
     renderDynamicFilterOptions();
     syncCheckboxes();
     syncSizeChips();
@@ -1109,6 +1127,34 @@
     document.getElementById('pm-close').addEventListener('click', closeAllOverlays);
     document.getElementById('auth-close').addEventListener('click', closeAllOverlays);
     document.getElementById('compare-close')?.addEventListener('click', closeAllOverlays);
+    document.getElementById('story-close')?.addEventListener('click', closeAllOverlays);
+    document.getElementById('know-more-story-btn')?.addEventListener('click', () => openOverlay('story-modal'));
+    document.getElementById('story-shop-btn')?.addEventListener('click', () => {
+      closeAllOverlays();
+      document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('explore-festive-btn')?.addEventListener('click', () => {
+      resetAllFilters();
+      state.filters.occasions = ['Festive'];
+      syncCheckboxes();
+      renderCatalog();
+      document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('nav-best-sellers')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      state.sort = 'discount';
+      const sortEl = document.getElementById('sort-select');
+      if (sortEl) sortEl.value = 'discount';
+      renderCatalog();
+      document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('newsletter-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('newsletter-email');
+      if (!input || !input.value.trim()) return;
+      showToast('Thank you for subscribing to Tadko Chhayo Royal Updates!');
+      input.value = '';
+    });
     document.getElementById('compare-open-btn')?.addEventListener('click', openCompareModal);
     document.getElementById('compare-clear-btn')?.addEventListener('click', () => {
       state.compareIds = [];
