@@ -56,6 +56,21 @@ async function verifySignedToken(token, env) {
   }
 }
 
+export function isValidAdminCredentials(env, identifier, password) {
+  const id = String(identifier || '').trim().toLowerCase();
+  const pass = String(password || '');
+  const expectedPass = String((env && env.ADMIN_PASSWORD) || 'tadko2026');
+  if (!id || !pass || pass !== expectedPass) return false;
+
+  const customEmail = String((env && env.ADMIN_EMAIL) || '').trim().toLowerCase();
+  const customId = String((env && env.ADMIN_ID) || '').trim().toLowerCase();
+
+  if (customEmail || customId) {
+    return (customEmail && id === customEmail) || (customId && id === customId);
+  }
+  return id === 'tadkochhayo123@gmail.com' || id === 'tadko_admin';
+}
+
 export async function createAdminToken(env, adminId) {
   const payload = {
     role: 'admin',

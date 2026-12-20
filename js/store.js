@@ -1032,27 +1032,12 @@
       const password = String(fd.get('password') || '');
 
       try {
-        let user = null;
-        if (identifier.includes('@')) {
-          try {
-            user = await window.TadkoAPI.customerSignin({ email: identifier, password });
-          } catch (custErr) {
-            // Silently check if owner entered email-based Admin credentials
-            try {
-              await window.TadkoAPI.adminLogin(identifier, password);
-              window.location.href = 'admin.html';
-              return;
-            } catch (_) {
-              throw custErr;
-            }
-          }
-        } else {
-          // Non-email ID: validate Admin ID + Password and open Admin Panel
-          await window.TadkoAPI.adminLogin(identifier, password);
+        const result = await window.TadkoAPI.customerSignin({ email: identifier, password });
+        if (result && result.isAdmin) {
           window.location.href = 'admin.html';
           return;
         }
-
+        const user = result.user;
         state.customer = user;
         updateAccountUI();
         const pending = state.pendingAction;

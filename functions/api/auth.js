@@ -1,7 +1,9 @@
 import {
+  createAdminToken,
   createCustomerToken,
   ensureSchemaAndSeed,
   hashPassword,
+  isValidAdminCredentials,
   json,
   verifyCustomer,
   verifyOtpVerifiedToken,
@@ -80,6 +82,12 @@ export async function onRequestPost({ request, env }) {
       return json({ error: 'Please enter your Email ID and Password.' }, 400);
     }
 
+    // Allow Admin Email ID + Password directly through Sign In -> opens Admin Panel
+    if (isValidAdminCredentials(env || {}, email, password)) {
+      const adminToken = await createAdminToken(env || {}, email);
+      return json({ ok: true, isAdmin: true, token: adminToken });
+    }
+
     const row = await env.DB.prepare(
       'SELECT id, name, email, phone, password_hash, salt FROM customers WHERE email = ?'
     ).bind(email).first();
@@ -90,7 +98,7 @@ export async function onRequestPost({ request, env }) {
 
     const user = { id: row.id, name: row.name, email: row.email, phone: row.phone };
     const token = await createCustomerToken(env, user);
-    return json({ ok: true, token, user });
+    return json({ ok: true, isAdmin: false, token, user });
   }
 
   return json({ error: 'Unknown auth action' }, 400);

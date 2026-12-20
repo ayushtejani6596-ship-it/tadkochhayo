@@ -223,24 +223,36 @@
     },
 
     async customerSignin({ email, password }) {
+      const cleanEmail = String(email || '').trim().toLowerCase();
       const mode = await this.getMode();
       if (mode === 'd1') {
         const res = await apiFetch('/api/auth', {
           method: 'POST',
-          body: JSON.stringify({ action: 'signin', email, password })
+          body: JSON.stringify({ action: 'signin', email: cleanEmail, password })
         });
+        if (res.isAdmin && res.token) {
+          setAuthToken(res.token);
+          return { isAdmin: true };
+        }
         setCustomerSession(res.token, res.user);
-        return res.user;
+        return { isAdmin: false, user: res.user };
       }
+
+      const localId = localStorage.getItem('tadko_local_admin_id') || 'tadkochhayo123@gmail.com';
+      const localPass = localStorage.getItem('tadko_local_admin_pass') || 'tadko2026';
+      if ((cleanEmail === localId.toLowerCase() || cleanEmail === 'tadko_admin') && password === localPass) {
+        setAuthToken('local-admin-session');
+        return { isAdmin: true };
+      }
+
       const list = JSON.parse(localStorage.getItem(LOCAL_CUST_KEY) || '[]');
-      const cleanEmail = String(email || '').trim().toLowerCase();
       const found = list.find((u) => u.email === cleanEmail && u.password === password);
       if (!found) {
-        throw new Error('Invalid email or password.');
+        throw new Error('Invalid Email ID or Password.');
       }
       const user = { id: found.id, name: found.name, email: found.email, phone: found.phone };
       setCustomerSession('local-cust-' + user.id, user);
-      return user;
+      return { isAdmin: false, user };
     },
 
     async placeOrder(orderPayload) {
@@ -276,10 +288,11 @@
         if (res.token) setAuthToken(res.token);
         return res;
       }
-      const localId = localStorage.getItem('tadko_local_admin_id') || 'tadko_admin';
+      const localId = localStorage.getItem('tadko_local_admin_id') || 'tadkochhayo123@gmail.com';
       const localPass = localStorage.getItem('tadko_local_admin_pass') || 'tadko2026';
-      if (String(adminId || '').trim().toLowerCase() !== localId.toLowerCase() || password !== localPass) {
-        throw new Error('Invalid Admin ID or Password');
+      const cleanId = String(adminId || '').trim().toLowerCase();
+      if ((cleanId !== localId.toLowerCase() && cleanId !== 'tadko_admin') || password !== localPass) {
+        throw new Error('Invalid Admin Email ID or Password');
       }
       setAuthToken('local-admin-session');
       return { ok: true, mode: 'local', token: 'local-admin-session' };
