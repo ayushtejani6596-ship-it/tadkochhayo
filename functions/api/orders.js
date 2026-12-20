@@ -1,10 +1,28 @@
-import { ensureSchemaAndSeed, json, mapOrderRow, verifyAdmin } from './_utils.js';
+import { ensureSchemaAndSeed, json, mapOrderRow, verifyAdmin, verifyCustomer } from './_utils.js';
 
 export async function onRequestGet({ request, env }) {
   if (!env || !env.DB) return json({ error: 'D1 not bound' }, 503);
+  await ensureSchemaAndSeed(env.DB);
+
+  const url = new URL(request.url);
+  if (url.searchParams.get('mine') === '1') {
+    const customer = await verifyCustomer(request, env);
+    if (!customer) return json({ error: 'Unauthorized' }, 401);
+
+    const phone10 = String(customer.phone || '').replace(/\D/g, '').slice(-10);
+    const res = await env.DB.prepare('SELECT * FROM orders ORDER BY created_at DESC').all();
+    const mine = (res.results || [])
+      .filter((r) => {
+        const rEmail = String(r.email || '').toLowerCase();
+        const rPhone10 = String(r.phone || '').replace(/\D/g, '').slice(-10);
+        return (customer.email && rEmail === customer.email.toLowerCase()) || (phone10 && rPhone10 === phone10);
+      })
+      .map(mapOrderRow);
+    return json({ orders: mine });
+  }
+
   if (!(await verifyAdmin(request, env))) return json({ error: 'Unauthorized' }, 401);
 
-  await ensureSchemaAndSeed(env.DB);
   const res = await env.DB.prepare('SELECT * FROM orders ORDER BY created_at DESC').all();
   return json({ orders: (res.results || []).map(mapOrderRow) });
 }

@@ -309,20 +309,58 @@
     async getAdminSnapshot() {
       const mode = await this.getMode();
       if (mode === 'd1') {
-        const [store, ordersRes] = await Promise.all([
+        const [store, ordersRes, custRes] = await Promise.all([
           apiFetch('/api/store?includeInactive=1', { method: 'GET', cache: 'no-store' }),
-          apiFetch('/api/orders', { method: 'GET', cache: 'no-store' })
+          apiFetch('/api/orders', { method: 'GET', cache: 'no-store' }),
+          apiFetch('/api/admin/customers', { method: 'GET', cache: 'no-store' }).catch(() => ({ customers: [] }))
         ]);
         return {
           mode: 'd1',
           settings: store.settings,
           categories: store.categories,
           products: store.products,
-          orders: ordersRes.orders || []
+          orders: ordersRes.orders || [],
+          customers: custRes.customers || []
         };
       }
       const local = readLocalStore();
-      return { mode: 'local', ...local };
+      return { mode: 'local', ...local, customers: await this.getAdminCustomers() };
+    },
+
+    async getAdminCustomers() {
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        const res = await apiFetch('/api/admin/customers', { method: 'GET', cache: 'no-store' });
+        return res.customers || [];
+      }
+      try {
+        const list = JSON.parse(localStorage.getItem(LOCAL_CUST_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch (_) {
+        return [];
+      }
+    },
+
+    async getMyOrders() {
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        const res = await apiFetch('/api/orders?mine=1', {
+          method: 'GET',
+          cache: 'no-store',
+          useCustomerToken: true
+        });
+        return res.orders || [];
+      }
+      const user = this.getCustomer();
+      if (!user) return [];
+      const local = readLocalStore();
+      const email = String(user.email || '').toLowerCase();
+      const phone10 = String(user.phone || '').replace(/\D/g, '').slice(-10);
+      return (local.orders || []).filter((o) => {
+        const oEmail = String(o.email || '').toLowerCase();
+        const oPhone = String(o.phone || '').replace(/\D/g, '').slice(-10);
+        return (email && oEmail === email) || (phone10 && oPhone === phone10);
+      });
     },
 
     async saveProduct(product) {

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/admin.css?v=9" />
+  <link rel="stylesheet" href="css/admin.css?v=10" />
 </head>
 <body>
   <!-- Login Screen -->
@@ -18,7 +18,7 @@
       <img src="assets/logo.jpg" alt="Tadko Chhayo" class="login-logo" />
       <h1>Rajwadi Admin Desk</h1>
       <p class="login-sub">Manage categories, products, stock &amp; orders for <strong>tadkochhayo.com</strong></p>
-      <div class="mode-pill" id="login-mode-pill">Checking hosting mode...</div>
+      <div class="mode-pill" id="login-mode-pill">Rajwadi Boutique Portal</div>
 
       <label class="field">
         <span>Admin Email ID</span>
@@ -42,7 +42,7 @@
         <img src="assets/favicon.png" alt="" class="topbar-icon" />
         <div>
           <strong>Tadko Chhayo Admin</strong>
-          <span class="mode-badge" id="admin-mode-badge">Local Mode</span>
+          <span class="mode-badge" id="admin-mode-badge">Store Live</span>
         </div>
       </div>
       <div class="topbar-actions">
@@ -58,6 +58,7 @@
         <button type="button" class="nav-tab" data-tab="products">Products</button>
         <button type="button" class="nav-tab" data-tab="categories">Categories</button>
         <button type="button" class="nav-tab" data-tab="orders">Orders</button>
+        <button type="button" class="nav-tab" data-tab="customers">Customers</button>
         <button type="button" class="nav-tab" data-tab="settings">Settings &amp; Backup</button>
       </nav>
 
@@ -126,8 +127,46 @@
         <section class="tab-panel" id="tab-orders" hidden>
           <div class="panel-head">
             <h2>Customer Orders</h2>
+            <div class="row-actions">
+              <select id="admin-order-status-filter" class="mini-btn" aria-label="Filter orders by status">
+                <option value="all">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Packed">Packed</option>
+                <option value="Shipped">Shipped</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+              <button type="button" class="btn-outline" id="export-orders-csv-btn">Export Orders CSV</button>
+            </div>
           </div>
           <div class="orders-list" id="admin-orders-list"></div>
+        </section>
+
+        <!-- Customers Tab -->
+        <section class="tab-panel" id="tab-customers" hidden>
+          <div class="panel-head">
+            <h2>Registered Customers</h2>
+            <span class="mode-badge" id="customers-count-badge">0 Customers</span>
+          </div>
+          <div class="toolbar-row">
+            <input type="search" id="admin-customer-search" placeholder="Search by customer name, email, or mobile..." />
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Email ID</th>
+                  <th>Mobile</th>
+                  <th>Orders</th>
+                  <th>Total Spent</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-customers-tbody"></tbody>
+            </table>
+          </div>
         </section>
 
         <!-- Settings Tab -->
@@ -285,6 +324,7 @@
           <span>Gallery Angle URLs (1 per line — Front, Side, Back, Detail)</span>
           <textarea name="imagesText" id="prod-images-text" rows="3" placeholder="assets/products/sindoor-kurta-1.jpg&#10;assets/products/sindoor-kurta-2.jpg&#10;assets/products/sindoor-kurta-3.jpg&#10;assets/products/sindoor-kurta-4.jpg"></textarea>
         </label>
+        <div class="prod-preview-strip" id="prod-img-preview-strip" hidden></div>
 
         <label class="field">
           <span>Description</span>
@@ -341,8 +381,8 @@
 
   <div class="toast" id="admin-toast"></div>
 
-  <script src="js/catalog-seed.js?v=9"></script>
-  <script src="js/api.js?v=9"></script>
-  <script src="js/admin.js?v=9"></script>
+  <script src="js/catalog-seed.js?v=10"></script>
+  <script src="js/api.js?v=10"></script>
+  <script src="js/admin.js?v=10"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/store.css?v=9" />
+  <link rel="stylesheet" href="css/store.css?v=10" />
 </head>
 <body>
   <!-- Top Live Royal Announcement Ticker -->
@@ -312,6 +312,14 @@
 
         <!-- Product Grid -->
         <div class="catalog-content">
+          <div class="quick-filter-pills" id="quick-filter-pills" aria-label="Quick filters">
+            <button type="button" class="qf-pill is-active" data-qfilter="all">All Pieces</button>
+            <button type="button" class="qf-pill" data-qfilter="ready">Ready to Ship</button>
+            <button type="button" class="qf-pill" data-qfilter="under2999">Under ₹2,999</button>
+            <button type="button" class="qf-pill" data-qfilter="bridal">Wedding &amp; Bridal</button>
+            <button type="button" class="qf-pill" data-qfilter="haldi">Haldi &amp; Mehendi</button>
+            <button type="button" class="qf-pill" data-qfilter="festive">Festive Favorites</button>
+          </div>
           <div class="results-meta" id="results-meta">Loading collection...</div>
           <div class="product-grid" id="product-grid">
             <!-- Rendered by store.js -->
@@ -345,6 +353,48 @@
           <button type="button" class="btn-maroon" data-cat="kurta-sets">Shop Kurta Sets →</button>
         </div>
         <img src="assets/products/emerald-kurta-set-1.jpg" alt="Kurta Sets Edit" loading="lazy" />
+      </div>
+    </section>
+
+    <!-- Recently Viewed Pieces (Populated Automatically) -->
+    <section class="recent-strip-section container" id="recently-viewed-section" hidden aria-label="Recently Viewed">
+      <div class="section-heading-row">
+        <div>
+          <span class="eyebrow">Curated History</span>
+          <h2>Recently Viewed Pieces</h2>
+        </div>
+        <button type="button" class="text-link-btn" id="clear-recent-btn">Clear History</button>
+      </div>
+      <div class="recent-grid" id="recently-viewed-grid"></div>
+    </section>
+
+    <!-- Shop The Look Royal Festive Pairings -->
+    <section class="lookbook-section container" aria-label="Complete Festive Looks">
+      <div class="section-heading-row">
+        <div>
+          <span class="eyebrow">Stylist Pairings</span>
+          <h2>Complete Royal Looks</h2>
+        </div>
+      </div>
+      <div class="lookbook-grid">
+        <div class="lookbook-card">
+          <img src="assets/products/crimson-dupatta-1.jpg" alt="Crimson Bandhej Heritage Look" loading="lazy" />
+          <div class="lookbook-body">
+            <span class="look-tag">Wedding Sangeet Pairing</span>
+            <h3>Crimson Zari &amp; Bandhej Ensemble</h3>
+            <p>Style a Banarasi Bandhej Silk Dupatta over a crimson velvet or Chanderi silhouette for instant royal grace.</p>
+            <button type="button" class="btn-outline-maroon" data-cat="dupattas">Explore Dupattas →</button>
+          </div>
+        </div>
+        <div class="lookbook-card">
+          <img src="assets/products/patola-saree-1.jpg" alt="Royal Patan Patola Wedding Saree" loading="lazy" />
+          <div class="lookbook-body">
+            <span class="look-tag">Heritage Heirloom Pairing</span>
+            <h3>Patan Patola &amp; Zardozi Drape</h3>
+            <p>Iconic double-ikat geometric weave finished with gold kasab pallu for timeless ceremonial elegance.</p>
+            <button type="button" class="btn-outline-maroon" data-cat="sarees">Explore Sarees →</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -501,6 +551,15 @@
             <strong id="profile-name"></strong>
             <div id="profile-email"></div>
             <div id="profile-phone"></div>
+          </div>
+        </div>
+        <div class="my-orders-panel" id="my-orders-panel">
+          <div class="my-orders-head">
+            <h4>My Orders &amp; Tracking</h4>
+            <button type="button" class="text-link-btn" id="refresh-my-orders-btn">Refresh</button>
+          </div>
+          <div class="my-orders-list" id="my-orders-list">
+            <p class="my-orders-empty">Loading your orders...</p>
           </div>
         </div>
         <button type="button" class="btn-outline-maroon full-w" id="customer-signout-btn">Sign Out</button>
@@ -700,10 +759,34 @@
     <span>WhatsApp Us</span>
   </a>
 
+  <!-- Compare Outfits Modal -->
+  <div class="modal" id="compare-modal" hidden role="dialog" aria-modal="true" aria-labelledby="compare-modal-title">
+    <div class="modal-card compare-modal-card">
+      <button class="modal-close" id="compare-close" aria-label="Close comparison">✕</button>
+      <div class="modal-head-compare">
+        <span class="eyebrow">Side-by-Side Comparison</span>
+        <h2 id="compare-modal-title">Compare Royal Outfits</h2>
+      </div>
+      <div class="compare-table-wrap" id="compare-table-wrap"></div>
+    </div>
+  </div>
+
+  <!-- Floating Compare Tray -->
+  <div class="compare-bar" id="compare-bar" hidden>
+    <div class="compare-bar-info">
+      <strong id="compare-count-label">0 selected</strong>
+      <span class="compare-sub">Select up to 3 outfits</span>
+    </div>
+    <div class="compare-bar-actions">
+      <button type="button" class="compare-clear-btn" id="compare-clear-btn">Clear</button>
+      <button type="button" class="btn-gold compare-open-btn" id="compare-open-btn">Compare Now →</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/catalog-seed.js?v=9"></script>
-  <script src="js/api.js?v=9"></script>
-  <script src="js/store.js?v=9"></script>
+  <script src="js/catalog-seed.js?v=10"></script>
+  <script src="js/api.js?v=10"></script>
+  <script src="js/store.js?v=10"></script>
 </body>
 </html>

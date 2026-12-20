@@ -19,6 +19,7 @@ import {
   onRequestDelete as catDelete
 } from './functions/api/admin/categories.js';
 import { onRequestPut as settingsPut } from './functions/api/admin/settings.js';
+import { onRequestGet as customersGet } from './functions/api/admin/customers.js';
 import { json } from './functions/api/_utils.js';
 
 export default {
@@ -60,6 +61,7 @@ export default {
       }
 
       if (path === '/api/admin/settings' && method === 'PUT') return await settingsPut(context);
+      if (path === '/api/admin/customers' && method === 'GET') return await customersGet(context);
 
       if (path.startsWith('/api/')) {
         return json({ error: 'Not found' }, 404);

@@ -3,6 +3,7 @@
 
   const BAG_KEY = 'tadko_bag_v1';
   const WISH_KEY = 'tadko_wishlist_v1';
+  const RECENT_KEY = 'tadko_recent_v1';
 
   const AVAIL_LABELS = {
     in_stock: 'Ready to Ship',
@@ -28,6 +29,8 @@
     sort: 'featured',
     bag: readJson(BAG_KEY, []),
     wishlist: readJson(WISH_KEY, []),
+    recentIds: readJson(RECENT_KEY, []),
+    compareIds: [],
     appliedPromo: null,
     activeProduct: null,
     activeAngleIdx: 0,
@@ -138,6 +141,8 @@
     updateAccountUI();
     initHeroLiveEffects();
     startCardAngleRotation();
+    renderRecentlyViewed();
+    renderCompareBar();
   }
 
   // =========================================================
@@ -254,13 +259,14 @@
 
     if (state.customer) {
       titleEl.textContent = 'Your Tadko Chhayo Account';
-      subEl.textContent = 'Signed in for seamless shopping & saved favorites.';
+      subEl.textContent = 'Signed in for seamless shopping, saved favorites & live order tracking.';
       profileView.hidden = false;
       formsView.hidden = true;
       document.getElementById('profile-avatar').textContent = (state.customer.name || 'T')[0].toUpperCase();
       document.getElementById('profile-name').textContent = state.customer.name;
       document.getElementById('profile-email').textContent = state.customer.email;
       document.getElementById('profile-phone').textContent = state.customer.phone || '';
+      loadMyOrders();
     } else {
       titleEl.textContent = 'Sign In to Shop & Save';
       subEl.textContent = promptText || 'Sign in or create a free account to add pieces to your bag or wishlist.';
@@ -270,6 +276,129 @@
     }
 
     openOverlay('auth-modal');
+  }
+
+  async function loadMyOrders() {
+    const listEl = document.getElementById('my-orders-list');
+    if (!listEl || !state.customer) return;
+    listEl.innerHTML = '<p class="my-orders-empty">Loading your orders...</p>';
+    try {
+      const orders = await window.TadkoAPI.getMyOrders();
+      if (!orders.length) {
+        listEl.innerHTML = '<p class="my-orders-empty">No orders placed with this account yet.</p>';
+        return;
+      }
+      listEl.innerHTML = orders.map((o) => {
+        const cls = o.status === 'Delivered' ? 'is-delivered' : (o.status === 'Cancelled' ? 'is-cancelled' : '');
+        const itemsText = (o.items || []).map((i) => `${esc(i.name)} (${esc(i.size)}) × ${i.qty}`).join(', ');
+        return `
+          <div class="my-order-card">
+            <div class="my-order-top">
+              <strong>${esc(o.id)}</strong>
+              <span class="order-status-chip ${cls}">${esc(o.status)}</span>
+            </div>
+            <div>${itemsText}</div>
+            <div style="margin-top:4px;font-weight:700;color:var(--crimson);">${formatINR(o.total)} • ${esc(o.paymentMethod || 'COD')}</div>
+          </div>
+        `;
+      }).join('');
+    } catch (_) {
+      listEl.innerHTML = '<p class="my-orders-empty">Could not load order history right now.</p>';
+    }
+  }
+
+  function addRecentlyViewed(productId) {
+    const idStr = String(productId);
+    state.recentIds = [idStr, ...state.recentIds.filter((x) => String(x) !== idStr)].slice(0, 4);
+    saveJson(RECENT_KEY, state.recentIds);
+    renderRecentlyViewed();
+  }
+
+  function renderRecentlyViewed() {
+    const sec = document.getElementById('recently-viewed-section');
+    const grid = document.getElementById('recently-viewed-grid');
+    if (!sec || !grid) return;
+    const list = state.recentIds
+      .map((id) => state.products.find((p) => String(p.id) === String(id)))
+      .filter(Boolean);
+    if (!list.length) {
+      sec.hidden = true;
+      return;
+    }
+    sec.hidden = false;
+    grid.innerHTML = list.map((p) => `
+      <div class="recent-card" data-open-product="${esc(p.id)}" role="button" tabindex="0">
+        <img src="${esc(getProductImages(p)[0])}" alt="${esc(p.name)}" loading="lazy" />
+        <div>
+          <strong>${esc(p.name)}</strong>
+          <span>${formatINR(p.price)}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderCompareBar() {
+    const bar = document.getElementById('compare-bar');
+    const label = document.getElementById('compare-count-label');
+    if (!bar || !label) return;
+    const count = state.compareIds.length;
+    bar.hidden = count === 0;
+    label.textContent = `${count} Outfit${count === 1 ? '' : 's'} Selected`;
+  }
+
+  function toggleCompare(productId) {
+    const idStr = String(productId);
+    if (state.compareIds.includes(idStr)) {
+      state.compareIds = state.compareIds.filter((x) => x !== idStr);
+    } else {
+      if (state.compareIds.length >= 3) {
+        showToast('You can compare up to 3 outfits at once.');
+        return;
+      }
+      state.compareIds.push(idStr);
+    }
+    renderCompareBar();
+    renderCatalog();
+  }
+
+  function openCompareModal() {
+    const wrap = document.getElementById('compare-table-wrap');
+    const list = state.compareIds
+      .map((id) => state.products.find((p) => String(p.id) === String(id)))
+      .filter(Boolean);
+    if (!list.length) {
+      showToast('Select outfits using the Compare button first.');
+      return;
+    }
+    wrap.innerHTML = `
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Outfit</th>
+            ${list.map((p) => `
+              <td>
+                <div class="compare-item-head">
+                  <img src="${esc(getProductImages(p)[0])}" alt="${esc(p.name)}" />
+                  <strong>${esc(p.name)}</strong>
+                  <button type="button" class="mini-compare-view btn-outline-maroon" data-open-product="${esc(p.id)}" style="padding:5px 8px;font-size:0.74rem;">View Details</button>
+                </div>
+              </td>
+            `).join('')}
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th>Offer Price</th>${list.map((p) => `<td><strong>${formatINR(p.price)}</strong></td>`).join('')}</tr>
+          <tr><th>Savings</th>${list.map((p) => { const d = getDiscountPct(p); return `<td>${d > 0 ? `${d}% OFF` : '—'}</td>`; }).join('')}</tr>
+          <tr><th>Fabric</th>${list.map((p) => `<td>${esc(p.fabric || '—')}</td>`).join('')}</tr>
+          <tr><th>Color</th>${list.map((p) => `<td>${esc(p.color || '—')}</td>`).join('')}</tr>
+          <tr><th>Occasion</th>${list.map((p) => `<td>${esc(p.occasion || '—')}</td>`).join('')}</tr>
+          <tr><th>Silhouette</th>${list.map((p) => `<td>${esc(p.silhouette || '—')}</td>`).join('')}</tr>
+          <tr><th>Sizes</th>${list.map((p) => `<td>${esc((p.sizes || []).join(', '))}</td>`).join('')}</tr>
+          <tr><th>Availability</th>${list.map((p) => `<td>${esc(AVAIL_LABELS[p.availability] || 'Ready to Ship')}</td>`).join('')}</tr>
+        </tbody>
+      </table>
+    `;
+    openOverlay('compare-modal');
   }
 
   function switchAuthTab(tabName) {
@@ -649,9 +778,14 @@
               <span class="pc-price">${formatINR(p.price)}</span>
               ${p.mrp > p.price ? `<span class="pc-mrp">${formatINR(p.mrp)}</span>` : ''}
             </div>
-            <button type="button" class="pc-mobile-add" data-open-product="${esc(p.id)}">
-              ${p.availability === 'out_of_stock' ? 'View Details' : 'Select Size & Add'}
-            </button>
+            <div class="pc-foot-actions">
+              <button type="button" class="pc-mobile-add" data-open-product="${esc(p.id)}" style="margin-top:0;flex:1;">
+                ${p.availability === 'out_of_stock' ? 'View Details' : 'Select Size & Add'}
+              </button>
+              <button type="button" class="pc-compare-btn ${state.compareIds.includes(String(p.id)) ? 'is-selected' : ''}" data-compare-toggle="${esc(p.id)}" title="Compare up to 3 outfits">
+                ${state.compareIds.includes(String(p.id)) ? '✓ Added' : 'Compare'}
+              </button>
+            </div>
           </div>
         </article>
       `;
@@ -755,6 +889,7 @@
 
     document.getElementById('size-guide-box').hidden = true;
     document.getElementById('pm-media-stage').classList.remove('is-zoomed');
+    addRecentlyViewed(p.id);
     openOverlay('product-modal');
   }
 
@@ -915,6 +1050,8 @@
     document.getElementById('backdrop').hidden = true;
     document.getElementById('product-modal').hidden = true;
     document.getElementById('auth-modal').hidden = true;
+    const compModal = document.getElementById('compare-modal');
+    if (compModal) compModal.hidden = true;
     document.getElementById('wishlist-drawer').hidden = true;
     document.getElementById('bag-drawer').hidden = true;
     document.getElementById('filter-sidebar').classList.remove('is-open');
@@ -971,6 +1108,41 @@
     document.getElementById('backdrop').addEventListener('click', closeAllOverlays);
     document.getElementById('pm-close').addEventListener('click', closeAllOverlays);
     document.getElementById('auth-close').addEventListener('click', closeAllOverlays);
+    document.getElementById('compare-close')?.addEventListener('click', closeAllOverlays);
+    document.getElementById('compare-open-btn')?.addEventListener('click', openCompareModal);
+    document.getElementById('compare-clear-btn')?.addEventListener('click', () => {
+      state.compareIds = [];
+      renderCompareBar();
+      renderCatalog();
+    });
+    document.getElementById('refresh-my-orders-btn')?.addEventListener('click', loadMyOrders);
+    document.getElementById('clear-recent-btn')?.addEventListener('click', () => {
+      state.recentIds = [];
+      saveJson(RECENT_KEY, []);
+      renderRecentlyViewed();
+    });
+    document.getElementById('quick-filter-pills')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-qfilter]');
+      if (!btn) return;
+      document.querySelectorAll('#quick-filter-pills .qf-pill').forEach((b) => b.classList.toggle('is-active', b === btn));
+      const mode = btn.dataset.qfilter;
+      resetAllFilters();
+      if (mode === 'ready') {
+        state.filters.availability = ['in_stock'];
+      } else if (mode === 'under2999') {
+        state.filters.priceRange = '0-2999';
+        const rad = document.querySelector('input[name="priceRange"][value="0-2999"]');
+        if (rad) rad.checked = true;
+      } else if (mode === 'bridal') {
+        state.filters.occasions = ['Wedding & Bridal'];
+      } else if (mode === 'haldi') {
+        state.filters.occasions = ['Haldi & Mehendi'];
+      } else if (mode === 'festive') {
+        state.filters.occasions = ['Festive'];
+      }
+      syncCheckboxes();
+      renderCatalog();
+    });
     document.getElementById('close-wishlist').addEventListener('click', closeAllOverlays);
     document.getElementById('close-bag').addEventListener('click', closeAllOverlays);
     document.getElementById('close-filter-btn').addEventListener('click', closeAllOverlays);
@@ -1356,6 +1528,13 @@
           card.dataset.paused = '1';
           setCardAngle(card, Number(angleDot.dataset.cardAngle));
         }
+        return;
+      }
+
+      const compareBtn = e.target.closest('[data-compare-toggle]');
+      if (compareBtn) {
+        e.stopPropagation();
+        toggleCompare(compareBtn.dataset.compareToggle);
         return;
       }
 

@@ -6,7 +6,8 @@
     settings: {},
     categories: [],
     products: [],
-    orders: []
+    orders: [],
+    customers: []
   };
 
   function esc(str) {
@@ -35,8 +36,8 @@
     const mode = await window.TadkoAPI.getMode();
     state.mode = mode;
     const modeText = mode === 'd1'
-      ? 'Cloudflare D1 Live Database Connected'
-      : 'Browser Local Mode (Bind Cloudflare D1 for Global Sync)';
+      ? 'Live Store Connected — tadkochhayo.com'
+      : 'Storefront Preview Mode';
     document.getElementById('login-mode-pill').textContent = modeText;
 
     bindEvents();
@@ -55,7 +56,7 @@
     document.getElementById('login-stage').hidden = true;
     document.getElementById('admin-app').hidden = false;
     document.getElementById('admin-mode-badge').textContent =
-      state.mode === 'd1' ? 'Cloudflare D1 Live' : 'Local Mode';
+      state.mode === 'd1' ? 'Store Live' : 'Preview Mode';
   }
 
   async function loadDashboard() {
@@ -65,34 +66,45 @@
     state.categories = snap.categories || [];
     state.products = snap.products || [];
     state.orders = snap.orders || [];
+    state.customers = snap.customers || [];
 
     renderOverview();
     renderProductsTable();
     renderCategoriesTable();
     renderOrdersList();
+    renderCustomersTable();
     populateSettingsForm();
     populateCategoryDropdowns();
   }
 
   function renderOverview() {
     const inStock = state.products.filter((p) => p.availability === 'in_stock').length;
+    const pendingCount = state.orders.filter((o) => o.status === 'Pending').length;
     const revenue = state.orders
       .filter((o) => o.status !== 'Cancelled')
       .reduce((sum, o) => sum + Number(o.total || 0), 0);
 
     document.getElementById('kpi-grid').innerHTML = `
       <div class="kpi-card"><span>Total Products</span><strong>${state.products.length}</strong></div>
-      <div class="kpi-card"><span>Active Categories</span><strong>${state.categories.filter((c) => c.active !== false).length}</strong></div>
+      <div class="kpi-card"><span>Registered Customers</span><strong>${state.customers.length}</strong></div>
       <div class="kpi-card"><span>Ready to Ship</span><strong>${inStock}</strong></div>
       <div class="kpi-card"><span>Orders (${state.orders.length})</span><strong>${formatINR(revenue)}</strong></div>
     `;
 
     const banner = document.getElementById('storage-info-banner');
-    if (state.mode === 'd1') {
-      banner.innerHTML = '<strong>Cloudflare D1 Database Active:</strong> Any product, category, order, or Coming Soon mode change you save here is immediately live for all customers at <code>tadkochhayo.com</code>.';
-    } else {
-      banner.innerHTML = '<strong>Running in Local Browser Mode:</strong> Changes save inside this browser immediately so you can test the entire store &amp; admin panel. To sync changes globally for all customers on Cloudflare Free Hosting, follow <code>CLOUDFLARE_SETUP.md</code> to bind a free <strong>Cloudflare D1</strong> database (takes ~3 minutes, 100% free).';
-    }
+    const promo = state.settings.promoCode
+      ? `${esc(state.settings.promoCode)} (${Number(state.settings.promoDiscountPct || 0)}% OFF)`
+      : 'None active';
+    const storeStatus = state.settings.comingSoonMode ? 'Coming Soon Redirect Active' : 'Public Storefront Open';
+    banner.innerHTML = `
+      <strong>Boutique Quick Insights</strong> — All catalog, pricing, and order changes publish immediately to <code>tadkochhayo.com</code>.
+      <div class="insight-grid">
+        <div class="insight-item"><span>Storefront Mode</span><strong>${storeStatus}</strong></div>
+        <div class="insight-item"><span>Pending Orders</span><strong>${pendingCount} awaiting action</strong></div>
+        <div class="insight-item"><span>Active Promo Code</span><strong>${promo}</strong></div>
+        <div class="insight-item"><span>Free Shipping Above</span><strong>${formatINR(state.settings.freeShippingAbove || 1999)}</strong></div>
+      </div>
+    `;
   }
 
   function populateCategoryDropdowns() {
@@ -152,6 +164,7 @@
           <td>
             <div class="row-actions">
               <button type="button" class="mini-btn" data-edit-prod="${esc(p.id)}">Edit</button>
+              <button type="button" class="mini-btn" data-dup-prod="${esc(p.id)}">Duplicate</button>
               <button type="button" class="mini-btn del" data-del-prod="${esc(p.id)}">Delete</button>
             </div>
           </td>
@@ -184,30 +197,50 @@
     `).join('');
   }
 
+  function toWaDigits(phone) {
+    const d = String(phone || '').replace(/\D/g, '');
+    if (!d) return '';
+    return d.length === 10 ? `91${d}` : d;
+  }
+
   function renderOrdersList() {
     const list = document.getElementById('admin-orders-list');
-    if (state.orders.length === 0) {
-      list.innerHTML = '<div class="info-banner">No orders placed yet. Orders from checkout will appear here automatically.</div>';
+    const filterEl = document.getElementById('admin-order-status-filter');
+    const statusFilter = filterEl ? filterEl.value : 'all';
+    const visible = statusFilter === 'all'
+      ? state.orders
+      : state.orders.filter((o) => o.status === statusFilter);
+
+    if (visible.length === 0) {
+      list.innerHTML = '<div class="info-banner">No matching orders found. Customer orders placed at checkout appear here automatically.</div>';
       return;
     }
 
-    list.innerHTML = state.orders.map((o) => {
+    list.innerHTML = visible.map((o) => {
       const itemsHtml = (o.items || []).map((i) =>
         `<div>• ${esc(i.name)} (${esc(i.size)}) × ${i.qty} — ${formatINR(i.price * i.qty)}</div>`
       ).join('');
+      const waPhone = toWaDigits(o.phone);
+      const waText = encodeURIComponent(
+        `Namaste ${o.customerName}, your Tadko Chhayo order ${o.id} (${formatINR(o.total)}) is currently: ${o.status}.`
+      );
+      const waBtn = waPhone
+        ? `<a href="https://wa.me/${esc(waPhone)}?text=${waText}" target="_blank" rel="noopener" class="wa-mini-btn">WhatsApp Customer</a>`
+        : '';
       return `
         <div class="order-card">
           <div class="order-top">
             <div>
               <strong>${esc(o.id)}</strong> • ${esc(o.customerName)} (${esc(o.phone)})
             </div>
-            <div style="display:flex;align-items:center;gap:10px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong>${formatINR(o.total)}</strong>
               <select class="mini-btn" data-order-status="${esc(o.id)}">
                 ${['Pending', 'Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'].map((st) =>
                   `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`
                 ).join('')}
               </select>
+              ${waBtn}
             </div>
           </div>
           <div class="order-items">${itemsHtml}</div>
@@ -215,6 +248,59 @@
         </div>
       `;
     }).join('');
+  }
+
+  function renderCustomersTable() {
+    const tbody = document.getElementById('admin-customers-tbody');
+    const badge = document.getElementById('customers-count-badge');
+    if (!tbody) return;
+    const search = (document.getElementById('admin-customer-search')?.value || '').trim().toLowerCase();
+    const rows = state.customers.filter((c) => {
+      if (!search) return true;
+      return `${c.name || ''} ${c.email || ''} ${c.phone || ''}`.toLowerCase().includes(search);
+    });
+    if (badge) badge.textContent = `${state.customers.length} Customer${state.customers.length === 1 ? '' : 's'}`;
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--ink-muted);padding:24px;">No registered customers found yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map((c) => {
+      const waPhone = toWaDigits(c.phone);
+      const waText = encodeURIComponent(`Namaste ${c.name}, greetings from Tadko Chhayo Boutique!`);
+      const waLink = waPhone
+        ? `<a href="https://wa.me/${esc(waPhone)}?text=${waText}" target="_blank" rel="noopener" class="wa-mini-btn">WhatsApp</a>`
+        : '<span style="color:var(--ink-muted);font-size:0.75rem;">—</span>';
+      return `
+        <tr>
+          <td><strong>${esc(c.name || 'Customer')}</strong></td>
+          <td>${esc(c.email || '')}</td>
+          <td>${esc(c.phone || '')}</td>
+          <td>${Number(c.orderCount || 0)}</td>
+          <td><strong>${formatINR(c.totalSpent || 0)}</strong></td>
+          <td>${waLink}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function renderProdPreviewStrip() {
+    const strip = document.getElementById('prod-img-preview-strip');
+    const txt = document.getElementById('prod-images-text');
+    const primary = document.getElementById('prod-image-url');
+    if (!strip || !txt) return;
+    const lines = txt.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const list = lines.length ? lines : (primary?.value.trim() ? [primary.value.trim()] : []);
+    if (!list.length) {
+      strip.hidden = true;
+      strip.innerHTML = '';
+      return;
+    }
+    strip.hidden = false;
+    strip.innerHTML = list.slice(0, 4).map((src, i) => `
+      <div class="prod-preview-item" title="Angle ${i + 1}">
+        <img src="${esc(src)}" alt="Preview angle ${i + 1}" />
+      </div>
+    `).join('');
   }
 
   function populateSettingsForm() {
@@ -269,6 +355,7 @@
     }
 
     document.getElementById('product-modal').hidden = false;
+    renderProdPreviewStrip();
   }
 
   function openCategoryModal(category) {
@@ -299,7 +386,7 @@
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-          const maxW = 540;
+          const maxW = 440;
           const scale = Math.min(1, maxW / img.width);
           const w = Math.round(img.width * scale);
           const h = Math.round(img.height * scale);
@@ -308,7 +395,7 @@
           canvas.height = h;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
-          resolve(canvas.toDataURL('image/jpeg', 0.82));
+          resolve(canvas.toDataURL('image/jpeg', 0.78));
         };
         img.onerror = () => reject(new Error('Invalid image file'));
         img.src = reader.result;
@@ -370,6 +457,47 @@
 
     document.getElementById('admin-prod-search').addEventListener('input', renderProductsTable);
     document.getElementById('admin-prod-cat-filter').addEventListener('change', renderProductsTable);
+    document.getElementById('admin-order-status-filter')?.addEventListener('change', renderOrdersList);
+    document.getElementById('admin-customer-search')?.addEventListener('input', renderCustomersTable);
+    document.getElementById('prod-images-text')?.addEventListener('input', renderProdPreviewStrip);
+    document.getElementById('prod-image-url')?.addEventListener('input', renderProdPreviewStrip);
+
+    // Auto-fill category slug when creating a new category
+    const catForm = document.getElementById('category-form');
+    catForm.name.addEventListener('input', () => {
+      if (!catForm.id.value) {
+        catForm.slug.value = catForm.name.value
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+      }
+    });
+
+    // Export Orders CSV
+    document.getElementById('export-orders-csv-btn')?.addEventListener('click', () => {
+      if (!state.orders.length) {
+        toast('No orders to export yet');
+        return;
+      }
+      const csvCell = (val) => `"${String(val == null ? '' : val).replace(/"/g, '""')}"`;
+      const rows = [
+        ['Order ID', 'Customer', 'Phone', 'Email', 'Status', 'Payment', 'Total', 'Items', 'Address', 'Date']
+      ];
+      state.orders.forEach((o) => {
+        const summary = (o.items || []).map((i) => `${i.name} (${i.size}) x${i.qty}`).join('; ');
+        rows.push([o.id, o.customerName, o.phone, o.email || '', o.status, o.paymentMethod, o.total, summary, o.address, o.createdAt || '']);
+      });
+      const csv = rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tadkochhayo-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Orders CSV exported');
+    });
 
     // Product image file upload compression (supports up to 4 angles)
     document.getElementById('prod-image-file').addEventListener('change', async (e) => {
@@ -382,6 +510,7 @@
           .split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
         const merged = files.length > 1 ? urls : [urls[0], ...existing.slice(1)];
         document.getElementById('prod-images-text').value = merged.slice(0, 4).join('\n');
+        renderProdPreviewStrip();
         toast(`${urls.length} photo(s) attached & compressed`);
       } catch (err) {
         toast(err.message);
@@ -459,11 +588,29 @@
         if (p) openProductModal(p);
         return;
       }
+      const dupBtn = e.target.closest('[data-dup-prod]');
+      if (dupBtn) {
+        const p = state.products.find((item) => String(item.id) === String(dupBtn.dataset.dupProd));
+        if (p) {
+          openProductModal({
+            ...p,
+            id: '',
+            name: `${p.name} (Copy)`,
+            sku: `${p.sku}-COPY`
+          });
+          document.getElementById('prod-modal-title').textContent = 'Duplicate Product';
+        }
+        return;
+      }
       const delBtn = e.target.closest('[data-del-prod]');
       if (delBtn && confirm('Delete this product?')) {
-        await window.TadkoAPI.deleteProduct(delBtn.dataset.delProd);
-        await loadDashboard();
-        toast('Product deleted');
+        try {
+          await window.TadkoAPI.deleteProduct(delBtn.dataset.delProd);
+          await loadDashboard();
+          toast('Product deleted');
+        } catch (err) {
+          toast(err.message || 'Delete failed');
+        }
       }
     });
 
@@ -472,8 +619,14 @@
       if (!sel) return;
       const p = state.products.find((item) => String(item.id) === String(sel.dataset.quickAvail));
       if (!p) return;
-      await window.TadkoAPI.saveProduct({ ...p, availability: sel.value });
-      toast('Availability updated');
+      try {
+        await window.TadkoAPI.saveProduct({ ...p, availability: sel.value });
+        p.availability = sel.value;
+        renderOverview();
+        toast('Availability updated');
+      } catch (err) {
+        toast(err.message || 'Update failed');
+      }
     });
 
     document.getElementById('admin-categories-tbody').addEventListener('click', async (e) => {
@@ -494,8 +647,15 @@
     document.getElementById('admin-orders-list').addEventListener('change', async (e) => {
       const sel = e.target.closest('[data-order-status]');
       if (!sel) return;
-      await window.TadkoAPI.updateOrderStatus(sel.dataset.orderStatus, sel.value);
-      toast(`Order updated to ${sel.value}`);
+      try {
+        await window.TadkoAPI.updateOrderStatus(sel.dataset.orderStatus, sel.value);
+        const ord = state.orders.find((o) => String(o.id) === String(sel.dataset.orderStatus));
+        if (ord) ord.status = sel.value;
+        renderOverview();
+        toast(`Order updated to ${sel.value}`);
+      } catch (err) {
+        toast(err.message || 'Could not update status');
+      }
     });
 
     // Settings Save
@@ -519,7 +679,14 @@
 
     // Backup Export/Import/Reset
     document.getElementById('export-json-btn').addEventListener('click', () => {
-      const json = window.TadkoAPI.exportLocalJson();
+      const snapshot = {
+        exportedAt: new Date().toISOString(),
+        settings: state.settings,
+        categories: state.categories,
+        products: state.products,
+        orders: state.orders
+      };
+      const json = JSON.stringify(snapshot, null, 2);
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -527,6 +694,7 @@
       a.download = `tadkochhayo-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
+      toast('Live catalog backup downloaded');
     });
 
     document.getElementById('import-json-input').addEventListener('change', async (e) => {
