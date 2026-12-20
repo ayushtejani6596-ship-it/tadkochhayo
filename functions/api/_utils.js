@@ -88,11 +88,15 @@ export async function createCustomerToken(env, user) {
   return `${payloadB64}.${sig}`;
 }
 
+function normPhone10(phone) {
+  return String(phone || '').replace(/\D/g, '').slice(-10);
+}
+
 export async function createOtpVerifiedToken(env, email, phone) {
   const payload = {
     role: 'otp_verified',
-    email,
-    phone,
+    email: String(email || '').trim().toLowerCase(),
+    phone: normPhone10(phone),
     exp: Date.now() + 1000 * 60 * 10 // 10 minutes to finish signup
   };
   const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
@@ -105,8 +109,8 @@ export async function verifyOtpVerifiedToken(token, env, email, phone) {
   return Boolean(
     data &&
     data.role === 'otp_verified' &&
-    data.email === email &&
-    data.phone === phone
+    data.email === String(email || '').trim().toLowerCase() &&
+    data.phone === normPhone10(phone)
   );
 }
 export async function verifyCustomer(request, env) {

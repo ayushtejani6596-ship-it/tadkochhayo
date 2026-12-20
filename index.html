@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/store.css?v=7" />
+  <link rel="stylesheet" href="css/store.css?v=8" />
 </head>
 <body>
   <!-- Top Live Royal Announcement Ticker -->
@@ -529,12 +529,30 @@
         <form id="customer-signup-form" novalidate hidden>
           <div id="signup-step-1">
             <label class="field">
-              <span>Full Name *</span>
-              <input type="text" name="name" required placeholder="e.g. Meera Jadeja" />
+              <span>Full Name (letters only) *</span>
+              <input
+                type="text"
+                name="name"
+                id="signup-name-input"
+                autocomplete="name"
+                required
+                placeholder="e.g. Meera Jadeja"
+              />
+              <small class="field-hint" id="signup-name-hint">Letters/words only — numbers and symbols are not allowed.</small>
             </label>
             <label class="field">
-              <span>Mobile No. *</span>
-              <input type="tel" name="phone" inputmode="tel" required placeholder="10-digit mobile number" />
+              <span>Mobile No. (10 digits) *</span>
+              <input
+                type="tel"
+                name="phone"
+                id="signup-phone-input"
+                inputmode="numeric"
+                maxlength="10"
+                autocomplete="tel"
+                required
+                placeholder="Enter 10-digit mobile number"
+              />
+              <small class="field-hint" id="signup-phone-hint">Enter exactly 10 digits (0-9 only).</small>
             </label>
             <label class="field">
               <span>Email ID (lowercase only) *</span>
@@ -627,11 +645,11 @@
         <h4 class="checkout-title">Delivery &amp; Order Details</h4>
         <label class="field">
           <span>Full Name *</span>
-          <input type="text" name="customerName" required placeholder="e.g. Meera Jadeja" />
+          <input type="text" name="customerName" pattern="[A-Za-z ]{2,}" title="Letters and spaces only" required placeholder="e.g. Meera Jadeja" />
         </label>
         <label class="field">
-          <span>Phone / WhatsApp *</span>
-          <input type="tel" name="phone" required placeholder="+91 98XXXXXXXX" />
+          <span>Phone / WhatsApp (10 digits) *</span>
+          <input type="tel" name="phone" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Enter 10-digit mobile number" required placeholder="10-digit mobile number" />
         </label>
         <label class="field">
           <span>Email (optional)</span>
@@ -684,8 +702,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/catalog-seed.js?v=7"></script>
-  <script src="js/api.js?v=7"></script>
-  <script src="js/store.js?v=7"></script>
+  <script src="js/catalog-seed.js?v=8"></script>
+  <script src="js/api.js?v=8"></script>
+  <script src="js/store.js?v=8"></script>
 </body>
 </html>

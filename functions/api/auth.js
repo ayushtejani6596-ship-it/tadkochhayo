@@ -9,6 +9,8 @@ import {
 } from './_utils.js';
 
 const LOWERCASE_EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
+const NAME_WORDS_RE = /^[A-Za-z]+(?:\s+[A-Za-z]+)*$/;
+const TEN_DIGITS_RE = /^\d{10}$/;
 
 export async function onRequestGet({ request, env }) {
   if (!env || !env.DB) return json({ error: 'D1 not bound' }, 503);
@@ -25,17 +27,16 @@ export async function onRequestPost({ request, env }) {
   const action = String(body.action || '').toLowerCase();
 
   if (action === 'signup') {
-    const name = String(body.name || '').trim();
+    const name = String(body.name || '').trim().replace(/\s+/g, ' ');
     const rawEmail = String(body.email || '').trim();
     const phone = String(body.phone || '').trim();
     const password = String(body.password || '');
 
-    if (name.length < 2) {
-      return json({ error: 'Please enter your full name (min 2 letters).' }, 400);
+    if (name.length < 2 || !NAME_WORDS_RE.test(name)) {
+      return json({ error: 'Full Name must contain letters/words only (no numbers or symbols).' }, 400);
     }
-    const digits = phone.replace(/\D/g, '');
-    if (digits.length < 10 || digits.length > 13) {
-      return json({ error: 'Please enter a valid 10-digit mobile number.' }, 400);
+    if (!TEN_DIGITS_RE.test(phone)) {
+      return json({ error: 'Mobile number must be exactly 10 digits (numbers only).' }, 400);
     }
     if (/[A-Z]/.test(rawEmail)) {
       return json({ error: 'Email ID must be in small (lowercase) letters only.' }, 400);
@@ -56,6 +57,10 @@ export async function onRequestPost({ request, env }) {
     const existing = await env.DB.prepare('SELECT id FROM customers WHERE email = ?').bind(email).first('id');
     if (existing) {
       return json({ error: 'An account with this Email ID already exists. Please Sign In.' }, 409);
+    }
+    const existingPhone = await env.DB.prepare('SELECT id FROM customers WHERE phone = ? OR phone = ?').bind(phone, `+91${phone}`).first('id');
+    if (existingPhone) {
+      return json({ error: 'This mobile number is already registered. Please Sign In.' }, 409);
     }
 
     const { hash, salt } = await hashPassword(password);

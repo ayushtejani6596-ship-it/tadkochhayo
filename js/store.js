@@ -1069,7 +1069,47 @@
       }
     });
 
-    // Live lowercase validation on Sign Up Email input
+    // Live validation on Sign Up Name (words/letters only), Mobile (exact 10 digits), and Email (lowercase only)
+    const signupNameInput = document.getElementById('signup-name-input');
+    const signupNameHint = document.getElementById('signup-name-hint');
+    if (signupNameInput && signupNameHint) {
+      signupNameInput.addEventListener('input', () => {
+        const raw = signupNameInput.value;
+        const cleaned = raw.replace(/[^A-Za-z\s]/g, '').replace(/\s{2,}/g, ' ');
+        if (cleaned !== raw) signupNameInput.value = cleaned;
+        const trimmed = cleaned.trim();
+        if (!trimmed) {
+          signupNameHint.className = 'field-hint';
+          signupNameHint.textContent = 'Letters/words only — numbers and symbols are not allowed.';
+        } else if (trimmed.length < 2) {
+          signupNameHint.className = 'field-hint is-error';
+          signupNameHint.textContent = 'Enter at least 2 letters.';
+        } else {
+          signupNameHint.className = 'field-hint is-valid';
+          signupNameHint.textContent = '✓ Valid name';
+        }
+      });
+    }
+
+    const signupPhoneInput = document.getElementById('signup-phone-input');
+    const signupPhoneHint = document.getElementById('signup-phone-hint');
+    if (signupPhoneInput && signupPhoneHint) {
+      signupPhoneInput.addEventListener('input', () => {
+        const digitsOnly = signupPhoneInput.value.replace(/\D/g, '').slice(0, 10);
+        if (signupPhoneInput.value !== digitsOnly) signupPhoneInput.value = digitsOnly;
+        if (!digitsOnly) {
+          signupPhoneHint.className = 'field-hint';
+          signupPhoneHint.textContent = 'Enter exactly 10 digits (0-9 only).';
+        } else if (digitsOnly.length < 10) {
+          signupPhoneHint.className = 'field-hint is-error';
+          signupPhoneHint.textContent = `${digitsOnly.length}/10 digits entered — ${10 - digitsOnly.length} more needed.`;
+        } else {
+          signupPhoneHint.className = 'field-hint is-valid';
+          signupPhoneHint.textContent = '✓ Valid 10-digit Mobile No.';
+        }
+      });
+    }
+
     const signupEmailInput = document.getElementById('signup-email-input');
     const signupEmailHint = document.getElementById('signup-email-hint');
     if (signupEmailInput && signupEmailHint) {
@@ -1115,13 +1155,17 @@
     }
 
     async function dispatchSignupOtp(payload) {
-      await window.TadkoAPI.sendSignupOtp({
+      const res = await window.TadkoAPI.sendSignupOtp({
         name: payload.name,
         phone: payload.phone,
         email: payload.email
       });
       const box = document.getElementById('otp-status-box');
-      box.innerHTML = `We have sent a 6-digit verification OTP to your Email ID: <strong>${esc(payload.email)}</strong>.<br/><span style="font-size:0.76rem;opacity:0.85;">Please check your Inbox (and Spam/Promotions folder). Valid for 5 minutes.</span>`;
+      if (res && res.channel === 'sms') {
+        box.innerHTML = `We have sent a 6-digit verification OTP to your Mobile No.: <strong>${esc(payload.phone)}</strong>.<br/><span style="font-size:0.76rem;opacity:0.85;">Please check your SMS messages. Valid for 5 minutes.</span>`;
+      } else {
+        box.innerHTML = `We have sent a 6-digit verification OTP to your Email ID: <strong>${esc(payload.email)}</strong>.<br/><span style="font-size:0.76rem;opacity:0.85;">Please check your Inbox (and Spam/Promotions folder). Valid for 5 minutes.</span>`;
+      }
       document.getElementById('signup-step-1').hidden = true;
       document.getElementById('signup-step-2').hidden = false;
       document.getElementById('signup-otp-input').value = '';
@@ -1142,19 +1186,18 @@
       errEl.hidden = true;
 
       const fd = new FormData(e.target);
-      const cleanName = String(fd.get('name') || '').trim();
+      const cleanName = String(fd.get('name') || '').trim().replace(/\s+/g, ' ');
       const cleanPhone = String(fd.get('phone') || '').trim();
       const rawEmail = String(fd.get('email') || '').trim();
       const pass = String(fd.get('password') || '');
 
-      if (cleanName.length < 2) {
-        errEl.textContent = 'Please enter your Full Name (minimum 2 letters).';
+      if (cleanName.length < 2 || !/^[A-Za-z]+(?:\s+[A-Za-z]+)*$/.test(cleanName)) {
+        errEl.textContent = 'Full Name must contain letters/words only (no numbers or symbols).';
         errEl.hidden = false;
         return;
       }
-      const digits = cleanPhone.replace(/\D/g, '');
-      if (digits.length < 10 || digits.length > 13) {
-        errEl.textContent = 'Please enter a valid 10-digit Mobile Number.';
+      if (!/^\d{10}$/.test(cleanPhone)) {
+        errEl.textContent = 'Mobile number must be exactly 10 digits (numbers only).';
         errEl.hidden = false;
         return;
       }
@@ -1206,6 +1249,13 @@
         otpErr.hidden = false;
       }
     });
+
+    const otpInput = document.getElementById('signup-otp-input');
+    if (otpInput) {
+      otpInput.addEventListener('input', () => {
+        otpInput.value = otpInput.value.replace(/\D/g, '').slice(0, 6);
+      });
+    }
 
     document.getElementById('verify-otp-btn').addEventListener('click', async () => {
       if (!pendingSignup) return;

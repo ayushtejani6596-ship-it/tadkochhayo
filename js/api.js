@@ -152,12 +152,15 @@
     },
 
     async sendSignupOtp({ name, email, phone }) {
-      const cleanName = String(name || '').trim();
+      const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
       const rawEmail = String(email || '').trim();
       const cleanPhone = String(phone || '').trim();
-      if (cleanName.length < 2) throw new Error('Please enter your full name (min 2 letters).');
-      const digits = cleanPhone.replace(/\D/g, '');
-      if (digits.length < 10 || digits.length > 13) throw new Error('Please enter a valid 10-digit mobile number.');
+      if (cleanName.length < 2 || !/^[A-Za-z]+(?:\s+[A-Za-z]+)*$/.test(cleanName)) {
+        throw new Error('Full Name must contain letters/words only (no numbers or symbols).');
+      }
+      if (!/^\d{10}$/.test(cleanPhone)) {
+        throw new Error('Mobile number must be exactly 10 digits (numbers only).');
+      }
       if (/[A-Z]/.test(rawEmail)) throw new Error('Email ID must be in small (lowercase) letters only.');
       if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(rawEmail)) {
         throw new Error('Please enter a valid lowercase Email ID (e.g. name@gmail.com).');
@@ -170,16 +173,14 @@
           body: JSON.stringify({ action: 'send', name: cleanName, email: rawEmail, phone: cleanPhone })
         });
       }
-      const otp = String(Math.floor(100000 + Math.random() * 900000));
-      sessionStorage.setItem('tadko_local_otp', JSON.stringify({ email: rawEmail, phone: cleanPhone, otp, exp: Date.now() + 300000 }));
-      return { ok: true, channel: 'preview', liveDelivery: false, previewOtp: otp };
+      throw new Error('Email OTP delivery requires Cloudflare D1 + Email sender setup.');
     },
 
     async verifySignupOtp({ email, phone, otp }) {
       const rawEmail = String(email || '').trim();
       const cleanPhone = String(phone || '').trim();
       const cleanOtp = String(otp || '').trim();
-      if (!/^\d{6}$/.test(cleanOtp)) throw new Error('Please enter the 6-digit OTP.');
+      if (!/^\d{6}$/.test(cleanOtp)) throw new Error('Please enter the 6-digit OTP sent to your email.');
 
       const mode = await this.getMode();
       if (mode === 'd1') {
@@ -188,28 +189,26 @@
           body: JSON.stringify({ action: 'verify', email: rawEmail, phone: cleanPhone, otp: cleanOtp })
         });
       }
-      const saved = JSON.parse(sessionStorage.getItem('tadko_local_otp') || 'null');
-      if (!saved || saved.email !== rawEmail || saved.exp < Date.now()) {
-        throw new Error('OTP expired. Please request a new OTP.');
-      }
-      if (saved.otp !== cleanOtp) throw new Error('Incorrect OTP. Please try again.');
-      sessionStorage.removeItem('tadko_local_otp');
-      return { ok: true, otpToken: 'local-otp-ok' };
+      throw new Error('Email OTP verification requires Cloudflare D1 + Email sender setup.');
     },
 
     async customerSignup({ name, email, phone, password, otpToken }) {
-      const cleanName = String(name || '').trim();
+      const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
       const rawEmail = String(email || '').trim();
       const cleanPhone = String(phone || '').trim();
       const pass = String(password || '');
-      if (cleanName.length < 2) throw new Error('Please enter your full name (min 2 letters).');
-      const digits = cleanPhone.replace(/\D/g, '');
-      if (digits.length < 10 || digits.length > 13) throw new Error('Please enter a valid 10-digit mobile number.');
+      if (cleanName.length < 2 || !/^[A-Za-z]+(?:\s+[A-Za-z]+)*$/.test(cleanName)) {
+        throw new Error('Full Name must contain letters/words only (no numbers or symbols).');
+      }
+      if (!/^\d{10}$/.test(cleanPhone)) {
+        throw new Error('Mobile number must be exactly 10 digits (numbers only).');
+      }
       if (/[A-Z]/.test(rawEmail)) throw new Error('Email ID must be in small (lowercase) letters only.');
       if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(rawEmail)) {
         throw new Error('Please enter a valid lowercase Email ID (e.g. name@gmail.com).');
       }
       if (pass.length < 4) throw new Error('Password must be at least 4 characters.');
+      if (!otpToken) throw new Error('Please verify your Email OTP before creating an account.');
 
       const mode = await this.getMode();
       if (mode === 'd1') {
@@ -220,15 +219,7 @@
         setCustomerSession(res.token, res.user);
         return res.user;
       }
-      const list = JSON.parse(localStorage.getItem(LOCAL_CUST_KEY) || '[]');
-      if (list.some((u) => u.email === rawEmail)) {
-        throw new Error('An account with this Email ID already exists. Please Sign In.');
-      }
-      const user = { id: Date.now(), name: cleanName, email: rawEmail, phone: cleanPhone };
-      list.push({ ...user, password: pass });
-      localStorage.setItem(LOCAL_CUST_KEY, JSON.stringify(list));
-      setCustomerSession('local-cust-' + user.id, user);
-      return user;
+      throw new Error('Sign up requires Cloudflare D1 + Email OTP verification.');
     },
 
     async customerSignin({ email, password }) {
