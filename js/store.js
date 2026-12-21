@@ -30,7 +30,6 @@
     bag: readJson(BAG_KEY, []),
     wishlist: readJson(WISH_KEY, []),
     recentIds: readJson(RECENT_KEY, []),
-    compareIds: [],
     appliedPromo: null,
     activeProduct: null,
     activeAngleIdx: 0,
@@ -144,7 +143,6 @@
     initHeroLiveEffects();
     startCardAngleRotation();
     renderRecentlyViewed();
-    renderCompareBar();
   }
 
   // =========================================================
@@ -316,70 +314,6 @@
         </div>
       </div>
     `).join('');
-  }
-
-  function renderCompareBar() {
-    const bar = document.getElementById('compare-bar');
-    const label = document.getElementById('compare-count-label');
-    if (!bar || !label) return;
-    const count = state.compareIds.length;
-    bar.hidden = count === 0;
-    label.textContent = `${count} Outfit${count === 1 ? '' : 's'} Selected`;
-  }
-
-  function toggleCompare(productId) {
-    const idStr = String(productId);
-    if (state.compareIds.includes(idStr)) {
-      state.compareIds = state.compareIds.filter((x) => x !== idStr);
-    } else {
-      if (state.compareIds.length >= 3) {
-        showToast('You can compare up to 3 outfits at once.');
-        return;
-      }
-      state.compareIds.push(idStr);
-    }
-    renderCompareBar();
-    renderCatalog();
-  }
-
-  function openCompareModal() {
-    const wrap = document.getElementById('compare-table-wrap');
-    const list = state.compareIds
-      .map((id) => state.products.find((p) => String(p.id) === String(id)))
-      .filter(Boolean);
-    if (!list.length) {
-      showToast('Select outfits using the Compare button first.');
-      return;
-    }
-    wrap.innerHTML = `
-      <table class="compare-table">
-        <thead>
-          <tr>
-            <th>Outfit</th>
-            ${list.map((p) => `
-              <td>
-                <div class="compare-item-head">
-                  <img src="${esc(getProductImages(p)[0])}" alt="${esc(p.name)}" />
-                  <strong>${esc(p.name)}</strong>
-                  <button type="button" class="mini-compare-view btn-outline-maroon" data-open-product="${esc(p.id)}" style="padding:5px 8px;font-size:0.74rem;">View Details</button>
-                </div>
-              </td>
-            `).join('')}
-          </tr>
-        </thead>
-        <tbody>
-          <tr><th>Offer Price</th>${list.map((p) => `<td><strong>${formatINR(p.price)}</strong></td>`).join('')}</tr>
-          <tr><th>Savings</th>${list.map((p) => { const d = getDiscountPct(p); return `<td>${d > 0 ? `${d}% OFF` : '—'}</td>`; }).join('')}</tr>
-          <tr><th>Fabric</th>${list.map((p) => `<td>${esc(p.fabric || '—')}</td>`).join('')}</tr>
-          <tr><th>Color</th>${list.map((p) => `<td>${esc(p.color || '—')}</td>`).join('')}</tr>
-          <tr><th>Occasion</th>${list.map((p) => `<td>${esc(p.occasion || '—')}</td>`).join('')}</tr>
-          <tr><th>Silhouette</th>${list.map((p) => `<td>${esc(p.silhouette || '—')}</td>`).join('')}</tr>
-          <tr><th>Sizes</th>${list.map((p) => `<td>${esc((p.sizes || []).join(', '))}</td>`).join('')}</tr>
-          <tr><th>Availability</th>${list.map((p) => `<td>${esc(AVAIL_LABELS[p.availability] || 'Ready to Ship')}</td>`).join('')}</tr>
-        </tbody>
-      </table>
-    `;
-    openOverlay('compare-modal');
   }
 
   function switchAuthTab(tabName) {
@@ -792,14 +726,9 @@
               <span class="pc-price">${formatINR(p.price)}</span>
               ${p.mrp > p.price ? `<span class="pc-mrp">${formatINR(p.mrp)}</span>` : ''}
             </div>
-            <div class="pc-foot-actions">
-              <button type="button" class="pc-mobile-add" data-open-product="${esc(p.id)}" style="margin-top:0;flex:1;">
-                ${p.availability === 'out_of_stock' ? 'View Details' : 'Select Size & Add'}
-              </button>
-              <button type="button" class="pc-compare-btn ${state.compareIds.includes(String(p.id)) ? 'is-selected' : ''}" data-compare-toggle="${esc(p.id)}" title="Compare up to 3 outfits">
-                ${state.compareIds.includes(String(p.id)) ? '✓ Added' : 'Compare'}
-              </button>
-            </div>
+            <button type="button" class="pc-mobile-add" data-open-product="${esc(p.id)}">
+              ${p.availability === 'out_of_stock' ? 'View Details' : 'Select Size & Add'}
+            </button>
           </div>
         </article>
       `;
@@ -1065,8 +994,6 @@
     document.getElementById('backdrop').hidden = true;
     document.getElementById('product-modal').hidden = true;
     document.getElementById('auth-modal').hidden = true;
-    const compModal = document.getElementById('compare-modal');
-    if (compModal) compModal.hidden = true;
     const storyModal = document.getElementById('story-modal');
     if (storyModal) storyModal.hidden = true;
     document.getElementById('wishlist-drawer').hidden = true;
@@ -1126,7 +1053,6 @@
     document.getElementById('backdrop').addEventListener('click', closeAllOverlays);
     document.getElementById('pm-close').addEventListener('click', closeAllOverlays);
     document.getElementById('auth-close').addEventListener('click', closeAllOverlays);
-    document.getElementById('compare-close')?.addEventListener('click', closeAllOverlays);
     document.getElementById('story-close')?.addEventListener('click', closeAllOverlays);
     document.getElementById('know-more-story-btn')?.addEventListener('click', () => openOverlay('story-modal'));
     document.getElementById('story-shop-btn')?.addEventListener('click', () => {
@@ -1154,12 +1080,6 @@
       if (!input || !input.value.trim()) return;
       showToast('Thank you for subscribing to Tadko Chhayo Royal Updates!');
       input.value = '';
-    });
-    document.getElementById('compare-open-btn')?.addEventListener('click', openCompareModal);
-    document.getElementById('compare-clear-btn')?.addEventListener('click', () => {
-      state.compareIds = [];
-      renderCompareBar();
-      renderCatalog();
     });
     document.getElementById('refresh-my-orders-btn')?.addEventListener('click', loadMyOrders);
     document.getElementById('clear-recent-btn')?.addEventListener('click', () => {
@@ -1574,13 +1494,6 @@
           card.dataset.paused = '1';
           setCardAngle(card, Number(angleDot.dataset.cardAngle));
         }
-        return;
-      }
-
-      const compareBtn = e.target.closest('[data-compare-toggle]');
-      if (compareBtn) {
-        e.stopPropagation();
-        toggleCompare(compareBtn.dataset.compareToggle);
         return;
       }
 
