@@ -29,6 +29,12 @@ export default {
     const method = request.method.toUpperCase();
     const context = { request, env, ctx };
 
+    if (url.hostname === 'tadkochhayo.com' && !path.startsWith('/api/')) {
+      url.hostname = 'www.tadkochhayo.com';
+      url.protocol = 'https:';
+      return Response.redirect(url.toString(), 301);
+    }
+
     try {
       if (path === '/api/health' && method === 'GET') return await healthGet(context);
       if (path === '/api/store' && method === 'GET') return await storeGet(context);
