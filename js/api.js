@@ -151,6 +151,100 @@
       setCustomerSession('', null);
     },
 
+    async refreshCustomerProfile() {
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        const res = await apiFetch('/api/auth', { method: 'GET', cache: 'no-store', useCustomerToken: true });
+        if (res && res.user) {
+          const cur = getCustomerSession();
+          setCustomerSession(cur ? cur.token : '', res.user);
+          return res.user;
+        }
+      }
+      return this.getCustomer();
+    },
+
+    async updateCustomerProfile({ name, phone }) {
+      const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
+      const cleanPhone = String(phone || '').replace(/\D/g, '');
+      if (cleanName.length < 2 || !/^[A-Za-z]+(?:\s+[A-Za-z]+)*$/.test(cleanName)) {
+        throw new Error('Full Name must contain letters/words only.');
+      }
+      if (!/^\d{10}$/.test(cleanPhone)) {
+        throw new Error('Mobile number must be exactly 10 digits.');
+      }
+
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        const res = await apiFetch('/api/auth', {
+          method: 'PATCH',
+          useCustomerToken: true,
+          body: JSON.stringify({ action: 'update_profile', name: cleanName, phone: cleanPhone })
+        });
+        if (res.token && res.user) setCustomerSession(res.token, res.user);
+        return res.user;
+      }
+
+      const cur = getCustomerSession();
+      if (!cur) throw new Error('Please sign in first.');
+      const updated = { ...cur.user, name: cleanName, phone: cleanPhone };
+      setCustomerSession(cur.token, updated);
+      return updated;
+    },
+
+    async saveCustomerAddresses(addresses) {
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        const res = await apiFetch('/api/auth', {
+          method: 'PATCH',
+          useCustomerToken: true,
+          body: JSON.stringify({ action: 'save_addresses', addresses })
+        });
+        const cur = getCustomerSession();
+        if (cur && res.user) setCustomerSession(cur.token, res.user);
+        return res.user;
+      }
+
+      const cur = getCustomerSession();
+      if (!cur) throw new Error('Please sign in first.');
+      const updated = { ...cur.user, savedAddresses: addresses };
+      setCustomerSession(cur.token, updated);
+      return updated;
+    },
+
+    async lookupPincode(pin) {
+      const cleanPin = String(pin || '').replace(/\D/g, '');
+      if (!/^\d{6}$/.test(cleanPin)) {
+        throw new Error('Enter a valid 6-digit PIN code.');
+      }
+      try {
+        return await apiFetch(`/api/pincode?pin=${encodeURIComponent(cleanPin)}`, { method: 'GET' });
+      } catch (err) {
+        // Fallback direct lookup when running offline/local preview without Worker
+        if (err && (err.status === 404 || err.status === 400)) throw err;
+        const res = await fetch(`https://api.postalpincode.in/pincode/${cleanPin}`);
+        const data = await res.json();
+        const first = Array.isArray(data) ? data[0] : null;
+        if (!first || first.Status !== 'Success' || !first.PostOffice?.length) {
+          throw new Error(`PIN code ${cleanPin} not found.`);
+        }
+        const offices = first.PostOffice.map((po) => ({
+          name: String(po.Name || '').trim(),
+          branchType: String(po.BranchType || '').trim(),
+          deliveryStatus: String(po.DeliveryStatus || '').trim(),
+          district: String(po.District || '').trim(),
+          state: String(po.State || '').trim()
+        }));
+        return {
+          ok: true,
+          pincode: cleanPin,
+          district: offices[0].district,
+          state: offices[0].state,
+          postOffices: offices
+        };
+      }
+    },
+
     async sendSignupOtp({ name, email, phone }) {
       const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
       const rawEmail = String(email || '').trim();

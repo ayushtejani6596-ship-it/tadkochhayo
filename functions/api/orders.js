@@ -37,15 +37,17 @@ export async function onRequestPost({ request, env }) {
   }
 
   const orderId = `TC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const addrDetails = body.addressDetails && typeof body.addressDetails === 'object' ? body.addressDetails : {};
   await env.DB.prepare(`
-    INSERT INTO orders (id, customer_name, phone, email, address, payment_method, items_json, subtotal, discount, shipping, total, status)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
+    INSERT INTO orders (id, customer_name, phone, email, address, address_json, payment_method, items_json, subtotal, discount, shipping, total, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
   `).bind(
     orderId,
     String(body.customerName).slice(0, 120),
     String(body.phone).slice(0, 40),
     String(body.email || '').slice(0, 120),
-    String(body.address).slice(0, 400),
+    String(body.address).slice(0, 500),
+    JSON.stringify(addrDetails),
     String(body.paymentMethod || 'COD').slice(0, 40),
     JSON.stringify(body.items),
     Number(body.subtotal || 0),

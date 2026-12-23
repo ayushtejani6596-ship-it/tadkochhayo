@@ -1,6 +1,7 @@
 import { onRequestGet as healthGet } from './functions/api/health.js';
 import { onRequestGet as storeGet } from './functions/api/store.js';
-import { onRequestGet as authGet, onRequestPost as authPost } from './functions/api/auth.js';
+import { onRequestGet as pincodeGet } from './functions/api/pincode.js';
+import { onRequestGet as authGet, onRequestPost as authPost, onRequestPatch as authPatch } from './functions/api/auth.js';
 import { onRequestPost as otpPost } from './functions/api/otp.js';
 import {
   onRequestGet as ordersGet,
@@ -38,10 +39,12 @@ export default {
     try {
       if (path === '/api/health' && method === 'GET') return await healthGet(context);
       if (path === '/api/store' && method === 'GET') return await storeGet(context);
+      if (path === '/api/pincode' && method === 'GET') return await pincodeGet(context);
 
       if (path === '/api/auth') {
         if (method === 'GET') return await authGet(context);
         if (method === 'POST') return await authPost(context);
+        if (method === 'PATCH') return await authPatch(context);
       }
 
       if (path === '/api/otp' && method === 'POST') return await otpPost(context);

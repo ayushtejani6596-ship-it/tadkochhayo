@@ -641,3 +641,306 @@ a { text-decoration: none; color: inherit; }
 .wa-mini-btn:hover {
   background: #dcfce7;
 }
+
+.print-mini-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--crimson);
+  background: #fff;
+  color: var(--crimson);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.print-mini-btn:hover {
+  background: var(--crimson);
+  color: var(--gold-light);
+}
+
+.print-modal-card {
+  max-width: 820px;
+  width: min(96vw, 820px);
+}
+
+.admin-print-sheet {
+  background: #fff;
+  color: #1c1012;
+}
+
+/* Boutique Retail Invoice */
+.inv-paper {
+  border: 1.5px solid #d5b479;
+  border-radius: 12px;
+  padding: 26px;
+  background: #fff;
+  font-size: 0.86rem;
+  line-height: 1.48;
+}
+
+.inv-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-bottom: 2px solid var(--crimson);
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+}
+
+.inv-brand-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.inv-brand-box img {
+  width: 78px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.inv-brand-box h2 {
+  font-family: 'Cinzel', serif;
+  color: var(--crimson);
+  font-size: 1.35rem;
+  margin-bottom: 2px;
+}
+
+.inv-meta-box {
+  text-align: right;
+  font-size: 0.82rem;
+}
+
+.inv-title-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--crimson);
+  color: var(--gold-light);
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+
+.inv-parties {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+  background: #fbf7f1;
+  border: 1px solid #eadbc3;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.inv-parties h4 {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--crimson);
+  margin-bottom: 4px;
+}
+
+.inv-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 14px;
+}
+
+.inv-items-table th,
+.inv-items-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #ece0ce;
+  text-align: left;
+}
+
+.inv-items-table th {
+  background: #f5ebd9;
+  color: var(--crimson-deep);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+}
+
+.inv-totals-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.inv-words {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  max-width: 380px;
+}
+
+.inv-totals-box {
+  min-width: 240px;
+  margin-left: auto;
+}
+
+.inv-sum-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+}
+
+.inv-sum-grand {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0 2px;
+  margin-top: 6px;
+  border-top: 2px solid var(--crimson);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--crimson);
+}
+
+.inv-footer-note {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px dashed #d5b479;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+/* Courier Parcel Stick-On Label */
+.parcel-label {
+  max-width: 520px;
+  margin: 0 auto;
+  border: 2.5px solid #1c1012;
+  background: #fff;
+  color: #111;
+  font-size: 0.88rem;
+}
+
+.pl-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 2px solid #1c1012;
+  background: #f9f3e8;
+}
+
+.pl-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pl-brand img {
+  width: 44px;
+  border-radius: 6px;
+  border: 1px solid #c99239;
+}
+
+.pl-pay-badge {
+  padding: 6px 12px;
+  border: 2px solid #111;
+  font-weight: 800;
+  font-size: 0.92rem;
+  text-transform: uppercase;
+  background: #fff;
+}
+
+.pl-deliver-box {
+  padding: 14px;
+  border-bottom: 2px solid #1c1012;
+}
+
+.pl-kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #555;
+  margin-bottom: 4px;
+}
+
+.pl-name {
+  font-size: 1.18rem;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.pl-pin-box {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 12px;
+  border: 2px solid #111;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  background: #fdf6e7;
+}
+
+.pl-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 2px solid #1c1012;
+}
+
+.pl-meta-cell {
+  padding: 10px 14px;
+  font-size: 0.8rem;
+}
+
+.pl-meta-cell:first-child {
+  border-right: 2px solid #1c1012;
+}
+
+.pl-items-bar {
+  padding: 10px 14px;
+  font-size: 0.78rem;
+  background: #fafafa;
+}
+
+@media (max-width: 640px) {
+  .inv-parties,
+  .pl-meta-grid {
+    grid-template-columns: 1fr;
+  }
+  .pl-meta-cell:first-child {
+    border-right: none;
+    border-bottom: 2px solid #1c1012;
+  }
+}
+
+@media print {
+  body {
+    background: #fff !important;
+  }
+  .login-stage,
+  .admin-app,
+  .toast,
+  .no-print {
+    display: none !important;
+  }
+  #print-preview-modal {
+    position: static !important;
+    display: block !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  .print-modal-card {
+    box-shadow: none !important;
+    border: none !important;
+    max-width: none !important;
+    width: 100% !important;
+    padding: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .inv-paper {
+    border: 1px solid #c99239 !important;
+  }
+}

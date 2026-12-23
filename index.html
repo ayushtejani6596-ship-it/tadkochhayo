@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/store.css?v=12" />
+  <link rel="stylesheet" href="css/store.css?v=13" />
 </head>
 <body>
   <!-- Top Utility Bar + Announcement -->
@@ -93,13 +93,43 @@
           </button>
           <button type="button" class="auth-btn-solid" id="header-signup-btn">Sign Up</button>
         </div>
-        <button type="button" class="account-pill is-signed-in" id="account-btn" hidden aria-label="My Account">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-            <circle cx="12" cy="7" r="4"/>
-          </svg>
-          <span id="account-btn-label">Account</span>
-        </button>
+        <div class="account-menu-wrap" id="account-menu-wrap" hidden>
+          <button type="button" class="account-pill is-signed-in" id="account-btn" hidden aria-label="My Account" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span id="account-btn-label">Account</span>
+            <span class="caret-tiny" aria-hidden="true">▾</span>
+          </button>
+          <div class="account-dropdown" id="account-dropdown" hidden>
+            <div class="acct-dd-head">
+              <strong id="dd-user-name">My Account</strong>
+              <small id="dd-user-email"></small>
+            </div>
+            <button type="button" class="acct-dd-item" data-acct-action="cart">
+              <span>🛍️ My Shopping Cart</span>
+              <span class="acct-dd-badge" id="dd-bag-count">0</span>
+            </button>
+            <button type="button" class="acct-dd-item" data-acct-action="orders">
+              <span>📦 Order History</span>
+            </button>
+            <button type="button" class="acct-dd-item" data-acct-action="addresses">
+              <span>📍 Saved Addresses</span>
+            </button>
+            <button type="button" class="acct-dd-item" data-acct-action="profile">
+              <span>✏️ Edit Profile</span>
+            </button>
+            <button type="button" class="acct-dd-item" data-acct-action="wishlist">
+              <span>❤️ My Wishlist</span>
+              <span class="acct-dd-badge" id="dd-wish-count">0</span>
+            </button>
+            <div class="acct-dd-divider"></div>
+            <button type="button" class="acct-dd-item is-danger" data-acct-action="signout">
+              <span>🚪 Sign Out</span>
+            </button>
+          </div>
+        </div>
         <button class="icon-btn" id="wishlist-btn" aria-label="Wishlist">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
@@ -662,9 +692,9 @@
     </div>
   </div>
 
-  <!-- Customer Sign In / Sign Up Modal -->
+  <!-- Customer Sign In / Sign Up & My Account Hub Modal -->
   <div class="modal" id="auth-modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-    <div class="modal-card auth-modal-card">
+    <div class="modal-card auth-modal-card" id="auth-modal-card">
       <button class="modal-close" id="auth-close" aria-label="Close sign in">✕</button>
       <div class="auth-header">
         <img src="assets/favicon.png" alt="Tadko Chhayo" class="auth-crest" />
@@ -672,26 +702,154 @@
         <p class="auth-subtitle" id="auth-subtitle">Sign in or create an account to save favorites and place orders.</p>
       </div>
 
-      <!-- Signed-In Profile View -->
+      <!-- Signed-In Account Hub View -->
       <div id="auth-profile-view" hidden>
         <div class="profile-summary">
           <div class="profile-avatar" id="profile-avatar">T</div>
-          <div>
+          <div class="profile-info-col">
             <strong id="profile-name"></strong>
             <div id="profile-email"></div>
             <div id="profile-phone"></div>
           </div>
-        </div>
-        <div class="my-orders-panel" id="my-orders-panel">
-          <div class="my-orders-head">
-            <h4>My Orders &amp; Tracking</h4>
-            <button type="button" class="text-link-btn" id="refresh-my-orders-btn">Refresh</button>
-          </div>
-          <div class="my-orders-list" id="my-orders-list">
-            <p class="my-orders-empty">Loading your orders...</p>
+          <div class="profile-quick-pills">
+            <button type="button" class="mini-hub-pill" id="hub-open-cart-btn">Cart (<span id="hub-bag-count">0</span>)</button>
+            <button type="button" class="mini-hub-pill" id="hub-open-wish-btn">Wishlist (<span id="hub-wish-count">0</span>)</button>
+            <button type="button" class="mini-hub-pill is-signout" id="customer-signout-btn">Sign Out</button>
           </div>
         </div>
-        <button type="button" class="btn-outline-maroon full-w" id="customer-signout-btn">Sign Out</button>
+
+        <div class="hub-tabs" id="account-hub-tabs">
+          <button type="button" class="hub-tab is-active" data-hub-tab="orders">📦 Order History</button>
+          <button type="button" class="hub-tab" data-hub-tab="addresses">📍 Saved Addresses</button>
+          <button type="button" class="hub-tab" data-hub-tab="profile">✏️ Edit Profile</button>
+        </div>
+
+        <!-- Hub Tab 1: Order History -->
+        <div class="hub-panel" id="hub-panel-orders">
+          <div class="my-orders-panel" id="my-orders-panel">
+            <div class="my-orders-head">
+              <h4>My Orders &amp; Tracking</h4>
+              <button type="button" class="text-link-btn" id="refresh-my-orders-btn">Refresh</button>
+            </div>
+            <div class="my-orders-list" id="my-orders-list">
+              <p class="my-orders-empty">Loading your orders...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hub Tab 2: Saved Addresses -->
+        <div class="hub-panel" id="hub-panel-addresses" hidden>
+          <div class="saved-addr-head">
+            <h4>Your Delivery Addresses</h4>
+            <button type="button" class="btn-outline-maroon" id="sa-new-btn" style="padding:6px 12px;font-size:0.78rem;">+ Add New Address</button>
+          </div>
+          <div class="saved-addresses-list" id="saved-addresses-list"></div>
+
+          <form id="saved-address-form" class="saved-addr-form" hidden>
+            <input type="hidden" name="id" id="sa-id" />
+            <div class="sa-form-head">
+              <strong id="sa-form-title">Add Delivery Address</strong>
+              <button type="button" class="text-link-btn" id="sa-cancel-btn">Cancel</button>
+            </div>
+            <div class="addr-grid-2">
+              <label class="field">
+                <span>Address Label *</span>
+                <select name="label" id="sa-label">
+                  <option value="Home">Home</option>
+                  <option value="Work">Work</option>
+                  <option value="Family / Gift">Family / Gift</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Order For</span>
+                <select name="orderFor" id="sa-order-for">
+                  <option value="self">Myself</option>
+                  <option value="other">Someone Else</option>
+                </select>
+              </label>
+            </div>
+            <div class="addr-grid-2">
+              <label class="field">
+                <span>Recipient Name *</span>
+                <input type="text" name="recipientName" id="sa-name" required placeholder="Full name" />
+              </label>
+              <label class="field">
+                <span>Mobile No. (10 digits) *</span>
+                <input type="tel" name="phone" id="sa-phone" inputmode="numeric" maxlength="10" required placeholder="10-digit mobile" />
+              </label>
+            </div>
+            <div class="addr-grid-2">
+              <label class="field">
+                <span>Alternate Mobile (Optional)</span>
+                <input type="tel" name="altPhone" id="sa-alt-phone" inputmode="numeric" maxlength="10" placeholder="Alternate 10-digit number" />
+              </label>
+              <label class="field">
+                <span>PIN Code (6 digits) *</span>
+                <div class="pin-verify-row">
+                  <input type="tel" name="pincode" id="sa-pincode" inputmode="numeric" maxlength="6" required placeholder="e.g. 380001" />
+                  <button type="button" class="btn-outline-maroon pin-check-btn" id="sa-verify-pin-btn">Verify PIN</button>
+                </div>
+              </label>
+            </div>
+            <div class="pin-status-msg" id="sa-pin-status"></div>
+            <div class="addr-grid-3">
+              <label class="field">
+                <span>Post Office *</span>
+                <select name="postOffice" id="sa-post-office" required>
+                  <option value="">Verify PIN first</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>District / City *</span>
+                <input type="text" name="district" id="sa-district" required placeholder="Auto-filled" />
+              </label>
+              <label class="field">
+                <span>State *</span>
+                <input type="text" name="state" id="sa-state" required placeholder="Auto-filled" />
+              </label>
+            </div>
+            <label class="field">
+              <span>Flat / House No. / Building *</span>
+              <input type="text" name="flatNo" id="sa-flat" required placeholder="e.g. 204, Royal Residency" />
+            </label>
+            <div class="addr-grid-2">
+              <label class="field">
+                <span>Society / Street / Colony *</span>
+                <input type="text" name="societyName" id="sa-society" required placeholder="e.g. Sardar Patel Society" />
+              </label>
+              <label class="field">
+                <span>Nearby Area / Landmark</span>
+                <input type="text" name="landmark" id="sa-landmark" placeholder="e.g. Near Rajwadi Circle" />
+              </label>
+            </div>
+            <label class="check-inline">
+              <input type="checkbox" name="isDefault" id="sa-is-default" checked />
+              <span>Set as my default delivery address</span>
+            </label>
+            <button type="submit" class="btn-maroon full-w" id="sa-save-btn">Save Address</button>
+          </form>
+        </div>
+
+        <!-- Hub Tab 3: Edit Profile -->
+        <div class="hub-panel" id="hub-panel-profile" hidden>
+          <form id="edit-profile-form" class="saved-addr-form">
+            <label class="field">
+              <span>Full Name (letters only) *</span>
+              <input type="text" name="name" id="ep-name" required placeholder="Your full name" />
+            </label>
+            <label class="field">
+              <span>Primary Mobile No. (10 digits) *</span>
+              <input type="tel" name="phone" id="ep-phone" inputmode="numeric" maxlength="10" required placeholder="10-digit mobile number" />
+            </label>
+            <label class="field">
+              <span>Registered Email ID</span>
+              <input type="email" id="ep-email" disabled style="background:#f3eadf;color:var(--ink-muted);" />
+            </label>
+            <p class="auth-error" id="ep-error" hidden></p>
+            <button type="submit" class="btn-maroon full-w" id="ep-save-btn">Save Profile Changes</button>
+          </form>
+        </div>
       </div>
 
       <!-- Auth Tabs View -->
@@ -831,22 +989,90 @@
       <form id="checkout-form" hidden>
         <button type="button" class="text-link-btn back-bag-btn" id="back-to-bag-btn">← Back to Bag</button>
         <h4 class="checkout-title">Delivery &amp; Order Details</h4>
+
+        <!-- Saved Addresses Quick Picker -->
+        <div id="co-saved-picker-wrap" class="co-saved-picker-wrap" hidden>
+          <span class="co-section-label">Quick Select Saved Address</span>
+          <div class="co-saved-chips" id="co-saved-chips"></div>
+        </div>
+
+        <!-- Order For Self vs Someone Else -->
+        <div class="order-for-wrap">
+          <span class="co-section-label">Who is this order for?</span>
+          <div class="order-for-pills" id="co-order-for-pills">
+            <label class="of-pill is-active">
+              <input type="radio" name="orderFor" value="self" checked />
+              <span>Order for Myself</span>
+            </label>
+            <label class="of-pill">
+              <input type="radio" name="orderFor" value="other" />
+              <span>For Someone Else</span>
+            </label>
+          </div>
+        </div>
+
         <label class="field">
-          <span>Full Name *</span>
-          <input type="text" name="customerName" pattern="[A-Za-z ]{2,}" title="Letters and spaces only" required placeholder="e.g. Meera Jadeja" />
+          <span id="co-name-label">Full Name *</span>
+          <input type="text" name="customerName" id="co-customer-name" pattern="[A-Za-z ]{2,}" title="Letters and spaces only" required placeholder="e.g. Meera Jadeja" />
         </label>
+        <div class="addr-grid-2">
+          <label class="field">
+            <span>Mobile / WhatsApp *</span>
+            <input type="tel" name="phone" id="co-phone" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Enter 10-digit mobile number" required placeholder="10-digit mobile" />
+          </label>
+          <label class="field">
+            <span>Alternate Number</span>
+            <input type="tel" name="altPhone" id="co-alt-phone" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Optional 10-digit alternate mobile" placeholder="Optional 10-digit" />
+          </label>
+        </div>
+
         <label class="field">
-          <span>Phone / WhatsApp (10 digits) *</span>
-          <input type="tel" name="phone" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" title="Enter 10-digit mobile number" required placeholder="10-digit mobile number" />
+          <span>PIN Code (6 digits) *</span>
+          <div class="pin-verify-row">
+            <input type="tel" name="pincode" id="co-pincode" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required placeholder="Enter 6-digit PIN code" />
+            <button type="button" class="btn-outline-maroon pin-check-btn" id="co-verify-pin-btn">Verify PIN</button>
+          </div>
+          <div class="pin-status-msg" id="co-pin-status"></div>
         </label>
+
         <label class="field">
-          <span>Email (optional)</span>
-          <input type="email" name="email" placeholder="you@example.com" />
+          <span>Post Office (Auto from PIN) *</span>
+          <select name="postOffice" id="co-post-office" required>
+            <option value="">Enter &amp; Verify PIN code above</option>
+          </select>
         </label>
+
+        <div class="addr-grid-2">
+          <label class="field">
+            <span>District / City *</span>
+            <input type="text" name="district" id="co-district" required placeholder="District" />
+          </label>
+          <label class="field">
+            <span>State *</span>
+            <input type="text" name="state" id="co-state" required placeholder="State" />
+          </label>
+        </div>
+
         <label class="field">
-          <span>Complete Address &amp; Pincode *</span>
-          <textarea name="address" rows="3" required placeholder="House/Flat, Street, City, State - Pincode"></textarea>
+          <span>Flat / House No. / Building *</span>
+          <input type="text" name="flatNo" id="co-flat" required placeholder="e.g. B-204, Shivam Heights" />
         </label>
+
+        <label class="field">
+          <span>Society / Street / Colony Name *</span>
+          <input type="text" name="societyName" id="co-society" required placeholder="e.g. Kalawad Road, Patel Colony" />
+        </label>
+
+        <label class="field">
+          <span>Nearby Area / Landmark</span>
+          <input type="text" name="landmark" id="co-landmark" placeholder="e.g. Near Crystal Mall" />
+        </label>
+
+        <label class="field">
+          <span>Email (for order updates)</span>
+          <input type="email" name="email" id="co-email" placeholder="you@example.com" />
+        </label>
+
         <label class="field">
           <span>Payment Preference</span>
           <select name="paymentMethod">
@@ -855,6 +1081,12 @@
             <option value="WhatsApp">Confirm on WhatsApp</option>
           </select>
         </label>
+
+        <label class="check-inline" style="margin-bottom:10px;">
+          <input type="checkbox" id="co-save-address" checked />
+          <span>Save this address to my account</span>
+        </label>
+
         <div class="checkout-total-pill">
           Order Total: <strong id="checkout-total-display">₹0</strong>
         </div>
@@ -905,10 +1137,22 @@
     </div>
   </div>
 
+  <!-- Customer Printable Invoice Modal -->
+  <div class="modal" id="cust-invoice-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cust-inv-title">
+    <div class="modal-card invoice-modal-card">
+      <button class="modal-close no-print" id="cust-inv-close" aria-label="Close invoice">✕</button>
+      <div class="inv-modal-actions no-print">
+        <h3 id="cust-inv-title">Order Invoice</h3>
+        <button type="button" class="btn-maroon" id="cust-inv-print-btn" style="padding:8px 16px;font-size:0.82rem;">Print / Save PDF</button>
+      </div>
+      <div id="cust-invoice-sheet" class="print-sheet-area"></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/catalog-seed.js?v=12"></script>
-  <script src="js/api.js?v=12"></script>
-  <script src="js/store.js?v=12"></script>
+  <script src="js/catalog-seed.js?v=13"></script>
+  <script src="js/api.js?v=13"></script>
+  <script src="js/store.js?v=13"></script>
 </body>
 </html>

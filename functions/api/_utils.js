@@ -319,6 +319,12 @@ export async function ensureSchemaAndSeed(db) {
   try {
     await db.prepare("ALTER TABLE products ADD COLUMN images_json TEXT DEFAULT '[]'").run();
   } catch (_) {}
+  try {
+    await db.prepare("ALTER TABLE customers ADD COLUMN saved_addresses_json TEXT DEFAULT '[]'").run();
+  } catch (_) {}
+  try {
+    await db.prepare("ALTER TABLE orders ADD COLUMN address_json TEXT DEFAULT '{}'").run();
+  } catch (_) {}
 
   const catCount = await db.prepare('SELECT COUNT(*) AS cnt FROM categories').first('cnt');
   if (!catCount) {
@@ -413,8 +419,13 @@ export function mapProductRow(r) {
 
 export function mapOrderRow(r) {
   let items = [];
+  let addressDetails = {};
   try {
     items = JSON.parse(r.items_json || '[]');
+  } catch (_) {}
+  try {
+    const parsed = JSON.parse(r.address_json || '{}');
+    if (parsed && typeof parsed === 'object') addressDetails = parsed;
   } catch (_) {}
   return {
     id: r.id,
@@ -422,6 +433,7 @@ export function mapOrderRow(r) {
     phone: r.phone,
     email: r.email || '',
     address: r.address,
+    addressDetails,
     paymentMethod: r.payment_method || 'COD',
     items,
     subtotal: Number(r.subtotal),

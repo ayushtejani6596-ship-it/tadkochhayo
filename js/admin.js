@@ -203,6 +203,26 @@
     return d.length === 10 ? `91${d}` : d;
   }
 
+  function numberToWordsINR(num) {
+    const n = Math.round(Number(num || 0));
+    if (n <= 0) return 'Zero Rupees Only';
+    const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+      'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    const two = (v) => (v < 20 ? ones[v] : `${tens[Math.floor(v / 10)]}${v % 10 ? ' ' + ones[v % 10] : ''}`);
+    const three = (v) => (v >= 100 ? `${ones[Math.floor(v / 100)]} Hundred${v % 100 ? ' ' + two(v % 100) : ''}` : two(v));
+    const parts = [];
+    const crore = Math.floor(n / 10000000);
+    const lakh = Math.floor((n % 10000000) / 100000);
+    const thou = Math.floor((n % 100000) / 1000);
+    const rest = n % 1000;
+    if (crore) parts.push(`${two(crore)} Crore`);
+    if (lakh) parts.push(`${two(lakh)} Lakh`);
+    if (thou) parts.push(`${two(thou)} Thousand`);
+    if (rest) parts.push(three(rest));
+    return `${parts.join(' ').trim()} Rupees Only`;
+  }
+
   function renderOrdersList() {
     const list = document.getElementById('admin-orders-list');
     const filterEl = document.getElementById('admin-order-status-filter');
@@ -225,13 +245,16 @@
         `Namaste ${o.customerName}, your Tadko Chhayo order ${o.id} (${formatINR(o.total)}) is currently: ${o.status}.`
       );
       const waBtn = waPhone
-        ? `<a href="https://wa.me/${esc(waPhone)}?text=${waText}" target="_blank" rel="noopener" class="wa-mini-btn">WhatsApp Customer</a>`
+        ? `<a href="https://wa.me/${esc(waPhone)}?text=${waText}" target="_blank" rel="noopener" class="wa-mini-btn">WhatsApp</a>`
         : '';
+      const d = o.addressDetails || {};
+      const orderForBadge = d.orderFor === 'other' ? ' <small style="color:var(--crimson);font-weight:700;">(Gift / Other)</small>' : '';
+      const altMobTxt = d.altPhone ? ` • Alt: ${esc(d.altPhone)}` : '';
       return `
         <div class="order-card">
           <div class="order-top">
             <div>
-              <strong>${esc(o.id)}</strong> • ${esc(o.customerName)} (${esc(o.phone)})
+              <strong>${esc(o.id)}</strong> • ${esc(o.customerName)}${orderForBadge} (${esc(o.phone)}${altMobTxt})
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong>${formatINR(o.total)}</strong>
@@ -240,6 +263,8 @@
                   `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`
                 ).join('')}
               </select>
+              <button type="button" class="print-mini-btn" data-order-invoice="${esc(o.id)}">Invoice PDF</button>
+              <button type="button" class="print-mini-btn" data-order-label="${esc(o.id)}">Parcel Label</button>
               ${waBtn}
             </div>
           </div>
@@ -248,6 +273,163 @@
         </div>
       `;
     }).join('');
+  }
+
+  let activePrintOrderId = null;
+  let activePrintMode = 'invoice';
+
+  function openOrderPrintModal(orderId, mode = 'invoice') {
+    const o = state.orders.find((item) => String(item.id) === String(orderId));
+    if (!o) return;
+    activePrintOrderId = orderId;
+    activePrintMode = mode;
+
+    document.getElementById('print-mode-invoice-btn')?.classList.toggle('is-active', mode === 'invoice');
+    document.getElementById('print-mode-label-btn')?.classList.toggle('is-active', mode === 'label');
+
+    const sheet = document.getElementById('admin-print-sheet');
+    const d = o.addressDetails || {};
+    const s = state.settings || {};
+    const dateStr = o.createdAt
+      ? new Date(o.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+      : new Date().toLocaleDateString('en-IN');
+    const waSupport = s.whatsappNumber ? `+${String(s.whatsappNumber).replace(/\D/g, '')}` : '+91 63560 95706';
+    const supportEmail = s.supportEmail || 'hello@tadkochhayo.com';
+
+    if (mode === 'label') {
+      const addrLines = [
+        d.flatNo,
+        d.societyName,
+        d.landmark ? `Near ${d.landmark}` : '',
+        d.postOffice ? `Post Office: ${d.postOffice}` : '',
+        [d.district, d.state].filter(Boolean).join(', ')
+      ].filter(Boolean);
+      const isCod = String(o.paymentMethod || '').toUpperCase() === 'COD';
+      const totalQty = (o.items || []).reduce((acc, i) => acc + Number(i.qty || 1), 0);
+
+      sheet.innerHTML = `
+        <div class="parcel-label">
+          <div class="pl-top">
+            <div class="pl-brand">
+              <img src="assets/logo.jpg" alt="Tadko Chhayo" />
+              <div>
+                <strong style="font-family:'Cinzel',serif;font-size:1rem;color:#55060d;">TADKO CHHAYO</strong>
+                <div style="font-size:0.7rem;">Royal Rajwadi Ethnic Wear • Dispatch Label</div>
+              </div>
+            </div>
+            <div class="pl-pay-badge">${isCod ? `COD: COLLECT ${formatINR(o.total)}` : `PREPAID • ${esc(o.paymentMethod)}`}</div>
+          </div>
+
+          <div class="pl-deliver-box">
+            <div class="pl-kicker">Deliver To (Ship To): ${d.orderFor === 'other' ? '• Gift / Recipient' : ''}</div>
+            <div class="pl-name">${esc(d.recipientName || o.customerName)}</div>
+            <div>${addrLines.length ? addrLines.map((line) => esc(line)).join('<br/>') : esc(o.address)}</div>
+            <div style="margin-top:6px;">
+              <strong>Mob:</strong> ${esc(o.phone)}${d.altPhone ? ` &nbsp;|&nbsp; <strong>Alt Mob:</strong> ${esc(d.altPhone)}` : ''}
+            </div>
+            ${d.pincode ? `<div class="pl-pin-box">PIN CODE: ${esc(d.pincode)}</div>` : ''}
+          </div>
+
+          <div class="pl-meta-grid">
+            <div class="pl-meta-cell">
+              <div class="pl-kicker">From (Return Address):</div>
+              <strong>Tadko Chhayo Boutique</strong><br/>
+              www.tadkochhayo.com<br/>
+              Care: ${esc(waSupport)}<br/>
+              ${esc(supportEmail)}
+            </div>
+            <div class="pl-meta-cell">
+              <div class="pl-kicker">Shipment Info:</div>
+              <strong>Order ID:</strong> ${esc(o.id)}<br/>
+              <strong>Order Date:</strong> ${esc(dateStr)}<br/>
+              <strong>Total Qty:</strong> ${totalQty} Piece${totalQty === 1 ? '' : 's'}<br/>
+              <strong>Invoice Value:</strong> ${formatINR(o.total)}
+            </div>
+          </div>
+
+          <div class="pl-items-bar">
+            <strong>Contents:</strong> ${(o.items || []).map((i) => `${esc(i.name)} (${esc(i.size)} × ${i.qty})`).join(' | ')}
+            <div style="margin-top:4px;font-weight:700;text-transform:uppercase;font-size:0.72rem;">✦ Ethnic Apparel — Handle With Care • Do Not Open If Seal Broken ✦</div>
+          </div>
+        </div>
+      `;
+    } else {
+      const rowsHtml = (o.items || []).map((i, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${esc(i.name)}</strong><br/><small>Size: ${esc(i.size)}</small></td>
+          <td>${i.qty}</td>
+          <td>${formatINR(i.price)}</td>
+          <td><strong>${formatINR(Number(i.price) * Number(i.qty))}</strong></td>
+        </tr>
+      `).join('');
+
+      sheet.innerHTML = `
+        <div class="inv-paper">
+          <div class="inv-header">
+            <div class="inv-brand-box">
+              <img src="assets/logo.jpg" alt="Tadko Chhayo" />
+              <div>
+                <h2>TADKO CHHAYO</h2>
+                <div>The Art of Indian Elegance</div>
+                <div style="font-size:0.76rem;color:#6c4d50;">www.tadkochhayo.com • ${esc(supportEmail)} • ${esc(waSupport)}</div>
+              </div>
+            </div>
+            <div class="inv-meta-box">
+              <span class="inv-title-pill">TAX / RETAIL INVOICE</span><br/>
+              <strong>Invoice No:</strong> INV-${esc(o.id)}<br/>
+              <strong>Order ID:</strong> ${esc(o.id)}<br/>
+              <strong>Order Date:</strong> ${esc(dateStr)}<br/>
+              <strong>Payment:</strong> ${esc(o.paymentMethod)} (${esc(o.status)})
+            </div>
+          </div>
+
+          <div class="inv-parties">
+            <div>
+              <h4>Sold By (Shipper)</h4>
+              <strong>Tadko Chhayo Boutique</strong><br/>
+              Royal Rajwadi Women's Ethnic Wear<br/>
+              Website: https://www.tadkochhayo.com<br/>
+              Customer Care: ${esc(waSupport)}
+            </div>
+            <div>
+              <h4>Billed &amp; Delivered To ${d.orderFor === 'other' ? '(Recipient)' : ''}</h4>
+              <strong>${esc(d.recipientName || o.customerName)}</strong><br/>
+              ${esc(o.address)}<br/>
+              ${d.postOffice ? `Post Office: ${esc(d.postOffice)} • ` : ''}${d.pincode ? `<strong>PIN: ${esc(d.pincode)}</strong><br/>` : ''}
+              Mob: ${esc(o.phone)}${d.altPhone ? ` • Alt: ${esc(d.altPhone)}` : ''}${o.email ? `<br/>Email: ${esc(o.email)}` : ''}
+            </div>
+          </div>
+
+          <table class="inv-items-table">
+            <thead>
+              <tr><th>#</th><th>Item &amp; Size</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+
+          <div class="inv-totals-row">
+            <div class="inv-words">
+              <strong>Amount in Words:</strong><br/>
+              ${esc(numberToWordsINR(o.total))}
+            </div>
+            <div class="inv-totals-box">
+              <div class="inv-sum-line"><span>Subtotal</span><strong>${formatINR(o.subtotal)}</strong></div>
+              ${o.discount > 0 ? `<div class="inv-sum-line" style="color:#166534;"><span>Promo Discount</span><strong>-${formatINR(o.discount)}</strong></div>` : ''}
+              <div class="inv-sum-line"><span>Shipping Charges</span><strong>${o.shipping === 0 ? 'FREE' : formatINR(o.shipping)}</strong></div>
+              <div class="inv-sum-grand"><span>Grand Total</span><span>${formatINR(o.total)}</span></div>
+            </div>
+          </div>
+
+          <div class="inv-footer-note">
+            <span>This is a computer-generated invoice from Tadko Chhayo.</span>
+            <span><strong>Authorized Signatory — Tadko Chhayo</strong></span>
+          </div>
+        </div>
+      `;
+    }
+
+    document.getElementById('print-preview-modal').hidden = false;
   }
 
   function renderCustomersTable() {
@@ -656,6 +838,29 @@
       } catch (err) {
         toast(err.message || 'Could not update status');
       }
+    });
+
+    document.getElementById('admin-orders-list').addEventListener('click', (e) => {
+      const invBtn = e.target.closest('[data-order-invoice]');
+      if (invBtn) {
+        openOrderPrintModal(invBtn.dataset.orderInvoice, 'invoice');
+        return;
+      }
+      const lblBtn = e.target.closest('[data-order-label]');
+      if (lblBtn) {
+        openOrderPrintModal(lblBtn.dataset.orderLabel, 'label');
+      }
+    });
+
+    document.getElementById('close-print-modal')?.addEventListener('click', () => {
+      document.getElementById('print-preview-modal').hidden = true;
+    });
+    document.getElementById('trigger-print-btn')?.addEventListener('click', () => window.print());
+    document.getElementById('print-mode-invoice-btn')?.addEventListener('click', () => {
+      if (activePrintOrderId) openOrderPrintModal(activePrintOrderId, 'invoice');
+    });
+    document.getElementById('print-mode-label-btn')?.addEventListener('click', () => {
+      if (activePrintOrderId) openOrderPrintModal(activePrintOrderId, 'label');
     });
 
     // Settings Save

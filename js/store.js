@@ -30,6 +30,7 @@
     bag: readJson(BAG_KEY, []),
     wishlist: readJson(WISH_KEY, []),
     recentIds: readJson(RECENT_KEY, []),
+    myOrders: [],
     appliedPromo: null,
     activeProduct: null,
     activeAngleIdx: 0,
@@ -197,29 +198,210 @@
     tick();
   }
 
+  function formatStructuredAddress(d) {
+    const parts = [];
+    if (d.flatNo) parts.push(d.flatNo);
+    if (d.societyName) parts.push(d.societyName);
+    if (d.landmark) parts.push(`Near ${d.landmark}`);
+    if (d.postOffice) parts.push(`PO: ${d.postOffice}`);
+    const loc = [d.district, d.state].filter(Boolean).join(', ');
+    if (loc || d.pincode) parts.push(`${loc}${d.pincode ? ` - ${d.pincode}` : ''}`);
+    if (d.altPhone) parts.push(`Alt Mob: ${d.altPhone}`);
+    if (d.orderFor === 'other') parts.push('(Order for Someone Else)');
+    return parts.join(', ');
+  }
+
+  function wirePincodeLookup({ pinInput, verifyBtn, postSelect, districtInput, stateInput, statusEl }) {
+    if (!pinInput || !postSelect || !statusEl) return () => {};
+    let lastChecked = '';
+
+    async function runLookup(force = false) {
+      const pin = pinInput.value.replace(/\D/g, '').slice(0, 6);
+      pinInput.value = pin;
+      if (pin.length !== 6) {
+        statusEl.className = 'pin-status-msg is-err';
+        statusEl.textContent = pin.length ? 'Enter all 6 digits of PIN code.' : '';
+        return false;
+      }
+      if (!force && pin === lastChecked && postSelect.options.length > 1) return true;
+      lastChecked = pin;
+
+      statusEl.className = 'pin-status-msg is-loading';
+      statusEl.textContent = 'Verifying PIN & fetching Post Offices...';
+      if (verifyBtn) verifyBtn.disabled = true;
+
+      try {
+        const res = await window.TadkoAPI.lookupPincode(pin);
+        const offices = res.postOffices || [];
+        const currentSelected = postSelect.dataset.prefillPo || postSelect.value;
+        postSelect.innerHTML = offices.map((po) => {
+          const label = po.branchType ? `${po.name} (${po.branchType})` : po.name;
+          return `<option value="${esc(po.name)}">${esc(label)}</option>`;
+        }).join('');
+        if (currentSelected && offices.some((o) => o.name.toLowerCase() === currentSelected.toLowerCase())) {
+          const exact = offices.find((o) => o.name.toLowerCase() === currentSelected.toLowerCase());
+          postSelect.value = exact.name;
+        }
+        delete postSelect.dataset.prefillPo;
+
+        if (districtInput && res.district) districtInput.value = res.district;
+        if (stateInput && res.state) stateInput.value = res.state;
+        statusEl.className = 'pin-status-msg is-ok';
+        statusEl.textContent = `✓ Verified: ${res.district}, ${res.state} (${offices.length} Post Office${offices.length === 1 ? '' : 's'})`;
+        return true;
+      } catch (err) {
+        statusEl.className = 'pin-status-msg is-err';
+        statusEl.textContent = err.message || 'Invalid PIN code';
+        postSelect.innerHTML = '<option value="">Invalid PIN code</option>';
+        return false;
+      } finally {
+        if (verifyBtn) verifyBtn.disabled = false;
+      }
+    }
+
+    pinInput.addEventListener('input', () => {
+      const cleaned = pinInput.value.replace(/\D/g, '').slice(0, 6);
+      if (pinInput.value !== cleaned) pinInput.value = cleaned;
+      if (cleaned.length === 6) {
+        runLookup(false);
+      } else {
+        lastChecked = '';
+        statusEl.className = 'pin-status-msg';
+        statusEl.textContent = cleaned.length ? `${cleaned.length}/6 digits entered` : '';
+      }
+    });
+
+    if (verifyBtn) {
+      verifyBtn.addEventListener('click', () => runLookup(true));
+    }
+    return runLookup;
+  }
+
   // =========================================================
-  // Customer Sign In / Sign Up Gate
+  // Customer Sign In / Sign Up Gate & Account Hub
   // =========================================================
   function updateAccountUI() {
     const authGroup = document.getElementById('auth-header-group');
+    const menuWrap = document.getElementById('account-menu-wrap');
     const btn = document.getElementById('account-btn');
     const label = document.getElementById('account-btn-label');
     const footerLink = document.getElementById('footer-account-link');
+    const ddName = document.getElementById('dd-user-name');
+    const ddEmail = document.getElementById('dd-user-email');
 
     if (state.customer) {
       const firstName = String(state.customer.name || 'Account').split(' ')[0];
       authGroup.hidden = true;
+      if (menuWrap) menuWrap.hidden = false;
       btn.hidden = false;
       label.textContent = `Hi, ${firstName}`;
+      if (ddName) ddName.textContent = state.customer.name || 'Customer';
+      if (ddEmail) ddEmail.textContent = state.customer.email || '';
       if (footerLink) footerLink.textContent = `My Account (${firstName})`;
     } else {
       authGroup.hidden = false;
+      if (menuWrap) menuWrap.hidden = true;
       btn.hidden = true;
+      const dd = document.getElementById('account-dropdown');
+      if (dd) dd.hidden = true;
       if (footerLink) footerLink.textContent = 'Sign In / Sign Up';
     }
   }
 
-  function openAuthModal(promptText, defaultTab = 'signin') {
+  function closeAccountDropdown() {
+    const dd = document.getElementById('account-dropdown');
+    const btn = document.getElementById('account-btn');
+    if (dd) dd.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function switchHubTab(tabName) {
+    document.querySelectorAll('#account-hub-tabs .hub-tab').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.hubTab === tabName);
+    });
+    document.querySelectorAll('.hub-panel').forEach((p) => {
+      p.hidden = p.id !== `hub-panel-${tabName}`;
+    });
+  }
+
+  function populateProfileForm() {
+    if (!state.customer) return;
+    const epName = document.getElementById('ep-name');
+    const epPhone = document.getElementById('ep-phone');
+    const epEmail = document.getElementById('ep-email');
+    const epErr = document.getElementById('ep-error');
+    if (epName) epName.value = state.customer.name || '';
+    if (epPhone) epPhone.value = state.customer.phone || '';
+    if (epEmail) epEmail.value = state.customer.email || '';
+    if (epErr) epErr.hidden = true;
+  }
+
+  function renderSavedAddressesList() {
+    const listEl = document.getElementById('saved-addresses-list');
+    if (!listEl || !state.customer) return;
+    const addrs = Array.isArray(state.customer.savedAddresses) ? state.customer.savedAddresses : [];
+    if (!addrs.length) {
+      listEl.innerHTML = '<p class="my-orders-empty">No saved addresses yet. Click "+ Add New Address" to save your delivery location.</p>';
+      return;
+    }
+    listEl.innerHTML = addrs.map((a) => `
+      <div class="saved-addr-card">
+        <div class="saved-addr-top">
+          <div>
+            <span class="addr-label-badge">${esc(a.label || 'Home')}</span>
+            <strong style="margin-left:6px;">${esc(a.recipientName || state.customer.name)}</strong>
+            ${a.orderFor === 'other' ? '<small style="color:var(--crimson);"> (For Someone Else)</small>' : ''}
+          </div>
+          ${a.isDefault ? '<span class="addr-default-badge">Default</span>' : ''}
+        </div>
+        <div>${esc(formatStructuredAddress(a))}</div>
+        <div style="margin-top:3px;color:var(--ink-muted);">Mobile: ${esc(a.phone)}${a.altPhone ? ` • Alt: ${esc(a.altPhone)}` : ''}</div>
+        <div class="saved-addr-actions">
+          <button type="button" data-edit-addr="${esc(a.id)}">Edit</button>
+          ${a.isDefault ? '' : `<button type="button" data-default-addr="${esc(a.id)}">Set Default</button>`}
+          <button type="button" class="is-del" data-del-addr="${esc(a.id)}">Delete</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function openSavedAddressForm(addr = null) {
+    const form = document.getElementById('saved-address-form');
+    if (!form) return;
+    form.hidden = false;
+    form.reset();
+    document.getElementById('sa-form-title').textContent = addr ? 'Edit Delivery Address' : 'Add Delivery Address';
+    document.getElementById('sa-id').value = addr ? addr.id : '';
+    document.getElementById('sa-label').value = addr ? (addr.label || 'Home') : 'Home';
+    document.getElementById('sa-order-for').value = addr ? (addr.orderFor || 'self') : 'self';
+    document.getElementById('sa-name').value = addr ? (addr.recipientName || '') : (state.customer?.name || '');
+    document.getElementById('sa-phone').value = addr ? (addr.phone || '') : (state.customer?.phone || '');
+    document.getElementById('sa-alt-phone').value = addr ? (addr.altPhone || '') : '';
+    document.getElementById('sa-pincode').value = addr ? (addr.pincode || '') : '';
+    document.getElementById('sa-district').value = addr ? (addr.district || '') : '';
+    document.getElementById('sa-state').value = addr ? (addr.state || '') : '';
+    document.getElementById('sa-flat').value = addr ? (addr.flatNo || '') : '';
+    document.getElementById('sa-society').value = addr ? (addr.societyName || '') : '';
+    document.getElementById('sa-landmark').value = addr ? (addr.landmark || '') : '';
+    document.getElementById('sa-is-default').checked = addr ? Boolean(addr.isDefault) : true;
+
+    const poSel = document.getElementById('sa-post-office');
+    const pinStatus = document.getElementById('sa-pin-status');
+    pinStatus.className = 'pin-status-msg';
+    pinStatus.textContent = '';
+    if (addr && addr.postOffice) {
+      poSel.dataset.prefillPo = addr.postOffice;
+      poSel.innerHTML = `<option value="${esc(addr.postOffice)}">${esc(addr.postOffice)}</option>`;
+      if (/^\d{6}$/.test(addr.pincode || '')) {
+        document.getElementById('sa-verify-pin-btn')?.click();
+      }
+    } else {
+      poSel.innerHTML = '<option value="">Verify PIN first</option>';
+    }
+  }
+
+  function openAuthModal(promptText, defaultTab = 'signin', hubTab = 'orders') {
+    const modalCard = document.getElementById('auth-modal-card');
     const profileView = document.getElementById('auth-profile-view');
     const formsView = document.getElementById('auth-forms-view');
     const titleEl = document.getElementById('auth-modal-title');
@@ -237,16 +419,32 @@
     }
 
     if (state.customer) {
+      if (modalCard) modalCard.classList.add('is-account-hub');
       titleEl.textContent = 'Your Tadko Chhayo Account';
-      subEl.textContent = 'Signed in for seamless shopping, saved favorites & live order tracking.';
+      subEl.textContent = 'Manage your orders, saved addresses, and profile.';
       profileView.hidden = false;
       formsView.hidden = true;
       document.getElementById('profile-avatar').textContent = (state.customer.name || 'T')[0].toUpperCase();
       document.getElementById('profile-name').textContent = state.customer.name;
       document.getElementById('profile-email').textContent = state.customer.email;
       document.getElementById('profile-phone').textContent = state.customer.phone || '';
+      const saForm = document.getElementById('saved-address-form');
+      if (saForm) saForm.hidden = true;
+      updateCounts();
+      switchHubTab(hubTab || 'orders');
+      renderSavedAddressesList();
+      populateProfileForm();
       loadMyOrders();
+      window.TadkoAPI.refreshCustomerProfile().then((fresh) => {
+        if (fresh) {
+          state.customer = fresh;
+          updateAccountUI();
+          renderSavedAddressesList();
+          populateProfileForm();
+        }
+      }).catch(() => {});
     } else {
+      if (modalCard) modalCard.classList.remove('is-account-hub');
       titleEl.textContent = 'Sign In to Shop & Save';
       subEl.textContent = promptText || 'Sign in or create a free account to add pieces to your bag or wishlist.';
       profileView.hidden = true;
@@ -257,12 +455,71 @@
     openOverlay('auth-modal');
   }
 
+  function openCustomerInvoice(orderId) {
+    const o = state.myOrders.find((item) => String(item.id) === String(orderId));
+    if (!o) return;
+    const sheet = document.getElementById('cust-invoice-sheet');
+    if (!sheet) return;
+    const d = o.addressDetails || {};
+    const dateStr = o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+    const rowsHtml = (o.items || []).map((i, idx) => `
+      <tr>
+        <td>${idx + 1}</td>
+        <td><strong>${esc(i.name)}</strong><br/><small>Size: ${esc(i.size)}</small></td>
+        <td>${i.qty}</td>
+        <td>${formatINR(i.price)}</td>
+        <td><strong>${formatINR(Number(i.price) * Number(i.qty))}</strong></td>
+      </tr>
+    `).join('');
+
+    sheet.innerHTML = `
+      <div class="inv-sheet">
+        <div class="inv-top">
+          <div class="inv-brand">
+            <img src="assets/logo.jpg" alt="Tadko Chhayo" />
+            <div>
+              <strong style="font-family:'Cinzel',serif;color:var(--crimson);font-size:1.15rem;">TADKO CHHAYO</strong>
+              <div style="font-size:0.74rem;color:var(--ink-muted);">The Art of Indian Elegance • www.tadkochhayo.com</div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <strong>RETAIL INVOICE</strong><br/>
+            <span>Order ID: <strong>${esc(o.id)}</strong></span><br/>
+            <span>Date: ${esc(dateStr || 'Recent')}</span><br/>
+            <span>Status: <strong>${esc(o.status)}</strong></span>
+          </div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <strong style="color:var(--crimson);">Deliver To:</strong> ${esc(o.customerName)}
+          ${d.orderFor === 'other' ? ' <em>(Order for Someone Else)</em>' : ''}<br/>
+          <span>${esc(o.address)}</span><br/>
+          <span>Mobile: ${esc(o.phone)}${d.altPhone ? ` • Alternate: ${esc(d.altPhone)}` : ''}</span>
+        </div>
+        <table class="inv-table">
+          <thead><tr><th>#</th><th>Item Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div style="max-width:260px;margin-left:auto;font-size:0.86rem;">
+          <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>Subtotal</span><strong>${formatINR(o.subtotal)}</strong></div>
+          ${o.discount > 0 ? `<div style="display:flex;justify-content:space-between;padding:3px 0;color:#166534;"><span>Discount</span><strong>-${formatINR(o.discount)}</strong></div>` : ''}
+          <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>Shipping</span><strong>${o.shipping === 0 ? 'FREE' : formatINR(o.shipping)}</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:2px solid var(--crimson);margin-top:4px;font-size:1rem;color:var(--crimson);"><span>Total (${esc(o.paymentMethod)})</span><strong>${formatINR(o.total)}</strong></div>
+        </div>
+        <div style="margin-top:14px;padding-top:10px;border-top:1px dashed var(--border-gold);font-size:0.75rem;color:var(--ink-muted);text-align:center;">
+          Thank you for shopping with Tadko Chhayo • WhatsApp Support: +91 63560 95706
+        </div>
+      </div>
+    `;
+    openOverlay('cust-invoice-modal');
+  }
+
   async function loadMyOrders() {
     const listEl = document.getElementById('my-orders-list');
     if (!listEl || !state.customer) return;
     listEl.innerHTML = '<p class="my-orders-empty">Loading your orders...</p>';
     try {
       const orders = await window.TadkoAPI.getMyOrders();
+      state.myOrders = orders;
       if (!orders.length) {
         listEl.innerHTML = '<p class="my-orders-empty">No orders placed with this account yet.</p>';
         return;
@@ -277,7 +534,11 @@
               <span class="order-status-chip ${cls}">${esc(o.status)}</span>
             </div>
             <div>${itemsText}</div>
-            <div style="margin-top:4px;font-weight:700;color:var(--crimson);">${formatINR(o.total)} • ${esc(o.paymentMethod || 'COD')}</div>
+            <div style="margin-top:3px;font-size:0.74rem;color:var(--ink-muted);">${esc(o.address)}</div>
+            <div class="my-order-foot">
+              <strong style="color:var(--crimson);">${formatINR(o.total)} • ${esc(o.paymentMethod || 'COD')}</strong>
+              <button type="button" class="cust-inv-btn" data-cust-invoice="${esc(o.id)}">Invoice / Print</button>
+            </div>
           </div>
         `;
       }).join('');
@@ -354,6 +615,57 @@
     }
   }
 
+  function applyAddressToCheckout(addr) {
+    const form = document.getElementById('checkout-form');
+    if (!form || !addr) return;
+    const orderFor = addr.orderFor === 'other' ? 'other' : 'self';
+    form.querySelectorAll('input[name="orderFor"]').forEach((r) => {
+      r.checked = r.value === orderFor;
+      r.closest('.of-pill')?.classList.toggle('is-active', r.checked);
+    });
+    const nameLabel = document.getElementById('co-name-label');
+    if (nameLabel) nameLabel.textContent = orderFor === 'other' ? 'Recipient Full Name *' : 'Full Name *';
+
+    form.customerName.value = addr.recipientName || state.customer?.name || '';
+    form.phone.value = addr.phone || state.customer?.phone || '';
+    form.altPhone.value = addr.altPhone || '';
+    form.pincode.value = addr.pincode || '';
+    form.district.value = addr.district || '';
+    form.state.value = addr.state || '';
+    form.flatNo.value = addr.flatNo || '';
+    form.societyName.value = addr.societyName || '';
+    form.landmark.value = addr.landmark || '';
+    if (state.customer?.email && !form.email.value) form.email.value = state.customer.email;
+
+    const poSel = document.getElementById('co-post-office');
+    if (poSel && addr.postOffice) {
+      poSel.dataset.prefillPo = addr.postOffice;
+      poSel.innerHTML = `<option value="${esc(addr.postOffice)}">${esc(addr.postOffice)}</option>`;
+      if (/^\d{6}$/.test(addr.pincode || '')) {
+        document.getElementById('co-verify-pin-btn')?.click();
+      }
+    }
+  }
+
+  function renderCheckoutAddressPicker() {
+    const wrap = document.getElementById('co-saved-picker-wrap');
+    const chips = document.getElementById('co-saved-chips');
+    if (!wrap || !chips) return;
+    const addrs = state.customer && Array.isArray(state.customer.savedAddresses) ? state.customer.savedAddresses : [];
+    if (!addrs.length) {
+      wrap.hidden = true;
+      chips.innerHTML = '';
+      return;
+    }
+    wrap.hidden = false;
+    chips.innerHTML = addrs.map((a, idx) => `
+      <button type="button" class="co-saved-chip ${a.isDefault || idx === 0 ? 'is-selected' : ''}" data-use-saved-addr="${esc(a.id)}">
+        <strong>${esc(a.label || 'Saved')}</strong> • ${esc(a.recipientName || state.customer.name)} (${esc(a.phone)})<br/>
+        <span style="color:var(--ink-muted);">${esc(formatStructuredAddress(a))}</span>
+      </button>
+    `).join('');
+  }
+
   function prefillCheckoutFromCustomer() {
     if (!state.customer) return;
     const form = document.getElementById('checkout-form');
@@ -361,6 +673,13 @@
     if (!form.customerName.value) form.customerName.value = state.customer.name || '';
     if (!form.phone.value) form.phone.value = state.customer.phone || '';
     if (!form.email.value) form.email.value = state.customer.email || '';
+
+    renderCheckoutAddressPicker();
+    const addrs = Array.isArray(state.customer.savedAddresses) ? state.customer.savedAddresses : [];
+    const def = addrs.find((a) => a.isDefault) || addrs[0];
+    if (def && !form.pincode.value && !form.flatNo.value) {
+      applyAddressToCheckout(def);
+    }
   }
 
   // =========================================================
@@ -894,8 +1213,17 @@
 
   function updateCounts() {
     const bagCount = state.bag.reduce((sum, item) => sum + item.qty, 0);
+    const wishCount = state.wishlist.length;
     document.getElementById('bag-count').textContent = String(bagCount);
-    document.getElementById('wishlist-count').textContent = String(state.wishlist.length);
+    document.getElementById('wishlist-count').textContent = String(wishCount);
+    const ddBag = document.getElementById('dd-bag-count');
+    const ddWish = document.getElementById('dd-wish-count');
+    const hubBag = document.getElementById('hub-bag-count');
+    const hubWish = document.getElementById('hub-wish-count');
+    if (ddBag) ddBag.textContent = String(bagCount);
+    if (ddWish) ddWish.textContent = String(wishCount);
+    if (hubBag) hubBag.textContent = String(bagCount);
+    if (hubWish) hubWish.textContent = String(wishCount);
   }
 
   function renderWishlistDrawer() {
@@ -996,6 +1324,9 @@
     document.getElementById('auth-modal').hidden = true;
     const storyModal = document.getElementById('story-modal');
     if (storyModal) storyModal.hidden = true;
+    const invModal = document.getElementById('cust-invoice-modal');
+    if (invModal) invModal.hidden = true;
+    closeAccountDropdown();
     document.getElementById('wishlist-drawer').hidden = true;
     document.getElementById('bag-drawer').hidden = true;
     document.getElementById('filter-sidebar').classList.remove('is-open');
@@ -1139,9 +1470,253 @@
       state.pendingAction = null;
       openAuthModal('Create your Tadko Chhayo account with Name, Mobile No., Email ID & Password.', 'signup');
     });
-    document.getElementById('account-btn').addEventListener('click', () => {
+    document.getElementById('account-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const dd = document.getElementById('account-dropdown');
+      const btn = document.getElementById('account-btn');
+      if (!dd) {
+        openAuthModal();
+        return;
+      }
+      const willOpen = dd.hidden;
+      dd.hidden = !willOpen;
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#account-menu-wrap')) closeAccountDropdown();
+    });
+
+    document.getElementById('account-dropdown')?.addEventListener('click', (e) => {
+      const item = e.target.closest('[data-acct-action]');
+      if (!item) return;
+      const act = item.dataset.acctAction;
+      closeAccountDropdown();
       state.pendingAction = null;
-      openAuthModal();
+      if (act === 'cart') {
+        renderBagDrawer();
+        openOverlay('bag-drawer');
+      } else if (act === 'wishlist') {
+        renderWishlistDrawer();
+        openOverlay('wishlist-drawer');
+      } else if (act === 'orders' || act === 'addresses' || act === 'profile') {
+        openAuthModal('', 'signin', act);
+      } else if (act === 'signout') {
+        document.getElementById('customer-signout-btn')?.click();
+      }
+    });
+
+    document.getElementById('hub-open-cart-btn')?.addEventListener('click', () => {
+      renderBagDrawer();
+      openOverlay('bag-drawer');
+    });
+    document.getElementById('hub-open-wish-btn')?.addEventListener('click', () => {
+      renderWishlistDrawer();
+      openOverlay('wishlist-drawer');
+    });
+    document.getElementById('account-hub-tabs')?.addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-hub-tab]');
+      if (tab) switchHubTab(tab.dataset.hubTab);
+    });
+    document.getElementById('cust-inv-close')?.addEventListener('click', closeAllOverlays);
+    document.getElementById('cust-inv-print-btn')?.addEventListener('click', () => window.print());
+    document.getElementById('my-orders-list')?.addEventListener('click', (e) => {
+      const invBtn = e.target.closest('[data-cust-invoice]');
+      if (invBtn) openCustomerInvoice(invBtn.dataset.custInvoice);
+    });
+
+    wirePincodeLookup({
+      pinInput: document.getElementById('sa-pincode'),
+      verifyBtn: document.getElementById('sa-verify-pin-btn'),
+      postSelect: document.getElementById('sa-post-office'),
+      districtInput: document.getElementById('sa-district'),
+      stateInput: document.getElementById('sa-state'),
+      statusEl: document.getElementById('sa-pin-status')
+    });
+
+    wirePincodeLookup({
+      pinInput: document.getElementById('co-pincode'),
+      verifyBtn: document.getElementById('co-verify-pin-btn'),
+      postSelect: document.getElementById('co-post-office'),
+      districtInput: document.getElementById('co-district'),
+      stateInput: document.getElementById('co-state'),
+      statusEl: document.getElementById('co-pin-status')
+    });
+
+    document.getElementById('sa-new-btn')?.addEventListener('click', () => openSavedAddressForm(null));
+    document.getElementById('sa-cancel-btn')?.addEventListener('click', () => {
+      document.getElementById('saved-address-form').hidden = true;
+    });
+    document.getElementById('sa-order-for')?.addEventListener('change', (e) => {
+      if (e.target.value === 'self' && state.customer) {
+        document.getElementById('sa-name').value = state.customer.name || '';
+        document.getElementById('sa-phone').value = state.customer.phone || '';
+      } else if (e.target.value === 'other') {
+        document.getElementById('sa-name').value = '';
+        document.getElementById('sa-phone').value = '';
+      }
+    });
+
+    document.getElementById('saved-addresses-list')?.addEventListener('click', async (e) => {
+      if (!state.customer) return;
+      const list = [...(state.customer.savedAddresses || [])];
+      const editBtn = e.target.closest('[data-edit-addr]');
+      if (editBtn) {
+        const found = list.find((a) => String(a.id) === String(editBtn.dataset.editAddr));
+        if (found) openSavedAddressForm(found);
+        return;
+      }
+      const defBtn = e.target.closest('[data-default-addr]');
+      if (defBtn) {
+        const updated = list.map((a) => ({ ...a, isDefault: String(a.id) === String(defBtn.dataset.defaultAddr) }));
+        try {
+          state.customer = await window.TadkoAPI.saveCustomerAddresses(updated);
+          renderSavedAddressesList();
+          showToast('Default delivery address updated');
+        } catch (err) {
+          showToast(err.message || 'Could not update address');
+        }
+        return;
+      }
+      const delBtn = e.target.closest('[data-del-addr]');
+      if (delBtn && confirm('Remove this saved address?')) {
+        const updated = list.filter((a) => String(a.id) !== String(delBtn.dataset.delAddr));
+        try {
+          state.customer = await window.TadkoAPI.saveCustomerAddresses(updated);
+          renderSavedAddressesList();
+          showToast('Address removed');
+        } catch (err) {
+          showToast(err.message || 'Could not delete address');
+        }
+      }
+    });
+
+    document.getElementById('saved-address-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.customer) return;
+      const f = e.target;
+      const name = String(f.recipientName.value || '').trim().replace(/\s+/g, ' ');
+      const phone = String(f.phone.value || '').replace(/\D/g, '');
+      const altPhone = String(f.altPhone.value || '').replace(/\D/g, '');
+      const pincode = String(f.pincode.value || '').replace(/\D/g, '');
+      if (name.length < 2 || !/^[A-Za-z]+(?:\s+[A-Za-z]+)*$/.test(name)) {
+        showToast('Recipient name must contain letters/words only.');
+        return;
+      }
+      if (!/^\d{10}$/.test(phone)) {
+        showToast('Mobile number must be 10 digits.');
+        return;
+      }
+      if (altPhone && !/^\d{10}$/.test(altPhone)) {
+        showToast('Alternate mobile number must be 10 digits.');
+        return;
+      }
+      if (!/^\d{6}$/.test(pincode) || !f.postOffice.value) {
+        showToast('Please verify the 6-digit PIN code and select Post Office.');
+        return;
+      }
+
+      const id = f.id.value || `addr_${Date.now()}`;
+      const isDefault = f.isDefault.checked;
+      const newObj = {
+        id,
+        label: f.label.value || 'Home',
+        orderFor: f.orderFor.value === 'other' ? 'other' : 'self',
+        recipientName: name,
+        phone,
+        altPhone,
+        flatNo: f.flatNo.value.trim(),
+        societyName: f.societyName.value.trim(),
+        landmark: f.landmark.value.trim(),
+        postOffice: f.postOffice.value.trim(),
+        district: f.district.value.trim(),
+        state: f.state.value.trim(),
+        pincode,
+        isDefault
+      };
+
+      let list = [...(state.customer.savedAddresses || [])];
+      if (isDefault) list = list.map((a) => ({ ...a, isDefault: false }));
+      const idx = list.findIndex((a) => String(a.id) === String(id));
+      if (idx >= 0) list[idx] = newObj;
+      else list.unshift(newObj);
+
+      const btn = document.getElementById('sa-save-btn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        state.customer = await window.TadkoAPI.saveCustomerAddresses(list);
+        f.hidden = true;
+        renderSavedAddressesList();
+        showToast('Delivery address saved!');
+      } catch (err) {
+        showToast(err.message || 'Could not save address');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Address';
+      }
+    });
+
+    document.getElementById('edit-profile-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('ep-error');
+      const btn = document.getElementById('ep-save-btn');
+      errEl.hidden = true;
+      const name = String(document.getElementById('ep-name').value || '').trim().replace(/\s+/g, ' ');
+      const phone = String(document.getElementById('ep-phone').value || '').replace(/\D/g, '');
+      if (name.length < 2 || !/^[A-Za-z]+(?:\s+[A-Za-z]+)*$/.test(name)) {
+        errEl.textContent = 'Full Name must contain letters/words only.';
+        errEl.hidden = false;
+        return;
+      }
+      if (!/^\d{10}$/.test(phone)) {
+        errEl.textContent = 'Mobile number must be exactly 10 digits.';
+        errEl.hidden = false;
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        state.customer = await window.TadkoAPI.updateCustomerProfile({ name, phone });
+        updateAccountUI();
+        document.getElementById('profile-avatar').textContent = (state.customer.name || 'T')[0].toUpperCase();
+        document.getElementById('profile-name').textContent = state.customer.name;
+        document.getElementById('profile-phone').textContent = state.customer.phone;
+        showToast('Profile updated successfully!');
+      } catch (err) {
+        errEl.textContent = err.message || 'Could not update profile';
+        errEl.hidden = false;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Profile Changes';
+      }
+    });
+
+    document.getElementById('co-order-for-pills')?.addEventListener('change', (e) => {
+      const radio = e.target.closest('input[name="orderFor"]');
+      if (!radio) return;
+      document.querySelectorAll('#co-order-for-pills .of-pill').forEach((lbl) => {
+        lbl.classList.toggle('is-active', lbl.contains(radio));
+      });
+      const form = document.getElementById('checkout-form');
+      const nameLabel = document.getElementById('co-name-label');
+      if (radio.value === 'self' && state.customer) {
+        if (nameLabel) nameLabel.textContent = 'Full Name *';
+        form.customerName.value = state.customer.name || '';
+        form.phone.value = state.customer.phone || '';
+      } else {
+        if (nameLabel) nameLabel.textContent = 'Recipient Full Name *';
+        form.customerName.value = '';
+        form.phone.value = '';
+      }
+    });
+
+    document.getElementById('co-saved-chips')?.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-use-saved-addr]');
+      if (!chip || !state.customer) return;
+      document.querySelectorAll('#co-saved-chips .co-saved-chip').forEach((c) => c.classList.toggle('is-selected', c === chip));
+      const found = (state.customer.savedAddresses || []).find((a) => String(a.id) === String(chip.dataset.useSavedAddr));
+      if (found) applyAddressToCheckout(found);
     });
     document.getElementById('footer-account-link').addEventListener('click', (e) => {
       e.preventDefault();
@@ -1767,19 +2342,63 @@
       e.preventDefault();
       if (state.bag.length === 0) return;
 
+      const form = e.target;
+      const fd = new FormData(form);
+      const orderFor = String(fd.get('orderFor') || 'self');
+      const customerName = String(fd.get('customerName') || '').trim().replace(/\s+/g, ' ');
+      const phone = String(fd.get('phone') || '').replace(/\D/g, '');
+      const altPhone = String(fd.get('altPhone') || '').replace(/\D/g, '');
+      const pincode = String(fd.get('pincode') || '').replace(/\D/g, '');
+      const postOffice = String(fd.get('postOffice') || '').trim();
+      const district = String(fd.get('district') || '').trim();
+      const stateName = String(fd.get('state') || '').trim();
+      const flatNo = String(fd.get('flatNo') || '').trim();
+      const societyName = String(fd.get('societyName') || '').trim();
+      const landmark = String(fd.get('landmark') || '').trim();
+
+      if (customerName.length < 2 || !/^[A-Za-z ]+$/.test(customerName)) {
+        showToast('Enter a valid name (letters and spaces only).');
+        return;
+      }
+      if (!/^\d{10}$/.test(phone)) {
+        showToast('Mobile number must be exactly 10 digits.');
+        return;
+      }
+      if (altPhone && !/^\d{10}$/.test(altPhone)) {
+        showToast('Alternate mobile number must be 10 digits.');
+        return;
+      }
+      if (!/^\d{6}$/.test(pincode) || !postOffice) {
+        showToast('Please verify your 6-digit PIN code and select Post Office.');
+        return;
+      }
+
       const submitBtn = document.getElementById('place-order-submit');
       submitBtn.disabled = true;
       submitBtn.textContent = 'Placing Order...';
 
-      const form = e.target;
-      const fd = new FormData(form);
       const totals = getBagTotals();
+      const addressDetails = {
+        orderFor: orderFor === 'other' ? 'other' : 'self',
+        recipientName: customerName,
+        phone,
+        altPhone,
+        flatNo,
+        societyName,
+        landmark,
+        postOffice,
+        district,
+        state: stateName,
+        pincode
+      };
+      const fullAddress = formatStructuredAddress(addressDetails);
 
       const payload = {
-        customerName: fd.get('customerName'),
-        phone: fd.get('phone'),
-        email: fd.get('email') || '',
-        address: fd.get('address'),
+        customerName,
+        phone,
+        email: fd.get('email') || (state.customer?.email || ''),
+        address: fullAddress,
+        addressDetails,
         paymentMethod: fd.get('paymentMethod') || 'COD',
         items: state.bag.map((item) => ({
           productId: item.productId,
@@ -1799,10 +2418,27 @@
         const orderId = (res.order && res.order.id) || `TC-${Date.now()}`;
         document.getElementById('confirmed-order-id').textContent = orderId;
 
+        if (state.customer && document.getElementById('co-save-address')?.checked) {
+          const existing = [...(state.customer.savedAddresses || [])];
+          const already = existing.some((a) => a.pincode === pincode && a.flatNo.toLowerCase() === flatNo.toLowerCase());
+          if (!already) {
+            const addrObj = {
+              id: `addr_${Date.now()}`,
+              label: orderFor === 'other' ? 'Recipient' : 'Home',
+              ...addressDetails,
+              isDefault: existing.length === 0
+            };
+            existing.unshift(addrObj);
+            window.TadkoAPI.saveCustomerAddresses(existing).then((u) => {
+              if (u) state.customer = u;
+            }).catch(() => {});
+          }
+        }
+
         const num = (state.settings.whatsappNumber || '916356095706').replace(/\D/g, '');
         const itemsText = payload.items.map((i) => `• ${i.name} (${i.size}) x${i.qty} = ${formatINR(i.price * i.qty)}`).join('\n');
         const waText = encodeURIComponent(
-          `Namaste Tadko Chhayo! New Order ${orderId}\nName: ${payload.customerName}\nPhone: ${payload.phone}\nItems:\n${itemsText}\nTotal: ${formatINR(payload.total)}\nPayment: ${payload.paymentMethod}\nAddress: ${payload.address}`
+          `Namaste Tadko Chhayo! New Order ${orderId}\nOrder For: ${orderFor === 'other' ? 'Someone Else' : 'Self'}\nName: ${payload.customerName}\nPhone: ${payload.phone}${altPhone ? `\nAlt Phone: ${altPhone}` : ''}\nItems:\n${itemsText}\nTotal: ${formatINR(payload.total)}\nPayment: ${payload.paymentMethod}\nAddress: ${payload.address}`
         );
         document.getElementById('confirm-wa-link').href = `https://wa.me/${num}?text=${waText}`;
 

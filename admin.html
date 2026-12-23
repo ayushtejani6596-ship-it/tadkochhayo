@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/admin.css?v=10" />
+  <link rel="stylesheet" href="css/admin.css?v=13" />
 </head>
 <body>
   <!-- Login Screen -->
@@ -379,10 +379,27 @@
     </div>
   </div>
 
+  <!-- Invoice & Parcel Label Print Modal -->
+  <div class="modal" id="print-preview-modal" hidden>
+    <div class="modal-card print-modal-card">
+      <div class="modal-head no-print">
+        <div class="row-actions">
+          <button type="button" class="nav-tab is-active" id="print-mode-invoice-btn" data-print-mode="invoice">Tax / Retail Invoice</button>
+          <button type="button" class="nav-tab" id="print-mode-label-btn" data-print-mode="label">Parcel Shipping Label</button>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn-maroon" id="trigger-print-btn">Print / Save PDF</button>
+          <button type="button" class="close-btn" id="close-print-modal">✕</button>
+        </div>
+      </div>
+      <div id="admin-print-sheet" class="admin-print-sheet"></div>
+    </div>
+  </div>
+
   <div class="toast" id="admin-toast"></div>
 
-  <script src="js/catalog-seed.js?v=10"></script>
-  <script src="js/api.js?v=10"></script>
-  <script src="js/admin.js?v=10"></script>
+  <script src="js/catalog-seed.js?v=13"></script>
+  <script src="js/api.js?v=13"></script>
+  <script src="js/admin.js?v=13"></script>
 </body>
 </html>
