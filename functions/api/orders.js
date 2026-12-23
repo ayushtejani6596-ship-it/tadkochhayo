@@ -1,4 +1,34 @@
 import { ensureSchemaAndSeed, json, mapOrderRow, verifyAdmin, verifyCustomer } from './_utils.js';
+import { buildOrderConfirmationEmail, hasEmailProvider, sendEmail } from './_email.js';
+
+async function getStoreSettings(db) {
+  try {
+    const raw = await db.prepare("SELECT value FROM settings WHERE key = 'store_config'").first('value');
+    return raw ? JSON.parse(raw) : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+async function trySendOrderEmail(env, orderObj) {
+  const email = String(orderObj.email || '').trim();
+  if (!email || !hasEmailProvider(env)) return { sent: false };
+  try {
+    const settings = await getStoreSettings(env.DB);
+    const mail = buildOrderConfirmationEmail(orderObj, settings);
+    await sendEmail(env, {
+      to: email,
+      name: orderObj.customerName,
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
+      attachments: mail.attachments
+    });
+    return { sent: true, to: email };
+  } catch (_) {
+    return { sent: false };
+  }
+}
 
 export async function onRequestGet({ request, env }) {
   if (!env || !env.DB) return json({ error: 'D1 not bound' }, 503);
@@ -36,6 +66,9 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Missing required order fields' }, 400);
   }
 
+  const customer = await verifyCustomer(request, env).catch(() => null);
+  const email = String(body.email || (customer && customer.email) || '').trim().slice(0, 120);
+
   const orderId = `TC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
   const addrDetails = body.addressDetails && typeof body.addressDetails === 'object' ? body.addressDetails : {};
   await env.DB.prepare(`
@@ -45,7 +78,7 @@ export async function onRequestPost({ request, env }) {
     orderId,
     String(body.customerName).slice(0, 120),
     String(body.phone).slice(0, 40),
-    String(body.email || '').slice(0, 120),
+    email,
     String(body.address).slice(0, 500),
     JSON.stringify(addrDetails),
     String(body.paymentMethod || 'COD').slice(0, 40),
@@ -56,7 +89,25 @@ export async function onRequestPost({ request, env }) {
     Number(body.total || 0)
   ).run();
 
-  return json({ ok: true, order: { id: orderId, status: 'Pending' } }, 201);
+  const orderObj = {
+    id: orderId,
+    customerName: String(body.customerName),
+    phone: String(body.phone),
+    email,
+    address: String(body.address),
+    addressDetails: addrDetails,
+    paymentMethod: String(body.paymentMethod || 'COD'),
+    items: body.items,
+    subtotal: Number(body.subtotal || 0),
+    discount: Number(body.discount || 0),
+    shipping: Number(body.shipping || 0),
+    total: Number(body.total || 0),
+    status: 'Order Received',
+    createdAt: new Date().toISOString()
+  };
+
+  const mailRes = await trySendOrderEmail(env, orderObj);
+  return json({ ok: true, order: { id: orderId, status: 'Pending' }, emailSent: mailRes.sent, emailRecipient: mailRes.to || '' }, 201);
 }
 
 export async function onRequestPatch({ request, env }) {
@@ -66,8 +117,20 @@ export async function onRequestPatch({ request, env }) {
   const body = await request.json();
   if (!body.id || !body.status) return json({ error: 'Missing order id or status' }, 400);
 
+  const nextStatus = String(body.status);
   await env.DB.prepare('UPDATE orders SET status = ? WHERE id = ?')
-    .bind(String(body.status), String(body.id))
+    .bind(nextStatus, String(body.id))
     .run();
-  return json({ ok: true });
+
+  let mailRes = { sent: false };
+  if (['Confirmed', 'Packed', 'Shipped', 'Delivered'].includes(nextStatus)) {
+    const row = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(String(body.id)).first();
+    if (row) {
+      const mapped = mapOrderRow(row);
+      mapped.status = nextStatus;
+      mailRes = await trySendOrderEmail(env, mapped);
+    }
+  }
+
+  return json({ ok: true, emailSent: mailRes.sent, emailRecipient: mailRes.to || '' });
 }

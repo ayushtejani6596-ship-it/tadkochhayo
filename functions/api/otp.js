@@ -5,6 +5,7 @@ import {
   json,
   verifyPassword
 } from './_utils.js';
+import { hasEmailProvider, sendEmail } from './_email.js';
 
 const LOWERCASE_EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
 const NAME_WORDS_RE = /^[A-Za-z]+(?:\s+[A-Za-z]+)*$/;
@@ -33,79 +34,11 @@ function buildOtpEmailHtml(name, otp) {
   </div>`;
 }
 
-function hasEmailProvider(env) {
-  return Boolean(env.RESEND_API_KEY || env.BREVO_API_KEY || env.EMAIL_WEBHOOK_URL);
-}
-
 async function sendEmailOtp(env, { name, email, otp }) {
   const subject = `${otp} is your Tadko Chhayo verification OTP`;
   const html = buildOtpEmailHtml(name, otp);
   const text = `Namaste ${name || 'Guest'}, your Tadko Chhayo verification OTP is ${otp}. Valid for 5 minutes.`;
-
-  if (env.RESEND_API_KEY) {
-    const fromEmail = env.RESEND_FROM_EMAIL || 'Tadko Chhayo <noreply@tadkochhayo.com>';
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ from: fromEmail, to: [email], subject, html, text })
-    });
-    if (!res.ok) {
-      const errBody = await res.text().catch(() => '');
-      throw new Error(`Email service error (Resend): ${errBody || res.status}`);
-    }
-    return { ok: true, provider: 'resend' };
-  }
-
-  if (env.BREVO_API_KEY) {
-    const senderEmail = env.BREVO_SENDER_EMAIL || 'hello@tadkochhayo.com';
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: {
-        'api-key': env.BREVO_API_KEY,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        sender: { name: 'Tadko Chhayo', email: senderEmail },
-        to: [{ email, name: name || email }],
-        subject,
-        htmlContent: html,
-        textContent: text
-      })
-    });
-    if (!res.ok) {
-      const errBody = await res.text().catch(() => '');
-      throw new Error(`Email service error (Brevo): ${errBody || res.status}`);
-    }
-    return { ok: true, provider: 'brevo' };
-  }
-
-  if (env.EMAIL_WEBHOOK_URL) {
-    const res = await fetch(env.EMAIL_WEBHOOK_URL, {
-      method: 'POST',
-      redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        secret: env.EMAIL_WEBHOOK_SECRET || '',
-        to: email,
-        subject,
-        html,
-        text
-      })
-    });
-    const bodyText = await res.text().catch(() => '');
-    if (!res.ok) {
-      throw new Error(`Email webhook failed (${res.status})`);
-    }
-    if (bodyText && /<!doctype|<html/i.test(bodyText)) {
-      throw new Error('Google Apps Script webhook returned an HTML error page. Check Web App access = Anyone and re-authorize.');
-    }
-    return { ok: true, provider: 'gmail_webhook' };
-  }
-
-  return { ok: false };
+  return await sendEmail(env, { to: email, name, subject, html, text });
 }
 
 function getTwoFactorApiKey(env) {

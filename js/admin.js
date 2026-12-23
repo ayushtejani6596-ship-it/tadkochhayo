@@ -830,11 +830,15 @@
       const sel = e.target.closest('[data-order-status]');
       if (!sel) return;
       try {
-        await window.TadkoAPI.updateOrderStatus(sel.dataset.orderStatus, sel.value);
+        const res = await window.TadkoAPI.updateOrderStatus(sel.dataset.orderStatus, sel.value);
         const ord = state.orders.find((o) => String(o.id) === String(sel.dataset.orderStatus));
         if (ord) ord.status = sel.value;
         renderOverview();
-        toast(`Order updated to ${sel.value}`);
+        if (res && res.emailSent && res.emailRecipient) {
+          toast(`Order updated to ${sel.value} • Email + PDF sent to ${res.emailRecipient}`);
+        } else {
+          toast(`Order updated to ${sel.value}`);
+        }
       } catch (err) {
         toast(err.message || 'Could not update status');
       }

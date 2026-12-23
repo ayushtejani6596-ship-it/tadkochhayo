@@ -2417,6 +2417,12 @@
         const res = await window.TadkoAPI.placeOrder(payload);
         const orderId = (res.order && res.order.id) || `TC-${Date.now()}`;
         document.getElementById('confirmed-order-id').textContent = orderId;
+        const noteEl = document.querySelector('#order-success-view .success-note');
+        if (noteEl) {
+          noteEl.textContent = res.emailSent && res.emailRecipient
+            ? `Thank you for shopping with Tadko Chhayo. Order summary & Invoice PDF have been emailed to ${res.emailRecipient}.`
+            : 'Thank you for shopping with Tadko Chhayo. Our boutique team will confirm dispatch shortly.';
+        }
 
         if (state.customer && document.getElementById('co-save-address')?.checked) {
           const existing = [...(state.customer.savedAddresses || [])];

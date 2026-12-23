@@ -12,13 +12,19 @@ Pick **any ONE** of these 3 free options and add the variable in **Cloudflare Da
 ```javascript
 function doPost(e) {
   var data = JSON.parse(e.postData.contents);
-  MailApp.sendEmail({
+  var mailOpts = {
     to: data.to,
     subject: data.subject,
     htmlBody: data.html,
     body: data.text,
     name: 'Tadko Chhayo'
-  });
+  };
+  if (data.attachments && data.attachments.length) {
+    mailOpts.attachments = data.attachments.map(function (a) {
+      return Utilities.newBlob(Utilities.base64Decode(a.content), a.type || 'application/pdf', a.filename);
+    });
+  }
+  MailApp.sendEmail(mailOpts);
   return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
 }
 ```
