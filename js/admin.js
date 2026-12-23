@@ -269,7 +269,7 @@
             </div>
           </div>
           <div class="order-items">${itemsHtml}</div>
-          <div class="order-meta">Payment: ${esc(o.paymentMethod)} • Address: ${esc(o.address)}</div>
+          <div class="order-meta">Payment: ${esc(o.paymentMethod)}${d.razorpayPaymentId ? ` (Txn: <code>${esc(d.razorpayPaymentId)}</code>)` : ''} • Address: ${esc(o.address)}</div>
         </div>
       `;
     }).join('');

@@ -615,6 +615,23 @@
     }
   }
 
+  function updateCheckoutButtonLabel() {
+    const form = document.getElementById('checkout-form');
+    const submitBtn = document.getElementById('place-order-submit');
+    if (!form || !submitBtn) return;
+    const checkedRadio = form.querySelector('input[name="paymentMethod"]:checked');
+    const method = checkedRadio ? checkedRadio.value : 'RAZORPAY';
+    document.querySelectorAll('#co-payment-methods .pay-opt-card').forEach((lbl) => {
+      lbl.classList.toggle('is-active', Boolean(checkedRadio && lbl.contains(checkedRadio)));
+    });
+    const total = getBagTotals().total;
+    if (method === 'RAZORPAY') {
+      submitBtn.textContent = `Pay ${formatINR(total)} via Razorpay`;
+    } else {
+      submitBtn.textContent = `Place Royal Order (${formatINR(total)})`;
+    }
+  }
+
   function applyAddressToCheckout(addr) {
     const form = document.getElementById('checkout-form');
     if (!form || !addr) return;
@@ -680,6 +697,7 @@
     if (def && !form.pincode.value && !form.flatNo.value) {
       applyAddressToCheckout(def);
     }
+    updateCheckoutButtonLabel();
   }
 
   // =========================================================
@@ -2347,6 +2365,59 @@
       document.getElementById('bag-items-view').hidden = false;
     });
 
+    document.getElementById('co-payment-methods')?.addEventListener('change', (e) => {
+      const radio = e.target.closest('input[name="paymentMethod"]');
+      if (!radio) return;
+      document.querySelectorAll('#co-payment-methods .pay-opt-card').forEach((lbl) => {
+        lbl.classList.toggle('is-active', lbl.contains(radio));
+      });
+      updateCheckoutButtonLabel();
+    });
+
+    function finalizeOrderSuccess(res, payload, meta) {
+      const orderId = (res.order && res.order.id) || `TC-${Date.now()}`;
+      const payId = res.order && res.order.paymentId ? ` • Payment ID: ${res.order.paymentId}` : '';
+      document.getElementById('confirmed-order-id').textContent = `${orderId}${payId}`;
+      const noteEl = document.querySelector('#order-success-view .success-note');
+      if (noteEl) {
+        noteEl.textContent = res.emailSent && res.emailRecipient
+          ? `Thank you for shopping with Tadko Chhayo. Order summary & Invoice PDF have been emailed to ${res.emailRecipient}.`
+          : 'Thank you for shopping with Tadko Chhayo. Our boutique team will confirm dispatch shortly.';
+      }
+
+      if (state.customer && document.getElementById('co-save-address')?.checked) {
+        const existing = [...(state.customer.savedAddresses || [])];
+        const already = existing.some((a) => a.pincode === meta.pincode && a.flatNo.toLowerCase() === meta.flatNo.toLowerCase());
+        if (!already) {
+          const addrObj = {
+            id: `addr_${Date.now()}`,
+            label: meta.orderFor === 'other' ? 'Recipient' : 'Home',
+            ...meta.addressDetails,
+            isDefault: existing.length === 0
+          };
+          existing.unshift(addrObj);
+          window.TadkoAPI.saveCustomerAddresses(existing).then((u) => {
+            if (u) state.customer = u;
+          }).catch(() => {});
+        }
+      }
+
+      const num = (state.settings.whatsappNumber || '916356095706').replace(/\D/g, '');
+      const itemsText = payload.items.map((i) => `• ${i.name} (${i.size}) x${i.qty} = ${formatINR(i.price * i.qty)}`).join('\n');
+      const waText = encodeURIComponent(
+        `Namaste Tadko Chhayo! New Order ${orderId}\nOrder For: ${meta.orderFor === 'other' ? 'Someone Else' : 'Self'}\nName: ${payload.customerName}\nPhone: ${payload.phone}${meta.altPhone ? `\nAlt Phone: ${meta.altPhone}` : ''}\nItems:\n${itemsText}\nTotal: ${formatINR(payload.total)}\nPayment: ${res.order?.paymentId ? `Razorpay Paid (${res.order.paymentId})` : payload.paymentMethod}\nAddress: ${payload.address}`
+      );
+      document.getElementById('confirm-wa-link').href = `https://wa.me/${num}?text=${waText}`;
+
+      state.bag = [];
+      state.appliedPromo = null;
+      saveJson(BAG_KEY, []);
+      updateCounts();
+      meta.form.reset();
+      meta.form.hidden = true;
+      document.getElementById('order-success-view').hidden = false;
+    }
+
     document.getElementById('checkout-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (state.bag.length === 0) return;
@@ -2364,6 +2435,7 @@
       const flatNo = String(fd.get('flatNo') || '').trim();
       const societyName = String(fd.get('societyName') || '').trim();
       const landmark = String(fd.get('landmark') || '').trim();
+      const paymentMethod = String(fd.get('paymentMethod') || 'RAZORPAY');
 
       if (customerName.length < 2 || !/^[A-Za-z ]+$/.test(customerName)) {
         showToast('Enter a valid name (letters and spaces only).');
@@ -2384,7 +2456,7 @@
 
       const submitBtn = document.getElementById('place-order-submit');
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Placing Order...';
+      submitBtn.textContent = paymentMethod === 'RAZORPAY' ? 'Starting Secure Payment...' : 'Placing Order...';
 
       const totals = getBagTotals();
       const addressDetails = {
@@ -2408,7 +2480,8 @@
         email: fd.get('email') || (state.customer?.email || ''),
         address: fullAddress,
         addressDetails,
-        paymentMethod: fd.get('paymentMethod') || 'COD',
+        promoCode: state.appliedPromo ? state.appliedPromo.code : '',
+        paymentMethod,
         items: state.bag.map((item) => ({
           productId: item.productId,
           name: item.name,
@@ -2422,53 +2495,81 @@
         total: totals.total
       };
 
+      const meta = { addressDetails, pincode, flatNo, orderFor, altPhone, form };
+
+      if (paymentMethod === 'RAZORPAY') {
+        try {
+          if (typeof window.Razorpay !== 'function') {
+            throw new Error('Razorpay payment window is still loading. Please try again in a moment.');
+          }
+          const rzpInit = await window.TadkoAPI.createRazorpayOrder(payload);
+          const options = {
+            key: rzpInit.keyId,
+            amount: rzpInit.amount,
+            currency: rzpInit.currency || 'INR',
+            name: 'Tadko Chhayo',
+            description: `Royal Order ${rzpInit.receipt}`,
+            image: 'https://www.tadkochhayo.com/assets/favicon.png',
+            order_id: rzpInit.razorpayOrderId,
+            prefill: {
+              name: customerName,
+              email: payload.email || '',
+              contact: phone
+            },
+            theme: { color: '#7a0c16' },
+            handler: async (rzpResponse) => {
+              submitBtn.disabled = true;
+              submitBtn.textContent = 'Verifying Payment...';
+              try {
+                const verRes = await window.TadkoAPI.verifyRazorpayPayment({
+                  razorpay_order_id: rzpResponse.razorpay_order_id,
+                  razorpay_payment_id: rzpResponse.razorpay_payment_id,
+                  razorpay_signature: rzpResponse.razorpay_signature,
+                  orderPayloadToken: rzpInit.orderPayloadToken
+                });
+                finalizeOrderSuccess(verRes, payload, meta);
+                showToast('Payment verified & Order confirmed!');
+              } catch (verErr) {
+                showToast(verErr.message || 'Payment verification error. Contact support if debited.');
+              } finally {
+                submitBtn.disabled = false;
+                updateCheckoutButtonLabel();
+              }
+            },
+            modal: {
+              ondismiss: () => {
+                submitBtn.disabled = false;
+                updateCheckoutButtonLabel();
+                showToast('Payment cancelled. You can retry or pick Cash on Delivery.');
+              }
+            }
+          };
+
+          const rzp = new window.Razorpay(options);
+          rzp.on('payment.failed', (failResp) => {
+            submitBtn.disabled = false;
+            updateCheckoutButtonLabel();
+            const desc = failResp?.error?.description || 'Payment failed. Please try again or use COD.';
+            showToast(desc);
+          });
+          rzp.open();
+          return;
+        } catch (err) {
+          showToast(err.message || 'Could not start Razorpay checkout.');
+          submitBtn.disabled = false;
+          updateCheckoutButtonLabel();
+          return;
+        }
+      }
+
       try {
         const res = await window.TadkoAPI.placeOrder(payload);
-        const orderId = (res.order && res.order.id) || `TC-${Date.now()}`;
-        document.getElementById('confirmed-order-id').textContent = orderId;
-        const noteEl = document.querySelector('#order-success-view .success-note');
-        if (noteEl) {
-          noteEl.textContent = res.emailSent && res.emailRecipient
-            ? `Thank you for shopping with Tadko Chhayo. Order summary & Invoice PDF have been emailed to ${res.emailRecipient}.`
-            : 'Thank you for shopping with Tadko Chhayo. Our boutique team will confirm dispatch shortly.';
-        }
-
-        if (state.customer && document.getElementById('co-save-address')?.checked) {
-          const existing = [...(state.customer.savedAddresses || [])];
-          const already = existing.some((a) => a.pincode === pincode && a.flatNo.toLowerCase() === flatNo.toLowerCase());
-          if (!already) {
-            const addrObj = {
-              id: `addr_${Date.now()}`,
-              label: orderFor === 'other' ? 'Recipient' : 'Home',
-              ...addressDetails,
-              isDefault: existing.length === 0
-            };
-            existing.unshift(addrObj);
-            window.TadkoAPI.saveCustomerAddresses(existing).then((u) => {
-              if (u) state.customer = u;
-            }).catch(() => {});
-          }
-        }
-
-        const num = (state.settings.whatsappNumber || '916356095706').replace(/\D/g, '');
-        const itemsText = payload.items.map((i) => `• ${i.name} (${i.size}) x${i.qty} = ${formatINR(i.price * i.qty)}`).join('\n');
-        const waText = encodeURIComponent(
-          `Namaste Tadko Chhayo! New Order ${orderId}\nOrder For: ${orderFor === 'other' ? 'Someone Else' : 'Self'}\nName: ${payload.customerName}\nPhone: ${payload.phone}${altPhone ? `\nAlt Phone: ${altPhone}` : ''}\nItems:\n${itemsText}\nTotal: ${formatINR(payload.total)}\nPayment: ${payload.paymentMethod}\nAddress: ${payload.address}`
-        );
-        document.getElementById('confirm-wa-link').href = `https://wa.me/${num}?text=${waText}`;
-
-        state.bag = [];
-        state.appliedPromo = null;
-        saveJson(BAG_KEY, []);
-        updateCounts();
-        form.reset();
-        form.hidden = true;
-        document.getElementById('order-success-view').hidden = false;
+        finalizeOrderSuccess(res, payload, meta);
       } catch (err) {
         showToast(err.message || 'Could not place order. Please try again.');
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Place Royal Order';
+        updateCheckoutButtonLabel();
       }
     });
 

@@ -21,6 +21,7 @@ import {
 } from './functions/api/admin/categories.js';
 import { onRequestPut as settingsPut } from './functions/api/admin/settings.js';
 import { onRequestGet as customersGet } from './functions/api/admin/customers.js';
+import { onRequestGet as razorpayGet, onRequestPost as razorpayPost } from './functions/api/payment/razorpay.js';
 import { json } from './functions/api/_utils.js';
 
 export default {
@@ -71,6 +72,11 @@ export default {
 
       if (path === '/api/admin/settings' && method === 'PUT') return await settingsPut(context);
       if (path === '/api/admin/customers' && method === 'GET') return await customersGet(context);
+
+      if (path === '/api/payment/razorpay') {
+        if (method === 'GET') return await razorpayGet(context);
+        if (method === 'POST') return await razorpayPost(context);
+      }
 
       if (path.startsWith('/api/')) {
         return json({ error: 'Not found' }, 404);

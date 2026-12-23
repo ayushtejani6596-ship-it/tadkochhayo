@@ -10,7 +10,7 @@ async function getStoreSettings(db) {
   }
 }
 
-async function trySendOrderEmail(env, orderObj) {
+export async function trySendOrderEmail(env, orderObj) {
   const email = String(orderObj.email || '').trim();
   if (!email || !hasEmailProvider(env)) return { sent: false };
   try {

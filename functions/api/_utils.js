@@ -33,7 +33,14 @@ async function signPayload(payloadB64, secret) {
   return toBase64Url(new Uint8Array(sig));
 }
 
-async function verifySignedToken(token, env) {
+export async function createObjectToken(env, payloadObj, ttlMs = 1000 * 60 * 30) {
+  const payload = Object.assign({}, payloadObj, { exp: Date.now() + ttlMs });
+  const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const sig = await signPayload(payloadB64, getSecret(env));
+  return `${payloadB64}.${sig}`;
+}
+
+export async function verifySignedToken(token, env) {
   const parts = String(token || '').split('.');
   if (parts.length !== 2) return null;
   const [payloadB64, providedSig] = parts;

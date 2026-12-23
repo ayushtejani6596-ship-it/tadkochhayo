@@ -354,6 +354,7 @@
       if (mode === 'd1') {
         return await apiFetch('/api/orders', {
           method: 'POST',
+          useCustomerToken: true,
           body: JSON.stringify(orderPayload)
         });
       }
@@ -367,6 +368,34 @@
       local.orders.unshift(newOrder);
       writeLocalStore(local);
       return { ok: true, order: newOrder };
+    },
+
+    async getRazorpayStatus() {
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        return await apiFetch('/api/payment/razorpay', { method: 'GET', cache: 'no-store' });
+      }
+      return { ok: true, configured: false, mode: 'unconfigured' };
+    },
+
+    async createRazorpayOrder(orderPayload) {
+      const mode = await this.getMode();
+      if (mode !== 'd1') {
+        throw new Error('Online Razorpay checkout requires live Cloudflare hosting with API keys.');
+      }
+      return await apiFetch('/api/payment/razorpay', {
+        method: 'POST',
+        useCustomerToken: true,
+        body: JSON.stringify({ action: 'create_order', ...orderPayload })
+      });
+    },
+
+    async verifyRazorpayPayment(verifyPayload) {
+      return await apiFetch('/api/payment/razorpay', {
+        method: 'POST',
+        useCustomerToken: true,
+        body: JSON.stringify({ action: 'verify', ...verifyPayload })
+      });
     },
 
     // =========================================================

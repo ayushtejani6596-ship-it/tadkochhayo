@@ -13,7 +13,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/store.css?v=15" />
+  <link rel="stylesheet" href="css/store.css?v=16" />
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 </head>
 <body>
   <!-- Top Utility Bar + Announcement -->
@@ -1081,14 +1082,32 @@
           <input type="email" name="email" id="co-email" placeholder="you@example.com" />
         </label>
 
-        <label class="field">
-          <span>Payment Preference</span>
-          <select name="paymentMethod">
-            <option value="COD">Cash on Delivery (COD)</option>
-            <option value="UPI">UPI / Bank Transfer</option>
-            <option value="WhatsApp">Confirm on WhatsApp</option>
-          </select>
-        </label>
+        <div class="field" style="margin-bottom:10px;">
+          <span>Payment Method *</span>
+          <div class="payment-method-cards" id="co-payment-methods">
+            <label class="pay-opt-card is-active">
+              <input type="radio" name="paymentMethod" value="RAZORPAY" checked />
+              <div>
+                <strong>Pay Online (Razorpay)</strong>
+                <small>UPI (GPay, PhonePe, Paytm), Cards, NetBanking • Instant Confirmation</small>
+              </div>
+            </label>
+            <label class="pay-opt-card">
+              <input type="radio" name="paymentMethod" value="COD" />
+              <div>
+                <strong>Cash on Delivery (COD)</strong>
+                <small>Pay when your ethnic parcel arrives</small>
+              </div>
+            </label>
+            <label class="pay-opt-card">
+              <input type="radio" name="paymentMethod" value="WhatsApp" />
+              <div>
+                <strong>Confirm on WhatsApp</strong>
+                <small>Place order &amp; complete payment via Boutique WhatsApp</small>
+              </div>
+            </label>
+          </div>
+        </div>
 
         <label class="check-inline" style="margin-bottom:10px;">
           <input type="checkbox" id="co-save-address" checked />
@@ -1098,7 +1117,7 @@
         <div class="checkout-total-pill">
           Order Total: <strong id="checkout-total-display">₹0</strong>
         </div>
-        <button type="submit" class="btn-maroon full-w" id="place-order-submit">Place Royal Order</button>
+        <button type="submit" class="btn-maroon full-w" id="place-order-submit">Pay Securely via Razorpay</button>
       </form>
 
       <!-- Order Success View -->
@@ -1159,8 +1178,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/catalog-seed.js?v=15"></script>
-  <script src="js/api.js?v=15"></script>
-  <script src="js/store.js?v=15"></script>
+  <script src="js/catalog-seed.js?v=16"></script>
+  <script src="js/api.js?v=16"></script>
+  <script src="js/store.js?v=16"></script>
 </body>
 </html>
