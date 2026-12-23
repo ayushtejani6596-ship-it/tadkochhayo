@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#6e0a14" />
+  <title>Contact Us — Tadko Chhayo | tadkochhayo.com</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/store.css?v=15" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-main container">
+      <a href="index.html" class="brand-link">
+        <span class="brand-logo-wrap"><img src="assets/logo.jpg" alt="Tadko Chhayo" /></span>
+        <span class="brand-text">
+          <span class="brand-title">Tadko Chhayo</span>
+          <span class="brand-sub">The Art of Indian Elegance</span>
+        </span>
+      </a>
+      <a href="index.html" class="btn-outline-maroon">← Back to Store</a>
+    </div>
+  </header>
+
+  <main class="policy-page-main container">
+    <article class="policy-card">
+      <span class="eyebrow">Boutique Concierge</span>
+      <h1>Contact Tadko Chhayo</h1>
+      <p class="policy-updated">We are happy to help with orders, custom sizing, returns &amp; bridal styling.</p>
+
+      <div class="contact-grid">
+        <div class="contact-box">
+          <h3>Customer Care Desk</h3>
+          <p><strong>Brand Name:</strong> Tadko Chhayo (Women's Ethnic Wear)</p>
+          <p><strong>Website:</strong> <a href="https://www.tadkochhayo.com" style="color:var(--crimson);font-weight:600;">https://www.tadkochhayo.com</a></p>
+          <p><strong>Email Support:</strong> <a href="mailto:hello@tadkochhayo.com" style="color:var(--crimson);font-weight:600;">hello@tadkochhayo.com</a></p>
+          <p><strong>Phone / WhatsApp:</strong> <a href="https://wa.me/916356095706" target="_blank" rel="noopener" style="color:var(--crimson);font-weight:600;">+91 63560 95706</a></p>
+          <p><strong>Working Hours:</strong> Monday – Saturday, 10:00 AM to 7:00 PM IST</p>
+          <p><strong>Location:</strong> Gujarat, India</p>
+        </div>
+
+        <form class="contact-box" id="contact-quick-form">
+          <h3>Send a Quick Message</h3>
+          <label class="field">
+            <span>Your Name *</span>
+            <input type="text" id="cq-name" required placeholder="e.g. Meera Jadeja" />
+          </label>
+          <label class="field">
+            <span>Order ID / Subject</span>
+            <input type="text" id="cq-subject" placeholder="e.g. Size inquiry or TC-2026-XXXX" />
+          </label>
+          <label class="field">
+            <span>Message *</span>
+            <textarea id="cq-msg" rows="3" required placeholder="How can we help you today?"></textarea>
+          </label>
+          <button type="submit" class="btn-maroon full-w">Send on WhatsApp →</button>
+        </form>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-bottom">
+      <div class="container footer-bottom-inner">
+        <span>&copy; 2026 TADKO CHHAYO. All Rights Reserved.</span>
+        <span style="display:flex;gap:14px;flex-wrap:wrap;">
+          <a href="privacy-policy.html">Privacy Policy</a>
+          <a href="terms.html">Terms &amp; Conditions</a>
+          <a href="shipping-policy.html">Shipping Policy</a>
+          <a href="refund-policy.html">Return &amp; Refund Policy</a>
+          <a href="contact.html">Contact Us</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('contact-quick-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = document.getElementById('cq-name').value.trim();
+      var subj = document.getElementById('cq-subject').value.trim();
+      var msg = document.getElementById('cq-msg').value.trim();
+      var txt = encodeURIComponent('Namaste Tadko Chhayo!\nName: ' + name + (subj ? '\nRef: ' + subj : '') + '\nMessage: ' + msg);
+      window.open('https://wa.me/916356095706?text=' + txt, '_blank', 'noopener');
+    });
+  </script>
+</body>
+</html>

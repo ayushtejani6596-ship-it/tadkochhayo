@@ -1149,6 +1149,15 @@
     addBtn.disabled = p.availability === 'out_of_stock';
     addBtn.textContent = p.availability === 'out_of_stock' ? 'Currently Out of Stock' : 'Add to Bag';
 
+    const retNote = document.getElementById('pm-return-note');
+    if (retNote) {
+      if (Number(p.price || 0) <= 3000) {
+        retNote.innerHTML = '✓ <strong>7-Day Easy Return &amp; Size Exchange</strong> eligible (items up to ₹3,000). <a href="refund-policy.html">View Return Policy</a>';
+      } else {
+        retNote.innerHTML = '✦ <strong>Couture Policy (Above ₹3,000):</strong> Exchange / replacement applicable on damaged or wrong item within 48 hrs. <a href="refund-policy.html">Read Policy</a>';
+      }
+    }
+
     document.getElementById('size-guide-box').hidden = true;
     document.getElementById('pm-media-stage').classList.remove('is-zoomed');
     addRecentlyViewed(p.id);

@@ -3746,3 +3746,115 @@ a {
     display: none !important;
   }
 }
+
+/* =========================================================
+   Standalone Policy Pages & Product Return Note
+   ========================================================= */
+.policy-page-main {
+  padding-top: clamp(28px, 4vw, 48px);
+  padding-bottom: clamp(40px, 6vw, 68px);
+}
+
+.policy-card {
+  max-width: 860px;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid var(--border-gold);
+  border-radius: 18px;
+  padding: clamp(22px, 4vw, 40px);
+  box-shadow: var(--shadow-sm);
+}
+
+.policy-card h1 {
+  font-family: 'Cinzel', serif;
+  color: var(--crimson-deep);
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  margin: 6px 0 4px;
+}
+
+.policy-updated {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-gold);
+  margin-bottom: 18px;
+}
+
+.policy-card h2 {
+  font-family: 'Cinzel', serif;
+  color: var(--crimson);
+  font-size: 1.06rem;
+  margin: 20px 0 8px;
+}
+
+.policy-card p,
+.policy-card li {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
+.policy-card ul {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.policy-highlight-box {
+  background: var(--gold-pale);
+  border: 1px solid var(--border-gold);
+  border-left: 4px solid var(--crimson);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  font-size: 0.9rem;
+  color: var(--crimson-deep);
+}
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 10px;
+}
+
+.contact-box {
+  background: var(--ivory-warm);
+  border: 1px solid var(--border-gold);
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.contact-box h3 {
+  font-family: 'Cinzel', serif;
+  color: var(--crimson);
+  font-size: 1.05rem;
+  margin-bottom: 4px;
+}
+
+.pm-return-note {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--ivory-warm);
+  border: 1px solid var(--border-gold);
+  font-size: 0.78rem;
+  color: var(--crimson-deep);
+  line-height: 1.45;
+}
+
+.pm-return-note a {
+  color: var(--crimson);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+@media (max-width: 720px) {
+  .contact-grid {
+    grid-template-columns: 1fr;
+  }
+}
