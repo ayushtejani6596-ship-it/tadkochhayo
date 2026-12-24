@@ -293,9 +293,7 @@ a {
 }
 
 .auth-header-group[hidden],
-.account-pill[hidden],
-.track-order-pill[hidden],
-.ed-nav-link[hidden] {
+.account-pill[hidden] {
   display: none !important;
 }
 
@@ -3351,8 +3349,8 @@ a {
 }
 
 .auth-modal-card.is-account-hub {
-  max-width: 720px;
-  width: min(95vw, 720px);
+  max-width: 780px;
+  width: min(95vw, 780px);
 }
 
 .profile-summary {
@@ -4094,70 +4092,25 @@ a {
   color: #b91c1c;
 }
 
-/* Header Track Order Pill */
-.track-order-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--gold-pale);
+/* Embedded Track Order inside Order History */
+.hub-rail-box {
+  background: var(--ivory-warm);
   border: 1px solid var(--border-gold);
-  color: var(--crimson);
-  font-size: 0.78rem;
-  font-weight: 700;
-  white-space: nowrap;
-  transition: all 0.18s ease;
-}
-
-.track-order-pill:hover {
-  background: var(--crimson);
-  color: var(--gold-light);
-  border-color: var(--crimson);
-}
-
-@media (max-width: 600px) {
-  .track-order-pill {
-    padding: 5px 9px;
-    font-size: 0.72rem;
-  }
-}
-
-/* Track Order Modal & Rajwadi Express Rail Gadi */
-.track-modal-card {
-  max-width: 780px;
-}
-
-.track-quick-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.track-quick-pill {
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--border-gold);
-  background: #fff;
-  color: var(--crimson-deep);
-  font-size: 0.74rem;
-  font-weight: 700;
-  transition: all 0.16s ease;
-}
-
-.track-quick-pill:hover,
-.track-quick-pill.is-active {
-  background: var(--crimson);
-  color: var(--gold-light);
-  border-color: var(--crimson);
+  border-radius: 14px;
+  padding: 12px 14px;
 }
 
 .track-search-bar {
   display: grid;
-  grid-template-columns: 1fr 1.2fr auto;
+  grid-template-columns: 1fr auto;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+}
+
+.my-order-card.is-tracking {
+  border-color: var(--crimson);
+  background: #fffaf0;
+  box-shadow: 0 3px 10px rgba(122, 12, 22, 0.1);
 }
 
 .track-search-bar input {

@@ -294,9 +294,6 @@
     const footerLink = document.getElementById('footer-account-link');
     const ddName = document.getElementById('dd-user-name');
     const ddEmail = document.getElementById('dd-user-email');
-    const headerTrackBtn = document.getElementById('header-track-btn');
-    const navTrackBtn = document.getElementById('nav-track-order-btn');
-    const footerTrackItem = document.getElementById('footer-track-item');
 
     if (state.customer) {
       const firstName = String(state.customer.name || 'Account').split(' ')[0];
@@ -307,9 +304,6 @@
       if (ddName) ddName.textContent = state.customer.name || 'Customer';
       if (ddEmail) ddEmail.textContent = state.customer.email || '';
       if (footerLink) footerLink.textContent = `My Account (${firstName})`;
-      if (headerTrackBtn) headerTrackBtn.hidden = false;
-      if (navTrackBtn) navTrackBtn.hidden = false;
-      if (footerTrackItem) footerTrackItem.hidden = false;
     } else {
       authGroup.hidden = false;
       if (menuWrap) menuWrap.hidden = true;
@@ -317,9 +311,6 @@
       const dd = document.getElementById('account-dropdown');
       if (dd) dd.hidden = true;
       if (footerLink) footerLink.textContent = 'Sign Up / Sign In';
-      if (headerTrackBtn) headerTrackBtn.hidden = true;
-      if (navTrackBtn) navTrackBtn.hidden = true;
-      if (footerTrackItem) footerTrackItem.hidden = true;
     }
   }
 
@@ -415,7 +406,7 @@
     }
   }
 
-  function openAuthModal(promptText, defaultTab = 'signin', hubTab = 'orders') {
+  function openAuthModal(promptText, defaultTab = 'signin', hubTab = 'orders', focusOrderId = '') {
     const modalCard = document.getElementById('auth-modal-card');
     const profileView = document.getElementById('auth-profile-view');
     const formsView = document.getElementById('auth-forms-view');
@@ -449,7 +440,7 @@
       switchHubTab(hubTab || 'orders');
       renderSavedAddressesList();
       populateProfileForm();
-      loadMyOrders();
+      loadMyOrders(focusOrderId);
       window.TadkoAPI.refreshCustomerProfile().then((fresh) => {
         if (fresh) {
           state.customer = fresh;
@@ -528,22 +519,33 @@
     openOverlay('cust-invoice-modal');
   }
 
-  async function loadMyOrders() {
+  async function loadMyOrders(focusOrderId = '') {
     const listEl = document.getElementById('my-orders-list');
+    const stageEl = document.getElementById('rail-tracker-stage');
+    const idInput = document.getElementById('track-order-id');
+    const errEl = document.getElementById('track-order-error');
     if (!listEl || !state.customer) return;
+    if (errEl) errEl.hidden = true;
     listEl.innerHTML = '<p class="my-orders-empty">Loading your orders...</p>';
     try {
       const orders = await window.TadkoAPI.getMyOrders();
       state.myOrders = orders;
       if (!orders.length) {
         listEl.innerHTML = '<p class="my-orders-empty">No orders placed with this account yet.</p>';
+        if (stageEl && !focusOrderId) stageEl.hidden = true;
+        if (focusOrderId) {
+          if (idInput) idInput.value = focusOrderId;
+          runTrackOrderLookup(focusOrderId);
+        }
         return;
       }
+      const tracked = (focusOrderId && orders.find((o) => String(o.id).toUpperCase() === String(focusOrderId).toUpperCase())) || orders[0];
       listEl.innerHTML = orders.map((o) => {
         const cls = o.status === 'Delivered' ? 'is-delivered' : (o.status === 'Cancelled' ? 'is-cancelled' : '');
+        const isTrk = tracked && String(o.id) === String(tracked.id);
         const itemsText = (o.items || []).map((i) => `${esc(i.name)} (${esc(i.size)}) × ${i.qty}`).join(', ');
         return `
-          <div class="my-order-card">
+          <div class="my-order-card ${isTrk ? 'is-tracking' : ''}" data-order-card="${esc(o.id)}">
             <div class="my-order-top">
               <strong>${esc(o.id)}</strong>
               <span class="order-status-chip ${cls}">${esc(o.status)}</span>
@@ -560,6 +562,14 @@
           </div>
         `;
       }).join('');
+      if (tracked) {
+        if (idInput) idInput.value = tracked.id;
+        renderRailTracker(tracked);
+      }
+      if (focusOrderId && !orders.some((o) => String(o.id).toUpperCase() === String(focusOrderId).toUpperCase())) {
+        if (idInput) idInput.value = focusOrderId;
+        runTrackOrderLookup(focusOrderId);
+      }
     } catch (_) {
       listEl.innerHTML = '<p class="my-orders-empty">Could not load order history right now.</p>';
     }
@@ -621,8 +631,8 @@
       }
     });
 
-    document.querySelectorAll('#track-quick-pills .track-quick-pill').forEach((b) => {
-      b.classList.toggle('is-active', String(b.dataset.quickTrackId).toUpperCase() === String(order.id).toUpperCase());
+    document.querySelectorAll('#my-orders-list .my-order-card').forEach((card) => {
+      card.classList.toggle('is-tracking', String(card.dataset.orderCard).toUpperCase() === String(order.id).toUpperCase());
     });
 
     const itemsList = document.getElementById('track-items-list');
@@ -657,7 +667,7 @@
     `;
   }
 
-  async function runTrackOrderLookup(orderId, contact = '') {
+  async function runTrackOrderLookup(orderId) {
     const errEl = document.getElementById('track-order-error');
     const stage = document.getElementById('rail-tracker-stage');
     const btn = document.getElementById('track-order-submit');
@@ -671,12 +681,18 @@
       return;
     }
 
+    const localMatch = (state.myOrders || []).find((o) => String(o.id).toUpperCase() === cleanId.toUpperCase());
+    if (localMatch) {
+      renderRailTracker(localMatch);
+      return;
+    }
+
     if (btn) {
       btn.disabled = true;
       btn.textContent = 'Tracking...';
     }
     try {
-      const order = await window.TadkoAPI.trackOrder(cleanId, contact);
+      const order = await window.TadkoAPI.trackOrder(cleanId);
       renderRailTracker(order);
     } catch (err) {
       if (stage) stage.hidden = true;
@@ -692,57 +708,15 @@
     }
   }
 
-  async function openTrackOrderModal(prefillOrderId = '') {
+  function openTrackOrderModal(prefillOrderId = '') {
     if (!state.customer) {
       requireCustomerForAction(
         { type: 'track', orderId: prefillOrderId },
-        'Please sign in to your account to track your order.'
+        'Please sign in to your account to view Order History & Track Order.'
       );
       return;
     }
-    const idInput = document.getElementById('track-order-id');
-    const contactInput = document.getElementById('track-order-contact');
-    const errEl = document.getElementById('track-order-error');
-    const stage = document.getElementById('rail-tracker-stage');
-    const pillsWrap = document.getElementById('track-quick-pills');
-
-    if (errEl) errEl.hidden = true;
-    if (stage) stage.hidden = true;
-    if (contactInput && !contactInput.value && state.customer?.email) {
-      contactInput.value = state.customer.email;
-    }
-    if (idInput) {
-      idInput.value = prefillOrderId || '';
-    }
-
-    openOverlay('track-order-modal');
-
-    if (state.customer) {
-      try {
-        const orders = state.myOrders.length ? state.myOrders : await window.TadkoAPI.getMyOrders();
-        state.myOrders = orders;
-        if (pillsWrap && orders.length) {
-          pillsWrap.hidden = false;
-          pillsWrap.innerHTML = orders.slice(0, 5).map((o) => `
-            <button type="button" class="track-quick-pill" data-quick-track-id="${esc(o.id)}">${esc(o.id)} (${esc(o.status)})</button>
-          `).join('');
-        } else if (pillsWrap) {
-          pillsWrap.hidden = true;
-        }
-        const targetId = prefillOrderId || (orders[0] && orders[0].id) || '';
-        if (targetId && idInput) {
-          idInput.value = targetId;
-          await runTrackOrderLookup(targetId, contactInput?.value || '');
-        }
-        return;
-      } catch (_) {}
-    } else if (pillsWrap) {
-      pillsWrap.hidden = true;
-    }
-
-    if (prefillOrderId) {
-      await runTrackOrderLookup(prefillOrderId, contactInput?.value || '');
-    }
+    openAuthModal('', 'signin', 'orders', prefillOrderId);
   }
 
   function addRecentlyViewed(productId) {
@@ -1644,8 +1618,6 @@
     if (storyModal) storyModal.hidden = true;
     const invModal = document.getElementById('cust-invoice-modal');
     if (invModal) invModal.hidden = true;
-    const trackModal = document.getElementById('track-order-modal');
-    if (trackModal) trackModal.hidden = true;
     closeAccountDropdown();
     document.getElementById('wishlist-drawer').hidden = true;
     document.getElementById('bag-drawer').hidden = true;
@@ -1815,8 +1787,6 @@
       } else if (act === 'wishlist') {
         renderWishlistDrawer();
         openOverlay('wishlist-drawer');
-      } else if (act === 'track') {
-        openTrackOrderModal();
       } else if (act === 'orders' || act === 'addresses' || act === 'profile') {
         openAuthModal('', 'signin', act);
       } else if (act === 'signout') {
@@ -1841,39 +1811,25 @@
     document.getElementById('my-orders-list')?.addEventListener('click', (e) => {
       const trkBtn = e.target.closest('[data-track-order]');
       if (trkBtn) {
-        openTrackOrderModal(trkBtn.dataset.trackOrder);
+        const orderId = trkBtn.dataset.trackOrder;
+        const idInput = document.getElementById('track-order-id');
+        if (idInput) idInput.value = orderId;
+        runTrackOrderLookup(orderId);
+        document.getElementById('rail-tracker-stage')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         return;
       }
       const invBtn = e.target.closest('[data-cust-invoice]');
       if (invBtn) openCustomerInvoice(invBtn.dataset.custInvoice);
     });
 
-    // Track Order Triggers & Rajwadi Express Train UI
-    document.getElementById('header-track-btn')?.addEventListener('click', () => openTrackOrderModal());
-    document.getElementById('nav-track-order-btn')?.addEventListener('click', (e) => {
-      e.preventDefault();
-      openTrackOrderModal();
-    });
-    document.getElementById('footer-track-link')?.addEventListener('click', (e) => {
-      e.preventDefault();
-      openTrackOrderModal();
-    });
-    document.getElementById('track-close')?.addEventListener('click', closeAllOverlays);
+    // Embedded Track Order inside Order History + Order Success link
     document.getElementById('success-track-order-btn')?.addEventListener('click', () => {
       openTrackOrderModal(state.lastPlacedOrderId || '');
-    });
-    document.getElementById('track-quick-pills')?.addEventListener('click', (e) => {
-      const pill = e.target.closest('[data-quick-track-id]');
-      if (!pill) return;
-      const id = pill.dataset.quickTrackId;
-      document.getElementById('track-order-id').value = id;
-      runTrackOrderLookup(id, document.getElementById('track-order-contact').value.trim());
     });
     document.getElementById('track-order-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const id = document.getElementById('track-order-id')?.value.trim() || '';
-      const contact = document.getElementById('track-order-contact')?.value.trim() || '';
-      runTrackOrderLookup(id, contact);
+      runTrackOrderLookup(id);
     });
 
     wirePincodeLookup({
