@@ -140,6 +140,14 @@
 
     tbody.innerHTML = rows.map((p) => {
       const cat = state.categories.find((c) => c.slug === p.categorySlug);
+      const sizes = p.sizes || [];
+      const stockMap = p.stockBySize || {};
+      const stockBadges = sizes.map((s) => {
+        const qty = stockMap[s] != null ? Number(stockMap[s]) : (p.availability === 'out_of_stock' ? 0 : 12);
+        const cls = qty <= 0 ? 'is-out' : (qty <= 5 ? 'is-low' : '');
+        return `<span class="stock-pill ${cls}">${esc(s)}: ${qty}</span>`;
+      }).join('');
+      const totalQty = sizes.reduce((acc, s) => acc + (stockMap[s] != null ? Number(stockMap[s]) : (p.availability === 'out_of_stock' ? 0 : 12)), 0);
       return `
         <tr>
           <td>
@@ -147,7 +155,8 @@
               <img src="${esc(p.image || 'assets/products/sindoor-kurta-1.jpg')}" alt="" />
               <div>
                 <strong>${esc(p.name)}</strong>
-                <small>${esc(p.sku)} • ${esc(p.fabric || '')} • ${esc((p.sizes || []).join(', '))}</small>
+                <small>${esc(p.sku)} • ${esc(p.fabric || '')} • Total Stock: <strong>${totalQty}</strong></small>
+                <div class="stock-pills-row">${stockBadges}</div>
               </div>
             </div>
           </td>
@@ -294,7 +303,7 @@
       ? new Date(o.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
       : new Date().toLocaleDateString('en-IN');
     const waSupport = s.whatsappNumber ? `+${String(s.whatsappNumber).replace(/\D/g, '')}` : '+91 63560 95706';
-    const supportEmail = s.supportEmail || 'hello@tadkochhayo.com';
+    const supportEmail = s.supportEmail || 'tadkochhayo123@gmail.com';
 
     if (mode === 'label') {
       const addrLines = [
@@ -311,10 +320,10 @@
         <div class="parcel-label">
           <div class="pl-top">
             <div class="pl-brand">
-              <img src="assets/logo.jpg" alt="Tadko Chhayo" />
+              <img src="assets/logo.jpg" alt="Tadko Chhayo Women Ethnic Wear" />
               <div>
-                <strong style="font-family:'Cinzel',serif;font-size:1rem;color:#55060d;">TADKO CHHAYO</strong>
-                <div style="font-size:0.7rem;">Royal Rajwadi Ethnic Wear • Dispatch Label</div>
+                <strong style="font-family:'Cinzel',serif;font-size:0.95rem;color:#55060d;">TADKO CHHAYO WOMEN ETHNIC WEAR</strong>
+                <div style="font-size:0.7rem;">Courier Dispatch Label • www.tadkochhayo.com</div>
               </div>
             </div>
             <div class="pl-pay-badge">${isCod ? `COD: COLLECT ${formatINR(o.total)}` : `PREPAID • ${esc(o.paymentMethod)}`}</div>
@@ -333,7 +342,7 @@
           <div class="pl-meta-grid">
             <div class="pl-meta-cell">
               <div class="pl-kicker">From (Return Address):</div>
-              <strong>Tadko Chhayo Boutique</strong><br/>
+              <strong>Tadko Chhayo Women Ethnic Wear</strong><br/>
               www.tadkochhayo.com<br/>
               Care: ${esc(waSupport)}<br/>
               ${esc(supportEmail)}
@@ -368,9 +377,9 @@
         <div class="inv-paper">
           <div class="inv-header">
             <div class="inv-brand-box">
-              <img src="assets/logo.jpg" alt="Tadko Chhayo" />
+              <img src="assets/logo.jpg" alt="Tadko Chhayo Women Ethnic Wear" />
               <div>
-                <h2>TADKO CHHAYO</h2>
+                <h2>TADKO CHHAYO WOMEN ETHNIC WEAR</h2>
                 <div>The Art of Indian Elegance</div>
                 <div style="font-size:0.76rem;color:#6c4d50;">www.tadkochhayo.com • ${esc(supportEmail)} • ${esc(waSupport)}</div>
               </div>
@@ -380,16 +389,16 @@
               <strong>Invoice No:</strong> INV-${esc(o.id)}<br/>
               <strong>Order ID:</strong> ${esc(o.id)}<br/>
               <strong>Order Date:</strong> ${esc(dateStr)}<br/>
-              <strong>Payment:</strong> ${esc(o.paymentMethod)} (${esc(o.status)})
+              <strong>Payment:</strong> ${esc(o.paymentMethod)}${d.razorpayPaymentId ? ` (${esc(d.razorpayPaymentId)})` : ''} • <strong>${esc(o.status)}</strong>
             </div>
           </div>
 
           <div class="inv-parties">
             <div>
-              <h4>Sold By (Shipper)</h4>
-              <strong>Tadko Chhayo Boutique</strong><br/>
-              Royal Rajwadi Women's Ethnic Wear<br/>
+              <h4>Billed &amp; Sold By</h4>
+              <strong>Tadko Chhayo Women Ethnic Wear</strong><br/>
               Website: https://www.tadkochhayo.com<br/>
+              Email: ${esc(supportEmail)}<br/>
               Customer Care: ${esc(waSupport)}
             </div>
             <div>
@@ -522,8 +531,13 @@
       form.description.value = product.description || '';
       form.featured.checked = Boolean(product.featured);
       const sizes = product.sizes || [];
-      document.querySelectorAll('#prod-size-checks input').forEach((cb) => {
+      const stockMap = product.stockBySize || {};
+      document.querySelectorAll('#prod-size-checks input[type="checkbox"]').forEach((cb) => {
         cb.checked = sizes.includes(cb.value);
+      });
+      document.querySelectorAll('#prod-size-checks [data-stock-size]').forEach((inp) => {
+        const sz = inp.dataset.stockSize;
+        inp.value = stockMap[sz] != null ? Number(stockMap[sz]) : (product.availability === 'out_of_stock' ? 0 : 12);
       });
     } else {
       form.id.value = '';
@@ -531,8 +545,11 @@
       form.colorHex.value = '#9E1422';
       form.image.value = 'assets/products/sindoor-kurta-1.jpg';
       form.imagesText.value = '';
-      document.querySelectorAll('#prod-size-checks input').forEach((cb) => {
+      document.querySelectorAll('#prod-size-checks input[type="checkbox"]').forEach((cb) => {
         cb.checked = ['S', 'M', 'L', 'XL'].includes(cb.value);
+      });
+      document.querySelectorAll('#prod-size-checks [data-stock-size]').forEach((inp) => {
+        inp.value = 12;
       });
     }
 
@@ -703,7 +720,16 @@
     document.getElementById('product-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const form = e.target;
-      const sizes = Array.from(document.querySelectorAll('#prod-size-checks input:checked')).map((c) => c.value);
+      const checkedBoxes = Array.from(document.querySelectorAll('#prod-size-checks input[type="checkbox"]:checked'));
+      const sizes = checkedBoxes.map((c) => c.value);
+      const finalSizes = sizes.length ? sizes : ['Free Size'];
+      const stockBySize = {};
+      finalSizes.forEach((sz) => {
+        const inp = document.querySelector(`#prod-size-checks [data-stock-size="${CSS.escape(sz)}"]`);
+        stockBySize[sz] = inp ? Math.max(0, Math.floor(Number(inp.value) || 0)) : 12;
+      });
+      const totalStock = Object.values(stockBySize).reduce((s, n) => s + n, 0);
+      const avail = totalStock === 0 ? 'out_of_stock' : form.availability.value;
       const primaryImg = form.image.value.trim() || 'assets/products/sindoor-kurta-1.jpg';
       const extraImgs = form.imagesText.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
       const images = extraImgs.length ? extraImgs : [primaryImg];
@@ -712,7 +738,7 @@
         name: form.name.value.trim(),
         sku: form.sku.value.trim(),
         categorySlug: form.categorySlug.value,
-        availability: form.availability.value,
+        availability: avail,
         price: Number(form.price.value),
         mrp: Number(form.mrp.value),
         fabric: form.fabric.value.trim(),
@@ -725,7 +751,8 @@
         images,
         description: form.description.value.trim(),
         featured: form.featured.checked,
-        sizes: sizes.length ? sizes : ['Free Size']
+        sizes: finalSizes,
+        stockBySize
       };
 
       try {
@@ -835,7 +862,7 @@
         if (ord) ord.status = sel.value;
         renderOverview();
         if (res && res.emailSent && res.emailRecipient) {
-          toast(`Order updated to ${sel.value} • Email + PDF sent to ${res.emailRecipient}`);
+          toast(`Order marked ${sel.value} • Invoice Bill PDF emailed to ${res.emailRecipient}`);
         } else {
           toast(`Order updated to ${sel.value}`);
         }

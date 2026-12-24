@@ -286,6 +286,51 @@
       throw new Error('Email OTP verification requires Cloudflare D1 + Email sender setup.');
     },
 
+    async sendResetOtp(email) {
+      const rawEmail = String(email || '').trim();
+      if (/[A-Z]/.test(rawEmail)) throw new Error('Email ID must be in small (lowercase) letters only.');
+      if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(rawEmail)) {
+        throw new Error('Please enter your valid registered lowercase Email ID.');
+      }
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        return await apiFetch('/api/otp', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'send_reset', email: rawEmail })
+        });
+      }
+      throw new Error('Password reset OTP requires live Cloudflare server.');
+    },
+
+    async verifyResetOtp({ email, otp }) {
+      const rawEmail = String(email || '').trim();
+      const cleanOtp = String(otp || '').trim();
+      if (!/^\d{6}$/.test(cleanOtp)) throw new Error('Please enter the 6-digit OTP sent to your email.');
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        return await apiFetch('/api/otp', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'verify_reset', email: rawEmail, otp: cleanOtp })
+        });
+      }
+      throw new Error('Password reset OTP verification requires live Cloudflare server.');
+    },
+
+    async resetPassword({ email, newPassword, resetToken }) {
+      const rawEmail = String(email || '').trim();
+      if (String(newPassword || '').length < 4) throw new Error('New password must be at least 4 characters.');
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        const res = await apiFetch('/api/auth', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'reset_password', email: rawEmail, newPassword, resetToken })
+        });
+        if (res.token && res.user) setCustomerSession(res.token, res.user);
+        return res.user;
+      }
+      throw new Error('Password reset requires live Cloudflare server.');
+    },
+
     async customerSignup({ name, email, phone, password, otpToken }) {
       const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
       const rawEmail = String(email || '').trim();

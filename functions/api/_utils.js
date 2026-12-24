@@ -135,6 +135,18 @@ export async function verifyOtpVerifiedToken(token, env, email, phone) {
     data.phone === normPhone10(phone)
   );
 }
+export async function createPasswordResetToken(env, email) {
+  return await createObjectToken(env, {
+    role: 'pwd_reset',
+    email: String(email || '').trim().toLowerCase()
+  }, 1000 * 60 * 10);
+}
+
+export async function verifyPasswordResetToken(token, env, email) {
+  const data = await verifySignedToken(token, env);
+  return Boolean(data && data.role === 'pwd_reset' && data.email === String(email || '').trim().toLowerCase());
+}
+
 export async function verifyCustomer(request, env) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return null;
@@ -215,11 +227,11 @@ const SEED_PRODUCTS = [
 ];
 
 const DEFAULT_SETTINGS = {
-  storeName: 'Tadko Chhayo',
-  tagline: 'Royal Rajwadi Women’s Ethnic Wear',
-  announcementText: '✦ RAJWADI FESTIVE EDIT LIVE • USE CODE RAJWADI10 FOR 10% OFF • FREE SHIPPING ABOVE ₹1,999 ✦',
+  storeName: 'Tadko Chhayo Women Ethnic Wear',
+  tagline: 'Royal Heritage Women Ethnic Wear',
+  announcementText: '✦ TADKO CHHAYO WOMEN ETHNIC WEAR • USE CODE RAJWADI10 FOR 10% OFF • FREE SHIPPING ABOVE ₹1,999 ✦',
   whatsappNumber: '916356095706',
-  supportEmail: 'hello@tadkochhayo.com',
+  supportEmail: 'tadkochhayo123@gmail.com',
   freeShippingAbove: 1999,
   shippingFee: 99,
   promoCode: 'RAJWADI10',
@@ -327,6 +339,9 @@ export async function ensureSchemaAndSeed(db) {
     await db.prepare("ALTER TABLE products ADD COLUMN images_json TEXT DEFAULT '[]'").run();
   } catch (_) {}
   try {
+    await db.prepare("ALTER TABLE products ADD COLUMN stock_json TEXT DEFAULT '{}'").run();
+  } catch (_) {}
+  try {
     await db.prepare("ALTER TABLE customers ADD COLUMN saved_addresses_json TEXT DEFAULT '[]'").run();
   } catch (_) {}
   try {
@@ -370,8 +385,20 @@ export async function ensureSchemaAndSeed(db) {
   } else {
     try {
       const parsed = JSON.parse(settingsRow);
+      let changed = false;
       if (!parsed.whatsappNumber || parsed.whatsappNumber === '919999999999') {
         parsed.whatsappNumber = '916356095706';
+        changed = true;
+      }
+      if (!parsed.supportEmail || parsed.supportEmail === 'hello@tadkochhayo.com') {
+        parsed.supportEmail = 'tadkochhayo123@gmail.com';
+        changed = true;
+      }
+      if (!parsed.storeName || parsed.storeName === 'Tadko Chhayo') {
+        parsed.storeName = 'Tadko Chhayo Women Ethnic Wear';
+        changed = true;
+      }
+      if (changed) {
         await db.prepare("UPDATE settings SET value = ? WHERE key = 'store_config'").bind(JSON.stringify(parsed)).run();
       }
     } catch (_) {}
@@ -390,18 +417,61 @@ export function mapCategoryRow(r) {
   };
 }
 
+export function normalizeStockMap(rawStock, sizes = ['S', 'M', 'L', 'XL'], availability = 'in_stock') {
+  const out = {};
+  const src = rawStock && typeof rawStock === 'object' ? rawStock : {};
+  const hasExplicit = Object.keys(src).length > 0;
+  for (const s of sizes) {
+    if (hasExplicit && src[s] != null && src[s] !== '') {
+      out[s] = Math.max(0, Math.floor(Number(src[s]) || 0));
+    } else if (!hasExplicit) {
+      out[s] = availability === 'out_of_stock' ? 0 : 12;
+    } else {
+      out[s] = availability === 'out_of_stock' ? 0 : 10;
+    }
+  }
+  return out;
+}
+
+export async function deductProductStock(db, items = []) {
+  for (const item of items) {
+    const row = await db.prepare('SELECT id, sizes_json, stock_json, availability FROM products WHERE id = ?')
+      .bind(Number(item.productId)).first();
+    if (!row) continue;
+    let sizes = ['Free Size'];
+    let rawStock = {};
+    try { sizes = JSON.parse(row.sizes_json || '[]'); } catch (_) {}
+    try { rawStock = JSON.parse(row.stock_json || '{}'); } catch (_) {}
+    const stockMap = normalizeStockMap(rawStock, sizes, row.availability);
+    const chosenSize = String(item.size || sizes[0] || 'Free Size');
+    if (stockMap[chosenSize] != null) {
+      stockMap[chosenSize] = Math.max(0, Number(stockMap[chosenSize]) - Math.max(1, Number(item.qty || 1)));
+    }
+    const totalLeft = sizes.reduce((sum, sz) => sum + Number(stockMap[sz] || 0), 0);
+    const nextAvail = totalLeft <= 0 ? 'out_of_stock' : row.availability;
+    await db.prepare('UPDATE products SET stock_json = ?, availability = ? WHERE id = ?')
+      .bind(JSON.stringify(stockMap), nextAvail, row.id).run();
+  }
+}
+
 export function mapProductRow(r) {
   let sizes = ['S', 'M', 'L', 'XL'];
   let images = [];
+  let rawStock = {};
   try {
     sizes = JSON.parse(r.sizes_json || '[]');
   } catch (_) {}
   try {
     images = JSON.parse(r.images_json || '[]');
   } catch (_) {}
+  try {
+    rawStock = JSON.parse(r.stock_json || '{}');
+  } catch (_) {}
   if (!Array.isArray(images) || images.length === 0) {
     images = r.image ? [r.image] : ['assets/products/sindoor-kurta-1.jpg'];
   }
+  const stockBySize = normalizeStockMap(rawStock, sizes, r.availability);
+  const totalStock = sizes.reduce((sum, s) => sum + Number(stockBySize[s] || 0), 0);
   return {
     id: r.id,
     sku: r.sku,
@@ -410,6 +480,8 @@ export function mapProductRow(r) {
     price: Number(r.price),
     mrp: Number(r.mrp),
     sizes,
+    stockBySize,
+    totalStock,
     color: r.color || '',
     colorHex: r.color_hex || '#9E1422',
     fabric: r.fabric || '',

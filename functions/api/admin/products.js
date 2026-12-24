@@ -1,4 +1,4 @@
-import { ensureSchemaAndSeed, json, verifyAdmin } from '../_utils.js';
+import { ensureSchemaAndSeed, json, normalizeStockMap, verifyAdmin } from '../_utils.js';
 
 function normalizeImages(p) {
   if (Array.isArray(p.images) && p.images.length) {
@@ -17,23 +17,27 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Missing product name, sku, or category' }, 400);
   }
 
+  const sizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ['Free Size'];
+  const availability = p.availability || 'in_stock';
+  const stockMap = normalizeStockMap(p.stockBySize, sizes, availability);
   const images = normalizeImages(p);
   const res = await env.DB.prepare(`
-    INSERT INTO products (sku, name, category_slug, price, mrp, sizes_json, color, color_hex, fabric, occasion, silhouette, availability, badge, featured, image, images_json, description)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO products (sku, name, category_slug, price, mrp, sizes_json, stock_json, color, color_hex, fabric, occasion, silhouette, availability, badge, featured, image, images_json, description)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(
     p.sku,
     p.name,
     p.categorySlug,
     Number(p.price || 0),
     Number(p.mrp || p.price || 0),
-    JSON.stringify(p.sizes || ['Free Size']),
+    JSON.stringify(sizes),
+    JSON.stringify(stockMap),
     p.color || '',
     p.colorHex || '#9E1422',
     p.fabric || '',
     p.occasion || '',
     p.silhouette || '',
-    p.availability || 'in_stock',
+    availability,
     p.badge || '',
     p.featured ? 1 : 0,
     images[0],
@@ -52,10 +56,13 @@ export async function onRequestPut({ request, env }) {
   const p = await request.json();
   if (!p.id) return json({ error: 'Missing product id' }, 400);
 
+  const sizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ['Free Size'];
+  const availability = p.availability || 'in_stock';
+  const stockMap = normalizeStockMap(p.stockBySize, sizes, availability);
   const images = normalizeImages(p);
   await env.DB.prepare(`
     UPDATE products SET
-      sku = ?, name = ?, category_slug = ?, price = ?, mrp = ?, sizes_json = ?,
+      sku = ?, name = ?, category_slug = ?, price = ?, mrp = ?, sizes_json = ?, stock_json = ?,
       color = ?, color_hex = ?, fabric = ?, occasion = ?, silhouette = ?,
       availability = ?, badge = ?, featured = ?, image = ?, images_json = ?, description = ?
     WHERE id = ?
@@ -65,13 +72,14 @@ export async function onRequestPut({ request, env }) {
     p.categorySlug,
     Number(p.price || 0),
     Number(p.mrp || p.price || 0),
-    JSON.stringify(p.sizes || ['Free Size']),
+    JSON.stringify(sizes),
+    JSON.stringify(stockMap),
     p.color || '',
     p.colorHex || '#9E1422',
     p.fabric || '',
     p.occasion || '',
     p.silhouette || '',
-    p.availability || 'in_stock',
+    availability,
     p.badge || '',
     p.featured ? 1 : 0,
     images[0],

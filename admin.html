@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/admin.css?v=16" />
+  <link rel="stylesheet" href="css/admin.css?v=17" />
 </head>
 <body>
   <!-- Login Screen -->
@@ -297,15 +297,15 @@
         </div>
 
         <div class="field">
-          <span>Available Sizes</span>
-          <div class="size-checks" id="prod-size-checks">
-            <label><input type="checkbox" value="XS" /> XS</label>
-            <label><input type="checkbox" value="S" /> S</label>
-            <label><input type="checkbox" value="M" /> M</label>
-            <label><input type="checkbox" value="L" /> L</label>
-            <label><input type="checkbox" value="XL" /> XL</label>
-            <label><input type="checkbox" value="XXL" /> XXL</label>
-            <label><input type="checkbox" value="Free Size" /> Free Size</label>
+          <span>Available Sizes &amp; Stock Quantity (Per Size)</span>
+          <div class="size-stock-grid" id="prod-size-checks">
+            <div class="size-stock-item"><label><input type="checkbox" value="XS" /> XS</label><input type="number" class="stock-qty-input" data-stock-size="XS" min="0" max="999" value="12" title="Stock qty for XS" /></div>
+            <div class="size-stock-item"><label><input type="checkbox" value="S" /> S</label><input type="number" class="stock-qty-input" data-stock-size="S" min="0" max="999" value="12" title="Stock qty for S" /></div>
+            <div class="size-stock-item"><label><input type="checkbox" value="M" /> M</label><input type="number" class="stock-qty-input" data-stock-size="M" min="0" max="999" value="12" title="Stock qty for M" /></div>
+            <div class="size-stock-item"><label><input type="checkbox" value="L" /> L</label><input type="number" class="stock-qty-input" data-stock-size="L" min="0" max="999" value="12" title="Stock qty for L" /></div>
+            <div class="size-stock-item"><label><input type="checkbox" value="XL" /> XL</label><input type="number" class="stock-qty-input" data-stock-size="XL" min="0" max="999" value="12" title="Stock qty for XL" /></div>
+            <div class="size-stock-item"><label><input type="checkbox" value="XXL" /> XXL</label><input type="number" class="stock-qty-input" data-stock-size="XXL" min="0" max="999" value="12" title="Stock qty for XXL" /></div>
+            <div class="size-stock-item"><label><input type="checkbox" value="Free Size" /> Free Size</label><input type="number" class="stock-qty-input" data-stock-size="Free Size" min="0" max="999" value="12" title="Stock qty for Free Size" /></div>
           </div>
         </div>
 
@@ -398,8 +398,8 @@
 
   <div class="toast" id="admin-toast"></div>
 
-  <script src="js/catalog-seed.js?v=16"></script>
-  <script src="js/api.js?v=16"></script>
-  <script src="js/admin.js?v=16"></script>
+  <script src="js/catalog-seed.js?v=17"></script>
+  <script src="js/api.js?v=17"></script>
+  <script src="js/admin.js?v=17"></script>
 </body>
 </html>

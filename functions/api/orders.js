@@ -1,4 +1,4 @@
-import { ensureSchemaAndSeed, json, mapOrderRow, verifyAdmin, verifyCustomer } from './_utils.js';
+import { deductProductStock, ensureSchemaAndSeed, json, mapOrderRow, normalizeStockMap, verifyAdmin, verifyCustomer } from './_utils.js';
 import { buildOrderConfirmationEmail, hasEmailProvider, sendEmail } from './_email.js';
 
 async function getStoreSettings(db) {
@@ -69,6 +69,27 @@ export async function onRequestPost({ request, env }) {
   const customer = await verifyCustomer(request, env).catch(() => null);
   const email = String(body.email || (customer && customer.email) || '').trim().slice(0, 120);
 
+  // Verify stock for ordered items before inserting
+  for (const item of body.items) {
+    const prodRow = await env.DB.prepare('SELECT id, name, sizes_json, stock_json, availability FROM products WHERE id = ?')
+      .bind(Number(item.productId)).first();
+    if (prodRow) {
+      let sizes = ['Free Size'];
+      let rawStock = {};
+      try { sizes = JSON.parse(prodRow.sizes_json || '[]'); } catch (_) {}
+      try { rawStock = JSON.parse(prodRow.stock_json || '{}'); } catch (_) {}
+      const stockMap = normalizeStockMap(rawStock, sizes, prodRow.availability);
+      const sz = String(item.size || sizes[0] || 'Free Size');
+      const availQty = Number(stockMap[sz] ?? 0);
+      if (prodRow.availability === 'out_of_stock' || availQty <= 0) {
+        return json({ error: `${prodRow.name} (${sz}) is currently out of stock.` }, 400);
+      }
+      if (Number(item.qty || 1) > availQty) {
+        return json({ error: `Only ${availQty} piece(s) available in ${prodRow.name} (${sz}).` }, 400);
+      }
+    }
+  }
+
   const orderId = `TC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
   const addrDetails = body.addressDetails && typeof body.addressDetails === 'object' ? body.addressDetails : {};
   await env.DB.prepare(`
@@ -89,25 +110,10 @@ export async function onRequestPost({ request, env }) {
     Number(body.total || 0)
   ).run();
 
-  const orderObj = {
-    id: orderId,
-    customerName: String(body.customerName),
-    phone: String(body.phone),
-    email,
-    address: String(body.address),
-    addressDetails: addrDetails,
-    paymentMethod: String(body.paymentMethod || 'COD'),
-    items: body.items,
-    subtotal: Number(body.subtotal || 0),
-    discount: Number(body.discount || 0),
-    shipping: Number(body.shipping || 0),
-    total: Number(body.total || 0),
-    status: 'Order Received',
-    createdAt: new Date().toISOString()
-  };
+  await deductProductStock(env.DB, body.items);
 
-  const mailRes = await trySendOrderEmail(env, orderObj);
-  return json({ ok: true, order: { id: orderId, status: 'Pending' }, emailSent: mailRes.sent, emailRecipient: mailRes.to || '' }, 201);
+  // Per store policy: Bill/Invoice PDF email is sent only when Admin marks order as Shipped.
+  return json({ ok: true, order: { id: orderId, status: 'Pending' }, emailSent: false, emailRecipient: '' }, 201);
 }
 
 export async function onRequestPatch({ request, env }) {
@@ -123,7 +129,7 @@ export async function onRequestPatch({ request, env }) {
     .run();
 
   let mailRes = { sent: false };
-  if (['Confirmed', 'Packed', 'Shipped', 'Delivered'].includes(nextStatus)) {
+  if (nextStatus === 'Shipped') {
     const row = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(String(body.id)).first();
     if (row) {
       const mapped = mapOrderRow(row);

@@ -1,5 +1,6 @@
 import {
   createOtpVerifiedToken,
+  createPasswordResetToken,
   ensureSchemaAndSeed,
   hashPassword,
   json,
@@ -21,12 +22,15 @@ function generate6DigitOtp() {
   return String(100000 + (arr[0] % 900000));
 }
 
-function buildOtpEmailHtml(name, otp) {
+function buildOtpEmailHtml(name, otp, purpose = 'signup') {
+  const line = purpose === 'reset'
+    ? 'Use the 6-digit password reset OTP below to set a new password on <strong>www.tadkochhayo.com</strong>:'
+    : 'Use the 6-digit verification OTP below to complete your sign up on <strong>www.tadkochhayo.com</strong>:';
   return `<div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;padding:28px;background:#fbf7f1;border:1.5px solid #c99239;border-radius:16px;">
-    <h2 style="color:#7a0c16;margin:0 0 8px;letter-spacing:1px;">TADKO CHHAYO</h2>
-    <p style="color:#6c4d50;font-size:13px;margin:0 0 18px;">Royal Rajwadi Women's Ethnic Wear</p>
+    <h2 style="color:#7a0c16;margin:0 0 6px;letter-spacing:1px;">TADKO CHHAYO</h2>
+    <p style="color:#6c4d50;font-size:13px;margin:0 0 18px;">Women Ethnic Wear • tadkochhayo123@gmail.com</p>
     <p style="color:#271012;font-size:15px;">Namaste ${name || 'Guest'},</p>
-    <p style="color:#271012;font-size:14px;line-height:1.5;">Use the 6-digit verification OTP below to complete your sign up on <strong>tadkochhayo.com</strong>:</p>
+    <p style="color:#271012;font-size:14px;line-height:1.5;">${line}</p>
     <div style="margin:20px 0;padding:16px;background:#7a0c16;color:#f4d482;text-align:center;font-size:30px;font-weight:bold;letter-spacing:8px;border-radius:12px;">
       ${otp}
     </div>
@@ -34,10 +38,14 @@ function buildOtpEmailHtml(name, otp) {
   </div>`;
 }
 
-async function sendEmailOtp(env, { name, email, otp }) {
-  const subject = `${otp} is your Tadko Chhayo verification OTP`;
-  const html = buildOtpEmailHtml(name, otp);
-  const text = `Namaste ${name || 'Guest'}, your Tadko Chhayo verification OTP is ${otp}. Valid for 5 minutes.`;
+async function sendEmailOtp(env, { name, email, otp, purpose = 'signup' }) {
+  const subject = purpose === 'reset'
+    ? `${otp} is your Tadko Chhayo password reset OTP`
+    : `${otp} is your Tadko Chhayo verification OTP`;
+  const html = buildOtpEmailHtml(name, otp, purpose);
+  const text = purpose === 'reset'
+    ? `Namaste ${name || 'Guest'}, your Tadko Chhayo password reset OTP is ${otp}. Valid for 5 minutes.`
+    : `Namaste ${name || 'Guest'}, your Tadko Chhayo verification OTP is ${otp}. Valid for 5 minutes.`;
   return await sendEmail(env, { to: email, name, subject, html, text });
 }
 
@@ -106,6 +114,58 @@ export async function onRequestPost({ request, env }) {
     if (!LOWERCASE_EMAIL_RE.test(rawEmail)) {
       return json({ error: 'Please enter a valid lowercase Email ID (e.g. name@gmail.com).' }, 400);
     }
+
+    if (action === 'send_reset') {
+      if (!hasEmailProvider(env)) {
+        return json({ error: 'Email service is not configured yet.' }, 503);
+      }
+      const userRow = await env.DB.prepare('SELECT id, name, email, phone FROM customers WHERE email = ?').bind(rawEmail).first();
+      if (!userRow) {
+        return json({ error: 'No registered account found with this Email ID.' }, 404);
+      }
+      const otp = generate6DigitOtp();
+      const { hash, salt } = await hashPassword(otp);
+      try {
+        await sendEmailOtp(env, { name: userRow.name, email: rawEmail, otp, purpose: 'reset' });
+      } catch (err) {
+        return json({ error: err.message || 'Failed to send reset OTP email.' }, 502);
+      }
+      const expiresAt = Date.now() + OTP_EXPIRY_MS;
+      await env.DB.prepare(`
+        INSERT OR REPLACE INTO otp_verifications (email, phone, otp_hash, salt, attempts, expires_at, created_at)
+        VALUES (?, 'reset', ?, ?, 0, ?, datetime('now'))
+      `).bind(rawEmail, hash, salt, expiresAt).run();
+      return json({ ok: true, message: 'Password reset OTP sent to your registered Email ID.', expiresInSeconds: 300 });
+    }
+
+    if (action === 'verify_reset') {
+      const otp = String(body.otp || '').trim();
+      if (!/^\d{6}$/.test(otp)) {
+        return json({ error: 'Please enter the 6-digit OTP.' }, 400);
+      }
+      const row = await env.DB.prepare(
+        'SELECT email, phone, otp_hash, salt, attempts, expires_at FROM otp_verifications WHERE email = ?'
+      ).bind(rawEmail).first();
+      if (!row || row.phone !== 'reset') {
+        return json({ error: 'No reset OTP found. Please request a new OTP.' }, 400);
+      }
+      if (Number(row.expires_at) < Date.now()) {
+        await env.DB.prepare('DELETE FROM otp_verifications WHERE email = ?').bind(rawEmail).run();
+        return json({ error: 'OTP expired. Please request a new OTP.' }, 400);
+      }
+      if (Number(row.attempts || 0) >= MAX_ATTEMPTS) {
+        return json({ error: 'Too many incorrect attempts. Please request a new OTP.' }, 429);
+      }
+      const valid = await verifyPassword(otp, row.salt, row.otp_hash);
+      if (!valid) {
+        await env.DB.prepare('UPDATE otp_verifications SET attempts = attempts + 1 WHERE email = ?').bind(rawEmail).run();
+        return json({ error: 'Incorrect OTP. Please check and try again.' }, 400);
+      }
+      await env.DB.prepare('DELETE FROM otp_verifications WHERE email = ?').bind(rawEmail).run();
+      const resetToken = await createPasswordResetToken(env, rawEmail);
+      return json({ ok: true, resetToken });
+    }
+
     if (!TEN_DIGITS_RE.test(phone)) {
       return json({ error: 'Mobile number must be exactly 10 digits (numbers only).' }, 400);
     }

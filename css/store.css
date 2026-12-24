@@ -32,6 +32,9 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 body {
@@ -39,7 +42,10 @@ body {
   background-color: var(--ivory);
   color: var(--ink);
   line-height: 1.5;
+  width: 100%;
+  max-width: 100%;
   overflow-x: hidden;
+  touch-action: manipulation;
 }
 
 img {
@@ -3898,4 +3904,134 @@ a {
 .pay-opt-card.is-active {
   border-color: var(--crimson);
   background: var(--gold-pale);
+}
+
+.auth-switch-footer {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-gold);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.83rem;
+  color: var(--ink-muted);
+}
+
+.auth-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 10px;
+}
+
+.pc-hurry-pill {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #9a3412;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.pm-size-btn.is-oos {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.pm-stock-alert {
+  margin-bottom: 12px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.pm-stock-alert.is-hurry {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #9a3412;
+}
+
+.pm-stock-alert.is-out {
+  background: #fee2e2;
+  border: 1px solid #ef4444;
+  color: #991b1b;
+}
+
+.pm-stock-alert.is-ok {
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  color: #065f46;
+}
+
+/* Mobile Anti-Zoom & Clean Responsive Layout Fixes */
+@media (max-width: 860px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+  .site-header {
+    max-width: 100vw;
+    overflow-x: clip;
+  }
+  .royal-divider-head {
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .royal-divider-head h2 {
+    white-space: normal;
+    font-size: 1.25rem;
+    line-height: 1.25;
+  }
+  .modal {
+    padding: 10px;
+    align-items: flex-start;
+  }
+  .modal-card {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+    max-height: 90dvh;
+    padding: 16px;
+    margin: auto;
+  }
+  .side-drawer {
+    width: min(100vw, 420px);
+  }
+  .account-dropdown {
+    right: -46px;
+    width: min(86vw, 250px);
+  }
+}
+
+@media (max-width: 520px) {
+  .header-main {
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .brand-title {
+    font-size: 0.88rem;
+    letter-spacing: 0.04em;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .story-card-copy {
+    max-width: 92%;
+    padding: 18px;
+  }
+  .rajwadi-hero.palace-hero {
+    min-height: 340px;
+    padding: 28px 0;
+  }
+  .headline-script {
+    font-size: 2rem;
+  }
+  .headline-royal {
+    font-size: 1.55rem;
+  }
 }

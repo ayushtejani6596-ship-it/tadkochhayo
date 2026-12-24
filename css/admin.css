@@ -944,3 +944,68 @@ a { text-decoration: none; color: inherit; }
     border: 1px solid #c99239 !important;
   }
 }
+
+.size-stock-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 8px;
+}
+
+.size-stock-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--ivory);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.size-stock-item label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.stock-qty-input {
+  width: 52px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: #fff;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.stock-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.stock-pill {
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--ivory-warm);
+  color: var(--ink);
+  border: 1px solid var(--border);
+}
+
+.stock-pill.is-low {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #f59e0b;
+}
+
+.stock-pill.is-out {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #ef4444;
+}

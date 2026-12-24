@@ -84,40 +84,43 @@ export function buildInvoicePdfBase64(order, settings = {}) {
   };
 
   // Top Royal Maroon Header Banner
-  drawRect(36, 738, 523, 68, { fill: '0.48 0.05 0.09' });
-  drawLine(36, 736, 559, 736, '0.79 0.57 0.22', 2.2);
-  drawText(52, 778, 'TADKO CHHAYO', { bold: true, size: 20, color: '0.96 0.83 0.51' });
-  drawText(52, 761, "The Art of Indian Elegance | Royal Women's Ethnic Wear", { size: 9, color: '1 0.96 0.90' });
-  drawText(52, 748, 'www.tadkochhayo.com | WhatsApp: +91 63560 95706', { size: 8.5, color: '0.96 0.83 0.51' });
+  drawRect(36, 738, 523, 70, { fill: '0.45 0.04 0.08' });
+  drawRect(36, 735, 523, 3, { fill: '0.82 0.62 0.25' });
+  drawText(52, 782, 'TADKO CHHAYO WOMEN ETHNIC WEAR', { bold: true, size: 15.5, color: '0.96 0.84 0.54' });
+  drawText(52, 765, 'Royal Heritage Ethnic Apparel | www.tadkochhayo.com', { size: 8.8, color: '1 0.96 0.90' });
+  drawText(52, 750, 'Email: tadkochhayo123@gmail.com | WhatsApp: +91 63560 95706', { size: 8.5, color: '0.96 0.84 0.54' });
 
-  drawText(418, 782, 'RETAIL INVOICE', { bold: true, size: 13, color: '0.96 0.83 0.51' });
-  drawText(418, 766, `Invoice: INV-${order.id}`, { size: 8.8, color: '1 1 1' });
-  drawText(418, 753, `Order ID: ${order.id}`, { size: 8.8, color: '1 1 1' });
+  drawText(426, 784, 'TAX / RETAIL INVOICE', { bold: true, size: 11.5, color: '0.96 0.84 0.54' });
+  drawText(426, 767, `Invoice: INV-${order.id}`, { size: 8.8, color: '1 1 1' });
+  drawText(426, 753, `Order ID: ${order.id}`, { size: 8.8, color: '1 1 1' });
 
   const dateStr = order.createdAt
     ? new Date(order.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
     : new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
   const d = order.addressDetails || {};
   const waNum = settings.whatsappNumber ? `+${String(settings.whatsappNumber).replace(/\D/g, '')}` : '+91 63560 95706';
-  const supportEmail = settings.supportEmail || 'hello@tadkochhayo.com';
+  const supportEmail = settings.supportEmail || 'tadkochhayo123@gmail.com';
 
-  // Status + Date row
-  drawText(36, 718, `Order Date: ${dateStr}`, { bold: true, size: 9.5 });
-  drawText(220, 718, `Payment: ${order.paymentMethod || 'COD'}`, { bold: true, size: 9.5 });
-  drawText(418, 718, `Order Status: ${order.status || 'Confirmed'}`, { bold: true, size: 9.5, color: '0.48 0.05 0.09' });
+  // Status + Date pill bar
+  drawRect(36, 710, 523, 20, { fill: '0.97 0.93 0.86', stroke: '0.84 0.72 0.52', lineWidth: 0.7 });
+  drawText(46, 717, `Dispatch Date: ${dateStr}`, { bold: true, size: 8.8 });
+  drawText(210, 717, `Payment: ${order.paymentMethod || 'COD'}${d.razorpayPaymentId ? ` (${d.razorpayPaymentId})` : ''}`, { bold: true, size: 8.5 });
+  drawText(440, 717, `Status: ${order.status || 'Shipped'}`, { bold: true, size: 9, color: '0.45 0.04 0.08' });
 
   // Sold By + Deliver To Info Box
-  drawRect(36, 594, 523, 114, { fill: '0.98 0.96 0.94', stroke: '0.84 0.72 0.52', lineWidth: 0.9 });
-  drawLine(245, 594, 245, 708, '0.84 0.72 0.52', 0.8);
+  drawRect(36, 588, 523, 114, { fill: '0.99 0.98 0.96', stroke: '0.84 0.72 0.52', lineWidth: 0.9 });
+  drawRect(36, 684, 523, 18, { fill: '0.94 0.89 0.79' });
+  drawLine(245, 588, 245, 702, '0.84 0.72 0.52', 0.8);
 
-  drawText(46, 692, 'SOLD BY (SHIPPER)', { bold: true, size: 8.5, color: '0.48 0.05 0.09' });
-  drawText(46, 677, 'Tadko Chhayo Boutique', { bold: true, size: 10 });
-  drawText(46, 663, 'Website: www.tadkochhayo.com', { size: 8.8 });
-  drawText(46, 650, `Email: ${supportEmail}`, { size: 8.8 });
-  drawText(46, 637, `Care: ${waNum}`, { size: 8.8 });
+  drawText(46, 690, 'BILLED & SOLD BY', { bold: true, size: 8.5, color: '0.45 0.04 0.08' });
+  drawText(46, 670, 'Tadko Chhayo Women Ethnic Wear', { bold: true, size: 9.2 });
+  drawText(46, 656, 'Website: www.tadkochhayo.com', { size: 8.5 });
+  drawText(46, 643, `Email: ${supportEmail}`, { size: 8.5 });
+  drawText(46, 630, `WhatsApp: ${waNum}`, { size: 8.5 });
+  drawText(46, 616, '7-Day Return (Up to Rs. 3,000)', { size: 8, color: '0.42 0.30 0.31' });
 
-  drawText(256, 692, `DELIVER TO ${d.orderFor === 'other' ? '(GIFT / RECIPIENT)' : ''}`, { bold: true, size: 8.5, color: '0.48 0.05 0.09' });
-  drawText(256, 677, d.recipientName || order.customerName || 'Customer', { bold: true, size: 10 });
+  drawText(256, 690, `SHIPPED TO ${d.orderFor === 'other' ? '(GIFT / RECIPIENT)' : '(CUSTOMER)'}`, { bold: true, size: 8.5, color: '0.45 0.04 0.08' });
+  drawText(256, 670, d.recipientName || order.customerName || 'Customer', { bold: true, size: 10 });
 
   const addrLines = wrapText(order.address || '', 50).slice(0, 4);
   let addrY = 663;
@@ -187,9 +190,10 @@ export function buildInvoicePdfBase64(order, settings = {}) {
   drawText(488, sumY, fmtRs(order.total), { bold: true, size: 11, color: '0.48 0.05 0.09' });
 
   // Footer
-  drawLine(36, 76, 559, 76, '0.84 0.72 0.52', 0.8);
-  drawText(36, 60, 'Thank you for shopping with Tadko Chhayo — Royal Rajwadi Ethnic Wear.', { size: 8.5, color: '0.42 0.30 0.31' });
-  drawText(395, 60, 'Authorized Signatory — Tadko Chhayo', { bold: true, size: 8.5, color: '0.48 0.05 0.09' });
+  drawLine(36, 80, 559, 80, '0.84 0.72 0.52', 0.8);
+  drawText(36, 64, 'Thank you for shopping with Tadko Chhayo Women Ethnic Wear (www.tadkochhayo.com).', { size: 8.5, color: '0.42 0.30 0.31' });
+  drawText(36, 52, 'Return Policy: 7-Day Easy Return on items up to Rs. 3,000 | Care: tadkochhayo123@gmail.com', { size: 7.8, color: '0.42 0.30 0.31' });
+  drawText(380, 58, 'Authorized Signatory - Tadko Chhayo', { bold: true, size: 8.5, color: '0.45 0.04 0.08' });
 
   const streamText = cmds.join('\n');
   const enc = new TextEncoder();

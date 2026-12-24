@@ -126,7 +126,7 @@
     if (topWa) topWa.href = `https://wa.me/${waNum}`;
     const footerContact = document.getElementById('footer-contact-info');
     if (footerContact) {
-      footerContact.innerHTML = `tadkochhayo.com<br/>${esc(state.settings.supportEmail || 'hello@tadkochhayo.com')}<br/>WhatsApp: +${esc(waNum)}`;
+      footerContact.innerHTML = `www.tadkochhayo.com<br/>${esc(state.settings.supportEmail || 'tadkochhayo123@gmail.com')}<br/>WhatsApp: +${esc(waNum)}`;
     }
     const floatWa = document.getElementById('floating-whatsapp-btn');
     if (floatWa) {
@@ -304,7 +304,7 @@
       btn.hidden = true;
       const dd = document.getElementById('account-dropdown');
       if (dd) dd.hidden = true;
-      if (footerLink) footerLink.textContent = 'Sign In / Sign Up';
+      if (footerLink) footerLink.textContent = 'Sign Up / Sign In';
     }
   }
 
@@ -445,11 +445,11 @@
       }).catch(() => {});
     } else {
       if (modalCard) modalCard.classList.remove('is-account-hub');
-      titleEl.textContent = 'Sign In to Shop & Save';
-      subEl.textContent = promptText || 'Sign in or create a free account to add pieces to your bag or wishlist.';
+      titleEl.textContent = defaultTab === 'signin' ? 'Sign In to Your Account' : (defaultTab === 'forgot' ? 'Reset Password via Email OTP' : 'Create Your Account');
+      subEl.textContent = promptText || 'Create a Tadko Chhayo Women Ethnic Wear account or sign in if you already have one.';
       profileView.hidden = true;
       formsView.hidden = false;
-      switchAuthTab(defaultTab);
+      switchAuthTab(defaultTab || 'signup');
     }
 
     openOverlay('auth-modal');
@@ -476,10 +476,10 @@
       <div class="inv-sheet">
         <div class="inv-top">
           <div class="inv-brand">
-            <img src="assets/logo.jpg" alt="Tadko Chhayo" />
+            <img src="assets/logo.jpg" alt="Tadko Chhayo Women Ethnic Wear" />
             <div>
-              <strong style="font-family:'Cinzel',serif;color:var(--crimson);font-size:1.15rem;">TADKO CHHAYO</strong>
-              <div style="font-size:0.74rem;color:var(--ink-muted);">The Art of Indian Elegance • www.tadkochhayo.com</div>
+              <strong style="font-family:'Cinzel',serif;color:var(--crimson);font-size:1.05rem;">TADKO CHHAYO WOMEN ETHNIC WEAR</strong>
+              <div style="font-size:0.74rem;color:var(--ink-muted);">www.tadkochhayo.com • tadkochhayo123@gmail.com</div>
             </div>
           </div>
           <div style="text-align:right;">
@@ -506,7 +506,7 @@
           <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:2px solid var(--crimson);margin-top:4px;font-size:1rem;color:var(--crimson);"><span>Total (${esc(o.paymentMethod)})</span><strong>${formatINR(o.total)}</strong></div>
         </div>
         <div style="margin-top:14px;padding-top:10px;border-top:1px dashed var(--border-gold);font-size:0.75rem;color:var(--ink-muted);text-align:center;">
-          Thank you for shopping with Tadko Chhayo • WhatsApp Support: +91 63560 95706
+          Thank you for shopping with Tadko Chhayo Women Ethnic Wear • Email: tadkochhayo123@gmail.com • WhatsApp: +91 63560 95706
         </div>
       </div>
     `;
@@ -578,11 +578,25 @@
   }
 
   function switchAuthTab(tabName) {
-    document.querySelectorAll('.auth-tab').forEach((b) => {
-      b.classList.toggle('is-active', b.dataset.authTab === tabName);
-    });
-    document.getElementById('customer-signin-form').hidden = tabName !== 'signin';
-    document.getElementById('customer-signup-form').hidden = tabName !== 'signup';
+    const signupForm = document.getElementById('customer-signup-form');
+    const signinForm = document.getElementById('customer-signin-form');
+    const forgotForm = document.getElementById('customer-forgot-form');
+    const titleEl = document.getElementById('auth-modal-title');
+    if (signupForm) signupForm.hidden = tabName !== 'signup';
+    if (signinForm) signinForm.hidden = tabName !== 'signin';
+    if (forgotForm) forgotForm.hidden = tabName !== 'forgot';
+    if (!state.customer && titleEl) {
+      titleEl.textContent = tabName === 'signin' ? 'Sign In to Your Account' : (tabName === 'forgot' ? 'Reset Password via Email OTP' : 'Create Your Account');
+    }
+    const fgErr = document.getElementById('forgot-error');
+    const fgResErr = document.getElementById('forgot-reset-error');
+    if (fgErr) fgErr.hidden = true;
+    if (fgResErr) fgResErr.hidden = true;
+    if (tabName === 'forgot') {
+      const f1 = document.getElementById('forgot-step-1');
+      const f2 = document.getElementById('forgot-step-2');
+      if (f1 && f2) { f1.hidden = false; f2.hidden = true; }
+    }
   }
 
   function requireCustomerForAction(action, promptMessage) {
@@ -740,6 +754,30 @@
     }
   }
 
+  function getSizeStock(p, size) {
+    if (!p || p.availability === 'out_of_stock') return 0;
+    const map = p.stockBySize;
+    if (map && typeof map === 'object' && map[size] != null) {
+      return Math.max(0, Number(map[size]));
+    }
+    return 12;
+  }
+
+  function getLowStockHint(p) {
+    if (!p || p.availability === 'out_of_stock') return '';
+    const sizes = p.sizes && p.sizes.length ? p.sizes : ['Free Size'];
+    const stocks = sizes.map((s) => getSizeStock(p, s));
+    const total = stocks.reduce((a, b) => a + b, 0);
+    if (total > 0 && total <= 5) {
+      return `Hurry up! Only ${total} left`;
+    }
+    const minPos = stocks.filter((n) => n > 0).sort((a, b) => a - b)[0];
+    if (minPos && minPos <= 5 && total <= 12) {
+      return `Hurry up! Only ${minPos} left in select size`;
+    }
+    return '';
+  }
+
   function renderNewArrivals() {
     const grid = document.getElementById('new-arrivals-grid');
     if (!grid) return;
@@ -747,7 +785,8 @@
     grid.innerHTML = arrivals.map((p) => {
       const isWished = state.wishlist.includes(Number(p.id));
       const img = getProductImages(p)[0];
-      const defaultSize = (p.sizes && p.sizes[0]) || 'M';
+      const defaultSize = (p.sizes || []).find((s) => getSizeStock(p, s) > 0) || (p.sizes && p.sizes[0]) || 'M';
+      const hurry = getLowStockHint(p);
       return `
         <article class="arrival-card">
           <div class="arrival-media" data-open-product="${esc(p.id)}">
@@ -761,6 +800,7 @@
           <div class="arrival-body">
             <div class="arrival-title" data-open-product="${esc(p.id)}">${esc(p.name)}</div>
             <div class="arrival-price">${formatINR(p.price)}</div>
+            ${hurry ? `<div class="pc-hurry-pill">${esc(hurry)}</div>` : ''}
             <button type="button" class="arrival-btn" data-quick-add="${esc(p.id)}" data-size="${esc(defaultSize)}">
               ${p.availability === 'out_of_stock' ? 'View Details' : 'Add to Cart'}
             </button>
@@ -1022,6 +1062,7 @@
       const sizes = (p.sizes || []).slice(0, 5);
       const availText = AVAIL_LABELS[p.availability] || 'In Stock';
       const imgs = getProductImages(p);
+      const hurry = getLowStockHint(p);
 
       return `
         <article class="product-card" data-id="${esc(p.id)}" data-angle-idx="0">
@@ -1063,6 +1104,7 @@
               <span class="pc-price">${formatINR(p.price)}</span>
               ${p.mrp > p.price ? `<span class="pc-mrp">${formatINR(p.mrp)}</span>` : ''}
             </div>
+            ${hurry ? `<div><span class="pc-hurry-pill">⚡ ${esc(hurry)}</span></div>` : ''}
             <button type="button" class="pc-mobile-add" data-open-product="${esc(p.id)}">
               ${p.availability === 'out_of_stock' ? 'View Details' : 'Select Size & Add'}
             </button>
@@ -1095,12 +1137,40 @@
     });
   }
 
+  function updateModalStockUI() {
+    const p = state.activeProduct;
+    if (!p) return;
+    const sz = state.selectedSize;
+    const stock = getSizeStock(p, sz);
+    const alertEl = document.getElementById('pm-stock-alert');
+    const addBtn = document.getElementById('pm-add-bag');
+    if (addBtn) {
+      addBtn.disabled = stock <= 0 || p.availability === 'out_of_stock';
+      addBtn.textContent = stock <= 0 || p.availability === 'out_of_stock'
+        ? `Out of Stock (${sz})`
+        : 'Add to Bag';
+    }
+    if (!alertEl) return;
+    alertEl.hidden = false;
+    if (stock <= 0 || p.availability === 'out_of_stock') {
+      alertEl.className = 'pm-stock-alert is-out';
+      alertEl.textContent = `Out of stock in size ${sz} — please select another size.`;
+    } else if (stock <= 5) {
+      alertEl.className = 'pm-stock-alert is-hurry';
+      alertEl.textContent = `⚡ Hurry up! Only ${stock} piece${stock === 1 ? '' : 's'} left in size ${sz}!`;
+    } else {
+      alertEl.className = 'pm-stock-alert is-ok';
+      alertEl.textContent = `✓ In stock (${stock} available in size ${sz})`;
+    }
+  }
+
   function openProductModal(id) {
     const p = state.products.find((item) => String(item.id) === String(id));
     if (!p) return;
     state.activeProduct = p;
     state.activeAngleIdx = 0;
-    state.selectedSize = (p.sizes && p.sizes[0]) || 'M';
+    const sizesList = p.sizes && p.sizes.length ? p.sizes : ['Free Size'];
+    state.selectedSize = sizesList.find((s) => getSizeStock(p, s) > 0) || sizesList[0] || 'M';
 
     const imgs = getProductImages(p);
     const track = document.getElementById('pm-swipe-track');
@@ -1159,13 +1229,12 @@
 
     const sizesWrap = document.getElementById('pm-sizes');
     const sizes = p.sizes && p.sizes.length ? p.sizes : ['Free Size'];
-    sizesWrap.innerHTML = sizes.map((s) => `
-      <button type="button" class="pm-size-btn ${s === state.selectedSize ? 'is-active' : ''}" data-pm-size="${esc(s)}">${esc(s)}</button>
-    `).join('');
+    sizesWrap.innerHTML = sizes.map((s) => {
+      const qty = getSizeStock(p, s);
+      return `<button type="button" class="pm-size-btn ${s === state.selectedSize ? 'is-active' : ''} ${qty <= 0 ? 'is-oos' : ''}" data-pm-size="${esc(s)}">${esc(s)}</button>`;
+    }).join('');
 
-    const addBtn = document.getElementById('pm-add-bag');
-    addBtn.disabled = p.availability === 'out_of_stock';
-    addBtn.textContent = p.availability === 'out_of_stock' ? 'Currently Out of Stock' : 'Add to Bag';
+    updateModalStockUI();
 
     const retNote = document.getElementById('pm-return-note');
     if (retNote) {
@@ -1188,13 +1257,18 @@
   function addToBag(productId, size) {
     const p = state.products.find((item) => String(item.id) === String(productId));
     if (!p) return;
-    if (p.availability === 'out_of_stock') {
-      showToast('This piece is currently out of stock.');
+    const chosenSize = size || (p.sizes && p.sizes[0]) || 'Free Size';
+    const availStock = getSizeStock(p, chosenSize);
+    if (p.availability === 'out_of_stock' || availStock <= 0) {
+      showToast(`Sorry, ${p.name} (${chosenSize}) is currently out of stock.`);
       return;
     }
-    const chosenSize = size || (p.sizes && p.sizes[0]) || 'Free Size';
     const existing = state.bag.find((item) => String(item.productId) === String(p.id) && item.size === chosenSize);
     if (existing) {
+      if (existing.qty + 1 > availStock) {
+        showToast(`Only ${availStock} piece(s) available in size ${chosenSize}.`);
+        return;
+      }
       existing.qty += 1;
     } else {
       state.bag.push({
@@ -1489,13 +1563,9 @@
     });
 
     // Account & Auth Modal Events
-    document.getElementById('header-signin-btn').addEventListener('click', () => {
+    document.getElementById('header-signup-btn')?.addEventListener('click', () => {
       state.pendingAction = null;
-      openAuthModal('Sign in with your Email ID and Password.', 'signin');
-    });
-    document.getElementById('header-signup-btn').addEventListener('click', () => {
-      state.pendingAction = null;
-      openAuthModal('Create your Tadko Chhayo account with Name, Mobile No., Email ID & Password.', 'signup');
+      openAuthModal('Create your Tadko Chhayo Women Ethnic Wear account.', 'signup');
     });
     document.getElementById('account-btn').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1634,12 +1704,12 @@
         showToast('Mobile number must be 10 digits.');
         return;
       }
-      if (altPhone && !/^\d{10}$/.test(altPhone)) {
-        showToast('Alternate mobile number must be 10 digits.');
+      if (!/^\d{10}$/.test(altPhone)) {
+        showToast('Alternate mobile number (10 digits) is required.');
         return;
       }
-      if (!/^\d{6}$/.test(pincode) || !f.postOffice.value) {
-        showToast('Please verify the 6-digit PIN code and select Post Office.');
+      if (!/^\d{6}$/.test(pincode) || !f.postOffice.value || !f.flatNo.value.trim() || !f.societyName.value.trim() || !f.landmark.value.trim() || !f.district.value.trim() || !f.state.value.trim()) {
+        showToast('All delivery address fields and verified PIN code are required.');
         return;
       }
 
@@ -1756,8 +1826,74 @@
       openOverlay('bag-drawer');
     });
 
-    document.querySelectorAll('.auth-tab').forEach((btn) => {
-      btn.addEventListener('click', () => switchAuthTab(btn.dataset.authTab));
+    document.getElementById('switch-to-signin-btn')?.addEventListener('click', () => switchAuthTab('signin'));
+    document.getElementById('switch-to-signup-btn')?.addEventListener('click', () => switchAuthTab('signup'));
+    document.getElementById('forgot-password-btn')?.addEventListener('click', () => switchAuthTab('forgot'));
+    document.getElementById('forgot-back-signin-btn')?.addEventListener('click', () => switchAuthTab('signin'));
+
+    let pendingResetEmail = '';
+    document.getElementById('customer-forgot-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('forgot-error');
+      const btn = document.getElementById('forgot-send-otp-btn');
+      errEl.hidden = true;
+      const email = String(document.getElementById('forgot-email-input').value || '').trim();
+      btn.disabled = true;
+      btn.textContent = 'Sending OTP...';
+      try {
+        await window.TadkoAPI.sendResetOtp(email);
+        pendingResetEmail = email;
+        document.getElementById('forgot-otp-status').innerHTML =
+          `A 6-digit password reset OTP has been sent to <strong>${esc(email)}</strong>.`;
+        document.getElementById('forgot-step-1').hidden = true;
+        document.getElementById('forgot-step-2').hidden = false;
+        document.getElementById('forgot-otp-input').value = '';
+        document.getElementById('forgot-new-password').value = '';
+      } catch (err) {
+        errEl.textContent = err.message || 'Could not send reset OTP.';
+        errEl.hidden = false;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send Reset OTP';
+      }
+    });
+
+    document.getElementById('forgot-verify-btn')?.addEventListener('click', async () => {
+      const errEl = document.getElementById('forgot-reset-error');
+      const btn = document.getElementById('forgot-verify-btn');
+      errEl.hidden = true;
+      const otp = String(document.getElementById('forgot-otp-input').value || '').trim();
+      const newPassword = String(document.getElementById('forgot-new-password').value || '');
+      if (!/^\d{6}$/.test(otp)) {
+        errEl.textContent = 'Please enter the 6-digit OTP.';
+        errEl.hidden = false;
+        return;
+      }
+      if (newPassword.length < 4) {
+        errEl.textContent = 'New password must be at least 4 characters.';
+        errEl.hidden = false;
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Resetting Password...';
+      try {
+        const ver = await window.TadkoAPI.verifyResetOtp({ email: pendingResetEmail, otp });
+        const user = await window.TadkoAPI.resetPassword({
+          email: pendingResetEmail,
+          newPassword,
+          resetToken: ver.resetToken
+        });
+        state.customer = user;
+        updateAccountUI();
+        closeAllOverlays();
+        showToast(`Password reset! Welcome back, ${user.name.split(' ')[0]}!`);
+      } catch (err) {
+        errEl.textContent = err.message || 'Could not reset password.';
+        errEl.hidden = false;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Verify OTP & Reset Password';
+      }
     });
 
     document.getElementById('customer-signin-form').addEventListener('submit', async (e) => {
@@ -2142,6 +2278,7 @@
       if (pmSizeBtn) {
         state.selectedSize = pmSizeBtn.dataset.pmSize;
         document.querySelectorAll('.pm-size-btn').forEach((b) => b.classList.toggle('is-active', b === pmSizeBtn));
+        updateModalStockUI();
         return;
       }
 
@@ -2380,9 +2517,7 @@
       document.getElementById('confirmed-order-id').textContent = `${orderId}${payId}`;
       const noteEl = document.querySelector('#order-success-view .success-note');
       if (noteEl) {
-        noteEl.textContent = res.emailSent && res.emailRecipient
-          ? `Thank you for shopping with Tadko Chhayo. Order summary & Invoice PDF have been emailed to ${res.emailRecipient}.`
-          : 'Thank you for shopping with Tadko Chhayo. Our boutique team will confirm dispatch shortly.';
+        noteEl.textContent = 'Thank you for shopping with Tadko Chhayo Women Ethnic Wear. Your official Invoice Bill PDF will be emailed once your order is Shipped.';
       }
 
       if (state.customer && document.getElementById('co-save-address')?.checked) {
@@ -2435,6 +2570,7 @@
       const flatNo = String(fd.get('flatNo') || '').trim();
       const societyName = String(fd.get('societyName') || '').trim();
       const landmark = String(fd.get('landmark') || '').trim();
+      const emailVal = String(fd.get('email') || (state.customer?.email || '')).trim();
       const paymentMethod = String(fd.get('paymentMethod') || 'RAZORPAY');
 
       if (customerName.length < 2 || !/^[A-Za-z ]+$/.test(customerName)) {
@@ -2445,12 +2581,20 @@
         showToast('Mobile number must be exactly 10 digits.');
         return;
       }
-      if (altPhone && !/^\d{10}$/.test(altPhone)) {
-        showToast('Alternate mobile number must be 10 digits.');
+      if (!/^\d{10}$/.test(altPhone)) {
+        showToast('Alternate mobile number (10 digits) is required.');
         return;
       }
       if (!/^\d{6}$/.test(pincode) || !postOffice) {
         showToast('Please verify your 6-digit PIN code and select Post Office.');
+        return;
+      }
+      if (!district || !stateName || !flatNo || !societyName || !landmark) {
+        showToast('Please fill all delivery address fields (Flat, Society, Landmark, District, State).');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+        showToast('Please enter a valid Email ID.');
         return;
       }
 

@@ -7,7 +7,8 @@ import {
   json,
   verifyCustomer,
   verifyOtpVerifiedToken,
-  verifyPassword
+  verifyPassword,
+  verifyPasswordResetToken
 } from './_utils.js';
 
 const LOWERCASE_EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
@@ -130,6 +131,37 @@ export async function onRequestPost({ request, env }) {
     };
     const token = await createCustomerToken(env, user);
     return json({ ok: true, isAdmin: false, token, user });
+  }
+
+  if (action === 'reset_password') {
+    const email = String(body.email || '').trim().toLowerCase();
+    const newPassword = String(body.newPassword || '');
+    const resetToken = String(body.resetToken || '').trim();
+    if (!LOWERCASE_EMAIL_RE.test(email)) {
+      return json({ error: 'Please enter a valid Email ID.' }, 400);
+    }
+    if (newPassword.length < 4) {
+      return json({ error: 'New password must be at least 4 characters.' }, 400);
+    }
+    if (!(await verifyPasswordResetToken(resetToken, env, email))) {
+      return json({ error: 'Reset OTP session expired. Please verify OTP again.' }, 403);
+    }
+    const { hash, salt } = await hashPassword(newPassword);
+    await env.DB.prepare('UPDATE customers SET password_hash = ?, salt = ? WHERE email = ?')
+      .bind(hash, salt, email).run();
+    const row = await env.DB.prepare(
+      'SELECT id, name, email, phone, saved_addresses_json FROM customers WHERE email = ?'
+    ).bind(email).first();
+    if (!row) return json({ error: 'Account not found.' }, 404);
+    const user = {
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      phone: row.phone,
+      savedAddresses: parseAddresses(row.saved_addresses_json)
+    };
+    const token = await createCustomerToken(env, user);
+    return json({ ok: true, token, user });
   }
 
   return json({ error: 'Unknown auth action' }, 400);

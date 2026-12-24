@@ -1,11 +1,12 @@
 import {
   createObjectToken,
+  deductProductStock,
   ensureSchemaAndSeed,
   json,
+  normalizeStockMap,
   verifyCustomer,
   verifySignedToken
 } from '../_utils.js';
-import { trySendOrderEmail } from '../orders.js';
 
 function getRazorpayCreds(env) {
   const keyId = String((env && env.RAZORPAY_KEY_ID) || '').trim();
@@ -64,7 +65,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     // Recompute authoritative prices & shipping from D1 so client cannot tamper with totals
-    const prodRes = await env.DB.prepare('SELECT id, name, price, availability FROM products').all();
+    const prodRes = await env.DB.prepare('SELECT id, name, price, availability, sizes_json, stock_json FROM products').all();
     const prodMap = new Map((prodRes.results || []).map((r) => [String(r.id), r]));
 
     const verifiedItems = [];
@@ -74,16 +75,28 @@ export async function onRequestPost({ request, env }) {
       if (!dbProd) {
         return json({ error: 'One or more selected items are no longer available.' }, 400);
       }
-      if (dbProd.availability === 'out_of_stock') {
-        return json({ error: `${dbProd.name} is currently out of stock.` }, 400);
-      }
+      let sizes = ['Free Size'];
+      let rawStock = {};
+      try { sizes = JSON.parse(dbProd.sizes_json || '[]'); } catch (_) {}
+      try { rawStock = JSON.parse(dbProd.stock_json || '{}'); } catch (_) {}
+      const stockMap = normalizeStockMap(rawStock, sizes, dbProd.availability);
+      const chosenSize = String(reqItem.size || sizes[0] || 'Free Size').slice(0, 30);
       const qty = Math.max(1, Math.min(20, Math.floor(Number(reqItem.qty || 1))));
+      const availQty = Number(stockMap[chosenSize] ?? 0);
+
+      if (dbProd.availability === 'out_of_stock' || availQty <= 0) {
+        return json({ error: `${dbProd.name} (${chosenSize}) is currently out of stock.` }, 400);
+      }
+      if (qty > availQty) {
+        return json({ error: `Only ${availQty} piece(s) left in ${dbProd.name} (${chosenSize}).` }, 400);
+      }
+
       const unitPrice = Number(dbProd.price || 0);
       subtotal += unitPrice * qty;
       verifiedItems.push({
         productId: dbProd.id,
         name: dbProd.name,
-        size: String(reqItem.size || 'Free Size').slice(0, 30),
+        size: chosenSize,
         qty,
         price: unitPrice
       });
@@ -208,31 +221,15 @@ export async function onRequestPost({ request, env }) {
         Number(tokenData.shipping || 0),
         Number(tokenData.total || 0)
       ).run();
+      await deductProductStock(env.DB, tokenData.items || []);
     }
 
-    const orderObj = {
-      id: tokenData.receipt,
-      customerName: tokenData.customerName,
-      phone: tokenData.phone,
-      email: tokenData.email || '',
-      address: tokenData.address,
-      addressDetails: finalAddrDetails,
-      paymentMethod: `Razorpay Online (${rzpPaymentId})`,
-      items: tokenData.items || [],
-      subtotal: Number(tokenData.subtotal || 0),
-      discount: Number(tokenData.discount || 0),
-      shipping: Number(tokenData.shipping || 0),
-      total: Number(tokenData.total || 0),
-      status: 'Confirmed',
-      createdAt: new Date().toISOString()
-    };
-
-    const mailRes = await trySendOrderEmail(env, orderObj);
+    // Per store policy: Bill PDF email is sent when Admin updates order status to Shipped.
     return json({
       ok: true,
       order: { id: tokenData.receipt, status: 'Confirmed', paymentId: rzpPaymentId },
-      emailSent: mailRes.sent,
-      emailRecipient: mailRes.to || ''
+      emailSent: false,
+      emailRecipient: ''
     }, 201);
   }
 
