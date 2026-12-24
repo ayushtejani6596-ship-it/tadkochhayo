@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/store.css?v=19" />
+  <link rel="stylesheet" href="css/store.css?v=20" />
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 </head>
 <body>
@@ -68,7 +68,7 @@
         <a href="#new-arrivals-section" class="ed-nav-link">New Arrivals</a>
         <a href="#catalog-section" class="ed-nav-link" id="nav-best-sellers">Best Sellers</a>
         <a href="#our-story-section" class="ed-nav-link">Our Story</a>
-        <a href="#track-order" class="ed-nav-link" id="nav-track-order-btn">Track Order</a>
+        <a href="#track-order" class="ed-nav-link" id="nav-track-order-btn" hidden>Track Order</a>
         <a href="contact.html" class="ed-nav-link">Contact</a>
       </nav>
 
@@ -85,7 +85,7 @@
       </div>
 
       <div class="header-actions">
-        <button type="button" class="track-order-pill" id="header-track-btn" aria-label="Track your order">
+        <button type="button" class="track-order-pill" id="header-track-btn" aria-label="Track your order" hidden>
           <span aria-hidden="true">🚂</span>
           <span>Track Order</span>
         </button>
@@ -606,7 +606,7 @@
         <h4>Policies &amp; Care</h4>
         <ul class="footer-links">
           <li><a href="#top" id="footer-account-link">Sign Up / Sign In</a></li>
-          <li><a href="#track-order" id="footer-track-link">Track Order</a></li>
+          <li id="footer-track-item" hidden><a href="#track-order" id="footer-track-link">Track Order</a></li>
           <li><a href="shipping-policy.html">Shipping Policy</a></li>
           <li><a href="refund-policy.html">Return &amp; Refund Policy (7 Days)</a></li>
           <li><a href="privacy-policy.html">Privacy Policy</a></li>
@@ -1228,14 +1228,14 @@
       <div class="auth-header" style="margin-bottom:12px;">
         <img src="assets/favicon.png" alt="Tadko Chhayo" class="auth-crest" />
         <h2 id="track-modal-title">Tadko Chhayo Express — Track Your Order</h2>
-        <p class="auth-subtitle">Enter your Order ID (and Email or Mobile if signed out) to follow your royal parcel journey.</p>
+        <p class="auth-subtitle">Enter your Order ID or choose from your recent orders below to follow your royal parcel journey.</p>
       </div>
 
       <div class="track-quick-pills" id="track-quick-pills" hidden></div>
 
       <form id="track-order-form" class="track-search-bar">
         <input type="text" id="track-order-id" required placeholder="Order ID (e.g. TC-2026-1234)" aria-label="Order ID" />
-        <input type="text" id="track-order-contact" placeholder="Email ID or 10-digit Mobile (optional if signed in)" aria-label="Email ID or Mobile Number" />
+        <input type="text" id="track-order-contact" placeholder="Registered Email or 10-digit Mobile" aria-label="Email ID or Mobile Number" />
         <button type="submit" class="btn-maroon" id="track-order-submit">Track Order</button>
       </form>
       <p class="auth-error" id="track-order-error" hidden></p>
@@ -1390,8 +1390,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/catalog-seed.js?v=19"></script>
-  <script src="js/api.js?v=19"></script>
-  <script src="js/store.js?v=19"></script>
+  <script src="js/catalog-seed.js?v=20"></script>
+  <script src="js/api.js?v=20"></script>
+  <script src="js/store.js?v=20"></script>
 </body>
 </html>

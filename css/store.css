@@ -293,7 +293,9 @@ a {
 }
 
 .auth-header-group[hidden],
-.account-pill[hidden] {
+.account-pill[hidden],
+.track-order-pill[hidden],
+.ed-nav-link[hidden] {
   display: none !important;
 }
 

@@ -294,6 +294,9 @@
     const footerLink = document.getElementById('footer-account-link');
     const ddName = document.getElementById('dd-user-name');
     const ddEmail = document.getElementById('dd-user-email');
+    const headerTrackBtn = document.getElementById('header-track-btn');
+    const navTrackBtn = document.getElementById('nav-track-order-btn');
+    const footerTrackItem = document.getElementById('footer-track-item');
 
     if (state.customer) {
       const firstName = String(state.customer.name || 'Account').split(' ')[0];
@@ -304,6 +307,9 @@
       if (ddName) ddName.textContent = state.customer.name || 'Customer';
       if (ddEmail) ddEmail.textContent = state.customer.email || '';
       if (footerLink) footerLink.textContent = `My Account (${firstName})`;
+      if (headerTrackBtn) headerTrackBtn.hidden = false;
+      if (navTrackBtn) navTrackBtn.hidden = false;
+      if (footerTrackItem) footerTrackItem.hidden = false;
     } else {
       authGroup.hidden = false;
       if (menuWrap) menuWrap.hidden = true;
@@ -311,6 +317,9 @@
       const dd = document.getElementById('account-dropdown');
       if (dd) dd.hidden = true;
       if (footerLink) footerLink.textContent = 'Sign Up / Sign In';
+      if (headerTrackBtn) headerTrackBtn.hidden = true;
+      if (navTrackBtn) navTrackBtn.hidden = true;
+      if (footerTrackItem) footerTrackItem.hidden = true;
     }
   }
 
@@ -684,6 +693,13 @@
   }
 
   async function openTrackOrderModal(prefillOrderId = '') {
+    if (!state.customer) {
+      requireCustomerForAction(
+        { type: 'track', orderId: prefillOrderId },
+        'Please sign in to your account to track your order.'
+      );
+      return;
+    }
     const idInput = document.getElementById('track-order-id');
     const contactInput = document.getElementById('track-order-contact');
     const errEl = document.getElementById('track-order-error');
@@ -803,6 +819,8 @@
       toggleWishlist(action.productId);
     } else if (action.type === 'whatsapp') {
       openWhatsAppForProduct(action.productId, action.size);
+    } else if (action.type === 'track') {
+      openTrackOrderModal(action.orderId || '');
     } else if (action.type === 'checkout') {
       prefillCheckoutFromCustomer();
       document.getElementById('bag-items-view').hidden = true;

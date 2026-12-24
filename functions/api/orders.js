@@ -63,13 +63,17 @@ export async function onRequestGet({ request, env }) {
 
   const trackId = String(url.searchParams.get('track') || '').trim();
   if (trackId) {
+    const isAdmin = await verifyAdmin(request, env).catch(() => false);
+    const customer = await verifyCustomer(request, env).catch(() => null);
+    if (!isAdmin && !customer) {
+      return json({ error: 'Please sign in to your account to track your order.', requiresLogin: true }, 401);
+    }
+
     const row = await env.DB.prepare('SELECT * FROM orders WHERE UPPER(id) = UPPER(?)').bind(trackId).first();
     if (!row) {
       return json({ error: `No order found with ID "${trackId}". Please double-check your Order ID.` }, 404);
     }
     const mapped = mapOrderRow(row);
-    const isAdmin = await verifyAdmin(request, env).catch(() => false);
-    const customer = await verifyCustomer(request, env).catch(() => null);
     const rEmail = String(mapped.email || '').trim().toLowerCase();
     const rPhone10 = String(mapped.phone || '').replace(/\D/g, '').slice(-10);
     const rAlt10 = String((mapped.addressDetails && mapped.addressDetails.altPhone) || '').replace(/\D/g, '').slice(-10);
@@ -91,11 +95,9 @@ export async function onRequestGet({ request, env }) {
 
     if (!isAdmin && !custMatch && !contactMatch) {
       return json({
-        error: rawContact
-          ? 'Order ID found, but Email / Mobile Number does not match this order.'
-          : 'Enter the registered Email ID or 10-digit Mobile Number for this order to view live tracking.',
+        error: 'This Order ID belongs to another account. Enter its registered Email ID or 10-digit Mobile to verify.',
         requiresContact: true
-      }, 401);
+      }, 403);
     }
 
     mapped.items = await enrichItemsWithImages(env.DB, mapped.items);
