@@ -31,6 +31,7 @@
     wishlist: readJson(WISH_KEY, []),
     recentIds: readJson(RECENT_KEY, []),
     myOrders: [],
+    lastPlacedOrderId: '',
     appliedPromo: null,
     activeProduct: null,
     activeAngleIdx: 0,
@@ -144,6 +145,11 @@
     initHeroLiveEffects();
     startCardAngleRotation();
     renderRecentlyViewed();
+
+    const trackParam = urlParams.get('track');
+    if (trackParam) {
+      openTrackOrderModal(trackParam);
+    }
   }
 
   // =========================================================
@@ -537,13 +543,189 @@
             <div style="margin-top:3px;font-size:0.74rem;color:var(--ink-muted);">${esc(o.address)}</div>
             <div class="my-order-foot">
               <strong style="color:var(--crimson);">${formatINR(o.total)} • ${esc(o.paymentMethod || 'COD')}</strong>
-              <button type="button" class="cust-inv-btn" data-cust-invoice="${esc(o.id)}">Invoice / Print</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="cust-inv-btn" data-track-order="${esc(o.id)}">🚂 Track</button>
+                <button type="button" class="cust-inv-btn" data-cust-invoice="${esc(o.id)}">Invoice / Print</button>
+              </div>
             </div>
           </div>
         `;
       }).join('');
     } catch (_) {
       listEl.innerHTML = '<p class="my-orders-empty">Could not load order history right now.</p>';
+    }
+  }
+
+  function renderRailTracker(order) {
+    const stage = document.getElementById('rail-tracker-stage');
+    const scene = document.getElementById('rail-scene');
+    const fill = document.getElementById('rail-progress-fill');
+    const trainEl = document.getElementById('rail-train-el');
+    const cancelBanner = document.getElementById('rail-cancelled-banner');
+    const pillEl = document.getElementById('rail-status-pill');
+    const msgEl = document.getElementById('rail-headline-msg');
+    if (!stage || !order) return;
+
+    stage.hidden = false;
+    document.getElementById('rail-order-id').textContent = order.id;
+    const dt = order.createdAt
+      ? new Date(order.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+      : '';
+    document.getElementById('rail-order-date').textContent = dt ? `• Placed on ${dt}` : '';
+
+    const steps = ['Pending', 'Confirmed', 'Packed', 'Shipped', 'Delivered'];
+    const rawStatus = String(order.status || 'Pending');
+    const isCancelled = rawStatus === 'Cancelled';
+    const idx = steps.indexOf(rawStatus);
+    const activeStep = idx >= 0 ? idx : 0;
+
+    pillEl.textContent = rawStatus;
+    pillEl.className = 'order-status-chip' + (rawStatus === 'Delivered' ? ' is-delivered' : (isCancelled ? ' is-cancelled' : ''));
+
+    const headlines = {
+      Pending: 'Your Tadko Chhayo order is received and waiting at Station 1 (Order Placed).',
+      Confirmed: 'Order Confirmed! Our boutique team is preparing your ethnic outfit.',
+      Packed: 'Packed with care! Steamed, folded and ready for courier pickup.',
+      Shipped: 'All aboard! Your parcel is Shipped and on the way — your official Bill PDF has been emailed.',
+      Delivered: 'Arrived safely! Thank you for wearing Tadko Chhayo Women Ethnic Wear.',
+      Cancelled: 'Train halted at signal — this order was cancelled.'
+    };
+    msgEl.textContent = headlines[rawStatus] || `Current status: ${rawStatus}`;
+
+    cancelBanner.hidden = !isCancelled;
+    scene.classList.toggle('is-cancelled', isCancelled);
+    scene.classList.toggle('is-delivered', rawStatus === 'Delivered');
+
+    const pct = isCancelled ? 0 : activeStep * 25;
+    // Animate train smoothly from 0% to target station
+    requestAnimationFrame(() => {
+      fill.style.width = `${pct}%`;
+      trainEl.style.left = `${pct}%`;
+    });
+
+    document.querySelectorAll('#rail-stations .rail-station').forEach((stEl) => {
+      const sIdx = Number(stEl.dataset.station);
+      stEl.classList.remove('is-done', 'is-current');
+      if (!isCancelled) {
+        if (sIdx < activeStep) stEl.classList.add('is-done');
+        else if (sIdx === activeStep) stEl.classList.add('is-current');
+      }
+    });
+
+    document.querySelectorAll('#track-quick-pills .track-quick-pill').forEach((b) => {
+      b.classList.toggle('is-active', String(b.dataset.quickTrackId).toUpperCase() === String(order.id).toUpperCase());
+    });
+
+    const itemsList = document.getElementById('track-items-list');
+    itemsList.innerHTML = (order.items || []).map((i) => {
+      const catalogMatch = state.products.find((p) => String(p.id) === String(i.productId));
+      const thumb = i.image || (catalogMatch && getProductImages(catalogMatch)[0]) || 'assets/products/sindoor-kurta-1.jpg';
+      return `
+        <div class="track-item-row">
+          <img src="${esc(thumb)}" alt="${esc(i.name)}" />
+          <div style="flex:1;min-width:0;">
+            <strong style="display:block;color:var(--crimson-deep);">${esc(i.name)}</strong>
+            <span style="font-size:0.75rem;color:var(--ink-muted);">Size: ${esc(i.size || 'Free Size')} • Qty: ${Number(i.qty || 1)}</span>
+          </div>
+          <strong style="color:var(--crimson);">${formatINR(Number(i.price) * Number(i.qty || 1))}</strong>
+        </div>
+      `;
+    }).join('');
+
+    const d = order.addressDetails || {};
+    const sumEl = document.getElementById('track-summary-card');
+    sumEl.innerHTML = `
+      <h4>Delivery &amp; Payment</h4>
+      <div style="margin-bottom:6px;"><strong>Recipient:</strong> ${esc(d.recipientName || order.customerName)}</div>
+      <div style="margin-bottom:6px;"><strong>Address:</strong> ${esc(order.address)}</div>
+      <div style="margin-bottom:6px;"><strong>Payment:</strong> ${esc(order.paymentMethod || 'COD')}${d.razorpayPaymentId ? ` (${esc(d.razorpayPaymentId)})` : ''}</div>
+      <div style="border-top:1px dashed var(--border-gold);padding-top:8px;margin-top:8px;">
+        <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><strong>${formatINR(order.subtotal)}</strong></div>
+        ${Number(order.discount || 0) > 0 ? `<div style="display:flex;justify-content:space-between;color:#166534;"><span>Discount</span><strong>-${formatINR(order.discount)}</strong></div>` : ''}
+        <div style="display:flex;justify-content:space-between;"><span>Shipping</span><strong>${Number(order.shipping || 0) === 0 ? 'FREE' : formatINR(order.shipping)}</strong></div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:0.95rem;color:var(--crimson);"><strong>Total</strong><strong>${formatINR(order.total)}</strong></div>
+      </div>
+    `;
+  }
+
+  async function runTrackOrderLookup(orderId, contact = '') {
+    const errEl = document.getElementById('track-order-error');
+    const stage = document.getElementById('rail-tracker-stage');
+    const btn = document.getElementById('track-order-submit');
+    if (errEl) errEl.hidden = true;
+    const cleanId = String(orderId || '').trim();
+    if (!cleanId) {
+      if (errEl) {
+        errEl.textContent = 'Please enter your Order ID (e.g. TC-2026-1234).';
+        errEl.hidden = false;
+      }
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Tracking...';
+    }
+    try {
+      const order = await window.TadkoAPI.trackOrder(cleanId, contact);
+      renderRailTracker(order);
+    } catch (err) {
+      if (stage) stage.hidden = true;
+      if (errEl) {
+        errEl.textContent = err.message || 'Could not find tracking details.';
+        errEl.hidden = false;
+      }
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Track Order';
+      }
+    }
+  }
+
+  async function openTrackOrderModal(prefillOrderId = '') {
+    const idInput = document.getElementById('track-order-id');
+    const contactInput = document.getElementById('track-order-contact');
+    const errEl = document.getElementById('track-order-error');
+    const stage = document.getElementById('rail-tracker-stage');
+    const pillsWrap = document.getElementById('track-quick-pills');
+
+    if (errEl) errEl.hidden = true;
+    if (stage) stage.hidden = true;
+    if (contactInput && !contactInput.value && state.customer?.email) {
+      contactInput.value = state.customer.email;
+    }
+    if (idInput) {
+      idInput.value = prefillOrderId || '';
+    }
+
+    openOverlay('track-order-modal');
+
+    if (state.customer) {
+      try {
+        const orders = state.myOrders.length ? state.myOrders : await window.TadkoAPI.getMyOrders();
+        state.myOrders = orders;
+        if (pillsWrap && orders.length) {
+          pillsWrap.hidden = false;
+          pillsWrap.innerHTML = orders.slice(0, 5).map((o) => `
+            <button type="button" class="track-quick-pill" data-quick-track-id="${esc(o.id)}">${esc(o.id)} (${esc(o.status)})</button>
+          `).join('');
+        } else if (pillsWrap) {
+          pillsWrap.hidden = true;
+        }
+        const targetId = prefillOrderId || (orders[0] && orders[0].id) || '';
+        if (targetId && idInput) {
+          idInput.value = targetId;
+          await runTrackOrderLookup(targetId, contactInput?.value || '');
+        }
+        return;
+      } catch (_) {}
+    } else if (pillsWrap) {
+      pillsWrap.hidden = true;
+    }
+
+    if (prefillOrderId) {
+      await runTrackOrderLookup(prefillOrderId, contactInput?.value || '');
     }
   }
 
@@ -1444,6 +1626,8 @@
     if (storyModal) storyModal.hidden = true;
     const invModal = document.getElementById('cust-invoice-modal');
     if (invModal) invModal.hidden = true;
+    const trackModal = document.getElementById('track-order-modal');
+    if (trackModal) trackModal.hidden = true;
     closeAccountDropdown();
     document.getElementById('wishlist-drawer').hidden = true;
     document.getElementById('bag-drawer').hidden = true;
@@ -1613,6 +1797,8 @@
       } else if (act === 'wishlist') {
         renderWishlistDrawer();
         openOverlay('wishlist-drawer');
+      } else if (act === 'track') {
+        openTrackOrderModal();
       } else if (act === 'orders' || act === 'addresses' || act === 'profile') {
         openAuthModal('', 'signin', act);
       } else if (act === 'signout') {
@@ -1635,8 +1821,41 @@
     document.getElementById('cust-inv-close')?.addEventListener('click', closeAllOverlays);
     document.getElementById('cust-inv-print-btn')?.addEventListener('click', () => window.print());
     document.getElementById('my-orders-list')?.addEventListener('click', (e) => {
+      const trkBtn = e.target.closest('[data-track-order]');
+      if (trkBtn) {
+        openTrackOrderModal(trkBtn.dataset.trackOrder);
+        return;
+      }
       const invBtn = e.target.closest('[data-cust-invoice]');
       if (invBtn) openCustomerInvoice(invBtn.dataset.custInvoice);
+    });
+
+    // Track Order Triggers & Rajwadi Express Train UI
+    document.getElementById('header-track-btn')?.addEventListener('click', () => openTrackOrderModal());
+    document.getElementById('nav-track-order-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      openTrackOrderModal();
+    });
+    document.getElementById('footer-track-link')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      openTrackOrderModal();
+    });
+    document.getElementById('track-close')?.addEventListener('click', closeAllOverlays);
+    document.getElementById('success-track-order-btn')?.addEventListener('click', () => {
+      openTrackOrderModal(state.lastPlacedOrderId || '');
+    });
+    document.getElementById('track-quick-pills')?.addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-quick-track-id]');
+      if (!pill) return;
+      const id = pill.dataset.quickTrackId;
+      document.getElementById('track-order-id').value = id;
+      runTrackOrderLookup(id, document.getElementById('track-order-contact').value.trim());
+    });
+    document.getElementById('track-order-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('track-order-id')?.value.trim() || '';
+      const contact = document.getElementById('track-order-contact')?.value.trim() || '';
+      runTrackOrderLookup(id, contact);
     });
 
     wirePincodeLookup({
@@ -2530,11 +2749,14 @@
 
     function finalizeOrderSuccess(res, payload, meta) {
       const orderId = (res.order && res.order.id) || `TC-${Date.now()}`;
+      state.lastPlacedOrderId = orderId;
       const payId = res.order && res.order.paymentId ? ` • Payment ID: ${res.order.paymentId}` : '';
       document.getElementById('confirmed-order-id').textContent = `${orderId}${payId}`;
       const noteEl = document.querySelector('#order-success-view .success-note');
       if (noteEl) {
-        noteEl.textContent = 'Thank you for shopping with Tadko Chhayo Women Ethnic Wear. Your official Invoice Bill PDF will be emailed once your order is Shipped.';
+        noteEl.textContent = res.summaryEmailSent && res.emailRecipient
+          ? `Order summary (with product photos) emailed to ${res.emailRecipient}. Your Shipped confirmation & Bill PDF will follow when dispatched.`
+          : 'Thank you for shopping with Tadko Chhayo Women Ethnic Wear. Your official Invoice Bill PDF will be emailed once your order is Shipped.';
       }
 
       if (state.customer && document.getElementById('co-save-address')?.checked) {
@@ -2648,7 +2870,8 @@
           name: item.name,
           size: item.size,
           qty: item.qty,
-          price: item.price
+          price: item.price,
+          image: item.image
         })),
         subtotal: totals.subtotal,
         discount: totals.discount,

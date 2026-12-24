@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/store.css?v=18" />
+  <link rel="stylesheet" href="css/store.css?v=19" />
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 </head>
 <body>
@@ -68,6 +68,7 @@
         <a href="#new-arrivals-section" class="ed-nav-link">New Arrivals</a>
         <a href="#catalog-section" class="ed-nav-link" id="nav-best-sellers">Best Sellers</a>
         <a href="#our-story-section" class="ed-nav-link">Our Story</a>
+        <a href="#track-order" class="ed-nav-link" id="nav-track-order-btn">Track Order</a>
         <a href="contact.html" class="ed-nav-link">Contact</a>
       </nav>
 
@@ -84,6 +85,10 @@
       </div>
 
       <div class="header-actions">
+        <button type="button" class="track-order-pill" id="header-track-btn" aria-label="Track your order">
+          <span aria-hidden="true">🚂</span>
+          <span>Track Order</span>
+        </button>
         <div class="auth-header-group" id="auth-header-group">
           <button type="button" class="auth-btn-solid" id="header-signup-btn">Sign Up</button>
         </div>
@@ -107,6 +112,9 @@
             </button>
             <button type="button" class="acct-dd-item" data-acct-action="orders">
               <span>📦 Order History</span>
+            </button>
+            <button type="button" class="acct-dd-item" data-acct-action="track">
+              <span>🚂 Track Order (Train)</span>
             </button>
             <button type="button" class="acct-dd-item" data-acct-action="addresses">
               <span>📍 Saved Addresses</span>
@@ -598,6 +606,7 @@
         <h4>Policies &amp; Care</h4>
         <ul class="footer-links">
           <li><a href="#top" id="footer-account-link">Sign Up / Sign In</a></li>
+          <li><a href="#track-order" id="footer-track-link">Track Order</a></li>
           <li><a href="shipping-policy.html">Shipping Policy</a></li>
           <li><a href="refund-policy.html">Return &amp; Refund Policy (7 Days)</a></li>
           <li><a href="privacy-policy.html">Privacy Policy</a></li>
@@ -1174,7 +1183,8 @@
         <p class="success-id">Order ID: <strong id="confirmed-order-id"></strong></p>
         <p class="success-note">Thank you for shopping with Tadko Chhayo. Our boutique team will confirm dispatch shortly.</p>
         <a href="#" target="_blank" rel="noopener" class="btn-gold full-w" id="confirm-wa-link">Send Summary on WhatsApp</a>
-        <button type="button" class="btn-outline-maroon full-w" id="continue-shopping-btn">Continue Shopping</button>
+        <button type="button" class="btn-maroon full-w" id="success-track-order-btn" style="margin-top:8px;">🚂 Track Order Live</button>
+        <button type="button" class="btn-outline-maroon full-w" id="continue-shopping-btn" style="margin-top:8px;">Continue Shopping</button>
       </div>
     </div>
   </aside>
@@ -1211,6 +1221,161 @@
     </div>
   </div>
 
+  <!-- Track Order ("Rajwadi Express Rail Gadi") Modal -->
+  <div class="modal" id="track-order-modal" hidden role="dialog" aria-modal="true" aria-labelledby="track-modal-title">
+    <div class="modal-card track-modal-card">
+      <button class="modal-close" id="track-close" aria-label="Close track order">✕</button>
+      <div class="auth-header" style="margin-bottom:12px;">
+        <img src="assets/favicon.png" alt="Tadko Chhayo" class="auth-crest" />
+        <h2 id="track-modal-title">Tadko Chhayo Express — Track Your Order</h2>
+        <p class="auth-subtitle">Enter your Order ID (and Email or Mobile if signed out) to follow your royal parcel journey.</p>
+      </div>
+
+      <div class="track-quick-pills" id="track-quick-pills" hidden></div>
+
+      <form id="track-order-form" class="track-search-bar">
+        <input type="text" id="track-order-id" required placeholder="Order ID (e.g. TC-2026-1234)" aria-label="Order ID" />
+        <input type="text" id="track-order-contact" placeholder="Email ID or 10-digit Mobile (optional if signed in)" aria-label="Email ID or Mobile Number" />
+        <button type="submit" class="btn-maroon" id="track-order-submit">Track Order</button>
+      </form>
+      <p class="auth-error" id="track-order-error" hidden></p>
+
+      <div class="rail-tracker-stage" id="rail-tracker-stage" hidden>
+        <div class="rail-meta-banner">
+          <div>
+            <span class="rail-order-id" id="rail-order-id">TC-2026-0000</span>
+            <span class="rail-order-date" id="rail-order-date"></span>
+          </div>
+          <span class="order-status-chip" id="rail-status-pill">Pending</span>
+        </div>
+
+        <p class="rail-headline-msg" id="rail-headline-msg"></p>
+
+        <div class="rail-cancelled-banner" id="rail-cancelled-banner" hidden>
+          🛑 This order was <strong>Cancelled</strong>. For help or refund questions, please contact support at <strong>tadkochhayo123@gmail.com</strong> or WhatsApp <strong>+91 63560 95706</strong>.
+        </div>
+
+        <!-- Animated Rail Gadi Scene -->
+        <div class="rail-scene" id="rail-scene">
+          <div class="rail-scenery-sky">
+            <span class="rail-cloud c1" aria-hidden="true"></span>
+            <span class="rail-cloud c2" aria-hidden="true"></span>
+            <span class="rail-route-badge">Tadko Chhayo Heritage Express</span>
+          </div>
+
+          <div class="rail-track-corridor">
+            <div class="rail-progress-fill" id="rail-progress-fill"></div>
+            <div class="rail-sleeper-bed" aria-hidden="true"></div>
+            <div class="rail-steel-line" aria-hidden="true"></div>
+
+            <!-- Moving Royal Locomotive & Parcel Coach -->
+            <div class="rail-train-wrap" id="rail-train-el" aria-hidden="true">
+              <div class="rail-steam">
+                <span class="puff p1"></span>
+                <span class="puff p2"></span>
+                <span class="puff p3"></span>
+              </div>
+              <svg class="rail-train-svg" viewBox="0 0 180 62" width="146" height="50" fill="none">
+                <!-- Royal Parcel Coach -->
+                <rect x="4" y="14" width="66" height="33" rx="6" fill="#7a0c16" stroke="#c99239" stroke-width="2"/>
+                <rect x="10" y="20" width="14" height="12" rx="2.5" fill="#fdf6e7" stroke="#c99239" stroke-width="1.2"/>
+                <rect x="29" y="20" width="14" height="12" rx="2.5" fill="#fdf6e7" stroke="#c99239" stroke-width="1.2"/>
+                <rect x="48" y="20" width="16" height="12" rx="2.5" fill="#fdf6e7" stroke="#c99239" stroke-width="1.2"/>
+                <rect x="4" y="37" width="66" height="4" fill="#e0b254"/>
+                <text x="37" y="47" font-size="5.5" font-weight="bold" fill="#f4d482" text-anchor="middle" font-family="Georgia,serif">TADKO EXPRESS</text>
+                <!-- Coupling -->
+                <rect x="70" y="36" width="8" height="4" rx="1" fill="#3a191b"/>
+                <!-- Engine Cab + Boiler -->
+                <rect x="78" y="10" width="32" height="37" rx="4" fill="#55060d" stroke="#c99239" stroke-width="2"/>
+                <rect x="84" y="16" width="20" height="13" rx="2" fill="#fdf6e7" stroke="#c99239" stroke-width="1.2"/>
+                <rect x="110" y="18" width="52" height="29" rx="5" fill="#7a0c16" stroke="#c99239" stroke-width="2"/>
+                <!-- Engine Gold Bands -->
+                <rect x="112" y="28" width="50" height="4" fill="#e0b254"/>
+                <!-- Smokestack -->
+                <path d="M144 6h12l-2 12h-8L144 6z" fill="#3b0509" stroke="#c99239" stroke-width="1.5"/>
+                <rect x="142" y="4" width="16" height="3" rx="1.5" fill="#e0b254"/>
+                <!-- Dome -->
+                <path d="M122 18c0-5 12-5 12 0z" fill="#e0b254"/>
+                <!-- Headlight + Cowcatcher -->
+                <circle cx="163" cy="24" r="3.5" fill="#fde68a" stroke="#c99239" stroke-width="1.2"/>
+                <path d="M162 40l12 8h-12z" fill="#c99239"/>
+                <!-- Wheels -->
+                <g class="train-wheel" style="transform-origin:19px 51px">
+                  <circle cx="19" cy="51" r="7" fill="#2c0b0e" stroke="#e0b254" stroke-width="2"/>
+                  <circle cx="19" cy="51" r="2" fill="#f4d482"/>
+                </g>
+                <g class="train-wheel" style="transform-origin:55px 51px">
+                  <circle cx="55" cy="51" r="7" fill="#2c0b0e" stroke="#e0b254" stroke-width="2"/>
+                  <circle cx="55" cy="51" r="2" fill="#f4d482"/>
+                </g>
+                <g class="train-wheel" style="transform-origin:94px 51px">
+                  <circle cx="94" cy="51" r="8" fill="#2c0b0e" stroke="#e0b254" stroke-width="2.2"/>
+                  <circle cx="94" cy="51" r="2.2" fill="#f4d482"/>
+                </g>
+                <g class="train-wheel" style="transform-origin:124px 51px">
+                  <circle cx="124" cy="51" r="7" fill="#2c0b0e" stroke="#e0b254" stroke-width="2"/>
+                  <circle cx="124" cy="51" r="2" fill="#f4d482"/>
+                </g>
+                <g class="train-wheel" style="transform-origin:148px 51px">
+                  <circle cx="148" cy="51" r="7" fill="#2c0b0e" stroke="#e0b254" stroke-width="2"/>
+                  <circle cx="148" cy="51" r="2" fill="#f4d482"/>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 5 Railway Stations -->
+          <div class="rail-stations" id="rail-stations">
+            <div class="rail-station" data-station="0">
+              <span class="st-signal"></span>
+              <div class="st-board">
+                <strong>Order Placed</strong>
+                <small>Station 1</small>
+              </div>
+            </div>
+            <div class="rail-station" data-station="1">
+              <span class="st-signal"></span>
+              <div class="st-board">
+                <strong>Confirmed</strong>
+                <small>Station 2</small>
+              </div>
+            </div>
+            <div class="rail-station" data-station="2">
+              <span class="st-signal"></span>
+              <div class="st-board">
+                <strong>Packed</strong>
+                <small>Station 3</small>
+              </div>
+            </div>
+            <div class="rail-station" data-station="3">
+              <span class="st-signal"></span>
+              <div class="st-board">
+                <strong>Shipped</strong>
+                <small>Bill Sent</small>
+              </div>
+            </div>
+            <div class="rail-station" data-station="4">
+              <span class="st-signal"></span>
+              <div class="st-board">
+                <strong>Delivered</strong>
+                <small>Arrived</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tracked Order Details + Item Photos -->
+        <div class="track-details-grid">
+          <div class="track-items-card">
+            <h4>Ordered Pieces</h4>
+            <div id="track-items-list" class="track-items-list"></div>
+          </div>
+          <div class="track-summary-card" id="track-summary-card"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Customer Printable Invoice Modal -->
   <div class="modal" id="cust-invoice-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cust-inv-title">
     <div class="modal-card invoice-modal-card">
@@ -1225,8 +1390,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/catalog-seed.js?v=18"></script>
-  <script src="js/api.js?v=18"></script>
-  <script src="js/store.js?v=18"></script>
+  <script src="js/catalog-seed.js?v=19"></script>
+  <script src="js/api.js?v=19"></script>
+  <script src="js/store.js?v=19"></script>
 </body>
 </html>

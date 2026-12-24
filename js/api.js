@@ -457,6 +457,26 @@
       };
     },
 
+    async trackOrder(orderId, contact = '') {
+      const cleanId = String(orderId || '').trim();
+      if (!cleanId) throw new Error('Please enter your Order ID.');
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        const qs = new URLSearchParams({ track: cleanId });
+        if (contact && String(contact).trim()) qs.set('contact', String(contact).trim());
+        const res = await apiFetch(`/api/orders?${qs.toString()}`, {
+          method: 'GET',
+          cache: 'no-store',
+          useCustomerToken: true
+        });
+        return res.order;
+      }
+      const local = readLocalStore();
+      const found = (local.orders || []).find((o) => String(o.id).toUpperCase() === cleanId.toUpperCase());
+      if (!found) throw new Error(`No order found with ID "${cleanId}".`);
+      return found;
+    },
+
     // =========================================================
     // Admin Authentication (Admin ID + Password)
     // =========================================================

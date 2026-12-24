@@ -1,5 +1,5 @@
 import { deductProductStock, ensureSchemaAndSeed, json, mapOrderRow, normalizeStockMap, verifyAdmin, verifyCustomer } from './_utils.js';
-import { buildOrderConfirmationEmail, hasEmailProvider, sendEmail } from './_email.js';
+import { buildOrderConfirmationEmail, buildOrderSummaryEmail, hasEmailProvider, sendEmail } from './_email.js';
 
 async function getStoreSettings(db) {
   try {
@@ -10,19 +10,44 @@ async function getStoreSettings(db) {
   }
 }
 
-export async function trySendOrderEmail(env, orderObj) {
+async function enrichItemsWithImages(db, items = []) {
+  if (!Array.isArray(items) || !items.length) return [];
+  const needLookup = items.filter((i) => i.productId && (!i.image || String(i.image).startsWith('data:')));
+  let imgById = new Map();
+  if (needLookup.length || items.some((i) => i.productId)) {
+    try {
+      const res = await db.prepare('SELECT id, image FROM products').all();
+      for (const r of res.results || []) {
+        const raw = String(r.image || '').trim();
+        const safeImg = raw && !raw.startsWith('data:') ? raw : `/api/product-image?id=${r.id}`;
+        imgById.set(String(r.id), safeImg);
+      }
+    } catch (_) {}
+  }
+  return items.map((i) => {
+    const existing = String(i.image || '').trim();
+    const resolved = (existing && !existing.startsWith('data:'))
+      ? existing
+      : (imgById.get(String(i.productId)) || 'assets/products/sindoor-kurta-1.jpg');
+    return { ...i, image: resolved };
+  });
+}
+
+export async function trySendOrderEmail(env, orderObj, mode = 'shipped') {
   const email = String(orderObj.email || '').trim();
   if (!email || !hasEmailProvider(env)) return { sent: false };
   try {
     const settings = await getStoreSettings(env.DB);
-    const mail = buildOrderConfirmationEmail(orderObj, settings);
+    const mail = mode === 'summary'
+      ? buildOrderSummaryEmail(orderObj, settings)
+      : buildOrderConfirmationEmail(orderObj, settings);
     await sendEmail(env, {
       to: email,
       name: orderObj.customerName,
       subject: mail.subject,
       html: mail.html,
       text: mail.text,
-      attachments: mail.attachments
+      attachments: mail.attachments || []
     });
     return { sent: true, to: email };
   } catch (_) {
@@ -35,6 +60,48 @@ export async function onRequestGet({ request, env }) {
   await ensureSchemaAndSeed(env.DB);
 
   const url = new URL(request.url);
+
+  const trackId = String(url.searchParams.get('track') || '').trim();
+  if (trackId) {
+    const row = await env.DB.prepare('SELECT * FROM orders WHERE UPPER(id) = UPPER(?)').bind(trackId).first();
+    if (!row) {
+      return json({ error: `No order found with ID "${trackId}". Please double-check your Order ID.` }, 404);
+    }
+    const mapped = mapOrderRow(row);
+    const isAdmin = await verifyAdmin(request, env).catch(() => false);
+    const customer = await verifyCustomer(request, env).catch(() => null);
+    const rEmail = String(mapped.email || '').trim().toLowerCase();
+    const rPhone10 = String(mapped.phone || '').replace(/\D/g, '').slice(-10);
+    const rAlt10 = String((mapped.addressDetails && mapped.addressDetails.altPhone) || '').replace(/\D/g, '').slice(-10);
+
+    const custMatch = Boolean(
+      customer &&
+      ((customer.email && rEmail && customer.email.toLowerCase() === rEmail) ||
+       (customer.phone && rPhone10 && String(customer.phone).replace(/\D/g, '').slice(-10) === rPhone10))
+    );
+
+    const rawContact = String(url.searchParams.get('contact') || '').trim();
+    const contactEmail = rawContact.toLowerCase();
+    const contactPhone10 = rawContact.replace(/\D/g, '').slice(-10);
+    const contactMatch = Boolean(
+      rawContact &&
+      ((rEmail && contactEmail === rEmail) ||
+       (contactPhone10.length === 10 && (contactPhone10 === rPhone10 || contactPhone10 === rAlt10)))
+    );
+
+    if (!isAdmin && !custMatch && !contactMatch) {
+      return json({
+        error: rawContact
+          ? 'Order ID found, but Email / Mobile Number does not match this order.'
+          : 'Enter the registered Email ID or 10-digit Mobile Number for this order to view live tracking.',
+        requiresContact: true
+      }, 401);
+    }
+
+    mapped.items = await enrichItemsWithImages(env.DB, mapped.items);
+    return json({ ok: true, order: mapped });
+  }
+
   if (url.searchParams.get('mine') === '1') {
     const customer = await verifyCustomer(request, env);
     if (!customer) return json({ error: 'Unauthorized' }, 401);
@@ -90,6 +157,7 @@ export async function onRequestPost({ request, env }) {
     }
   }
 
+  const enrichedItems = await enrichItemsWithImages(env.DB, body.items);
   const orderId = `TC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
   const addrDetails = body.addressDetails && typeof body.addressDetails === 'object' ? body.addressDetails : {};
   await env.DB.prepare(`
@@ -103,17 +171,41 @@ export async function onRequestPost({ request, env }) {
     String(body.address).slice(0, 500),
     JSON.stringify(addrDetails),
     String(body.paymentMethod || 'COD').slice(0, 40),
-    JSON.stringify(body.items),
+    JSON.stringify(enrichedItems),
     Number(body.subtotal || 0),
     Number(body.discount || 0),
     Number(body.shipping || 0),
     Number(body.total || 0)
   ).run();
 
-  await deductProductStock(env.DB, body.items);
+  await deductProductStock(env.DB, enrichedItems);
 
-  // Per store policy: Bill/Invoice PDF email is sent only when Admin marks order as Shipped.
-  return json({ ok: true, order: { id: orderId, status: 'Pending' }, emailSent: false, emailRecipient: '' }, 201);
+  // Email #1: Send Order Summary + Product Photo + Track Order link immediately on placement
+  const orderObj = {
+    id: orderId,
+    customerName: String(body.customerName).slice(0, 120),
+    phone: String(body.phone).slice(0, 40),
+    email,
+    address: String(body.address).slice(0, 500),
+    addressDetails: addrDetails,
+    paymentMethod: String(body.paymentMethod || 'COD').slice(0, 40),
+    items: enrichedItems,
+    subtotal: Number(body.subtotal || 0),
+    discount: Number(body.discount || 0),
+    shipping: Number(body.shipping || 0),
+    total: Number(body.total || 0),
+    status: 'Pending',
+    createdAt: new Date().toISOString()
+  };
+  const mailRes = await trySendOrderEmail(env, orderObj, 'summary');
+
+  return json({
+    ok: true,
+    order: { id: orderId, status: 'Pending' },
+    summaryEmailSent: mailRes.sent,
+    emailSent: false,
+    emailRecipient: mailRes.to || ''
+  }, 201);
 }
 
 export async function onRequestPatch({ request, env }) {
@@ -134,7 +226,8 @@ export async function onRequestPatch({ request, env }) {
     if (row) {
       const mapped = mapOrderRow(row);
       mapped.status = nextStatus;
-      mailRes = await trySendOrderEmail(env, mapped);
+      mapped.items = await enrichItemsWithImages(env.DB, mapped.items);
+      mailRes = await trySendOrderEmail(env, mapped, 'shipped');
     }
   }
 

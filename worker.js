@@ -23,6 +23,7 @@ import { onRequestPut as settingsPut } from './functions/api/admin/settings.js';
 import { onRequestGet as customersGet } from './functions/api/admin/customers.js';
 import { onRequestGet as razorpayGet, onRequestPost as razorpayPost } from './functions/api/payment/razorpay.js';
 import { onRequestGet as stockAlertsGet, onRequestPost as stockAlertsPost } from './functions/api/stock-alerts.js';
+import { onRequestGet as productImageGet } from './functions/api/product-image.js';
 import { json } from './functions/api/_utils.js';
 
 export default {
@@ -82,6 +83,10 @@ export default {
       if (path === '/api/stock-alerts') {
         if (method === 'GET') return await stockAlertsGet(context);
         if (method === 'POST') return await stockAlertsPost(context);
+      }
+
+      if (path === '/api/product-image' && method === 'GET') {
+        return await productImageGet(context);
       }
 
       if (path.startsWith('/api/')) {

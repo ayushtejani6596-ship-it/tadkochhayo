@@ -7,6 +7,7 @@ import {
   verifyCustomer,
   verifySignedToken
 } from '../_utils.js';
+import { trySendOrderEmail } from '../orders.js';
 
 function getRazorpayCreds(env) {
   const keyId = String((env && env.RAZORPAY_KEY_ID) || '').trim();
@@ -65,7 +66,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     // Recompute authoritative prices & shipping from D1 so client cannot tamper with totals
-    const prodRes = await env.DB.prepare('SELECT id, name, price, availability, sizes_json, stock_json FROM products').all();
+    const prodRes = await env.DB.prepare('SELECT id, name, price, image, availability, sizes_json, stock_json FROM products').all();
     const prodMap = new Map((prodRes.results || []).map((r) => [String(r.id), r]));
 
     const verifiedItems = [];
@@ -93,12 +94,15 @@ export async function onRequestPost({ request, env }) {
 
       const unitPrice = Number(dbProd.price || 0);
       subtotal += unitPrice * qty;
+      const rawImg = String(dbProd.image || '').trim();
+      const safeImg = (rawImg && !rawImg.startsWith('data:')) ? rawImg : `/api/product-image?id=${dbProd.id}`;
       verifiedItems.push({
         productId: dbProd.id,
         name: dbProd.name,
         size: chosenSize,
         qty,
-        price: unitPrice
+        price: unitPrice,
+        image: safeImg
       });
     }
 
@@ -204,6 +208,7 @@ export async function onRequestPost({ request, env }) {
       razorpayPaymentId: rzpPaymentId
     });
 
+    let summaryMailRes = { sent: false };
     if (!existing) {
       await env.DB.prepare(`
         INSERT INTO orders (id, customer_name, phone, email, address, address_json, payment_method, items_json, subtotal, discount, shipping, total, status)
@@ -222,14 +227,32 @@ export async function onRequestPost({ request, env }) {
         Number(tokenData.total || 0)
       ).run();
       await deductProductStock(env.DB, tokenData.items || []);
+
+      // Email #1: Order Summary + Product Photo + Track Link
+      summaryMailRes = await trySendOrderEmail(env, {
+        id: tokenData.receipt,
+        customerName: tokenData.customerName,
+        phone: tokenData.phone,
+        email: tokenData.email || '',
+        address: tokenData.address,
+        addressDetails: finalAddrDetails,
+        paymentMethod: 'Razorpay Online',
+        items: tokenData.items || [],
+        subtotal: Number(tokenData.subtotal || 0),
+        discount: Number(tokenData.discount || 0),
+        shipping: Number(tokenData.shipping || 0),
+        total: Number(tokenData.total || 0),
+        status: 'Confirmed',
+        createdAt: new Date().toISOString()
+      }, 'summary');
     }
 
-    // Per store policy: Bill PDF email is sent when Admin updates order status to Shipped.
     return json({
       ok: true,
       order: { id: tokenData.receipt, status: 'Confirmed', paymentId: rzpPaymentId },
+      summaryEmailSent: summaryMailRes.sent,
       emailSent: false,
-      emailRecipient: ''
+      emailRecipient: summaryMailRes.to || ''
     }, 201);
   }
 
