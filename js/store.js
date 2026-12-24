@@ -295,6 +295,7 @@
     const ddName = document.getElementById('dd-user-name');
     const ddEmail = document.getElementById('dd-user-email');
 
+    const mobAcctBtn = document.getElementById('mob-account-btn');
     if (state.customer) {
       const firstName = String(state.customer.name || 'Account').split(' ')[0];
       authGroup.hidden = true;
@@ -304,6 +305,7 @@
       if (ddName) ddName.textContent = state.customer.name || 'Customer';
       if (ddEmail) ddEmail.textContent = state.customer.email || '';
       if (footerLink) footerLink.textContent = `My Account (${firstName})`;
+      if (mobAcctBtn) mobAcctBtn.textContent = `My Account (${firstName}) & Order History`;
     } else {
       authGroup.hidden = false;
       if (menuWrap) menuWrap.hidden = true;
@@ -311,6 +313,7 @@
       const dd = document.getElementById('account-dropdown');
       if (dd) dd.hidden = true;
       if (footerLink) footerLink.textContent = 'Sign Up / Sign In';
+      if (mobAcctBtn) mobAcctBtn.textContent = 'Sign Up / Sign In';
     }
   }
 
@@ -926,6 +929,12 @@
         `<li><a href="#catalog-section" data-cat="${esc(c.slug)}">${esc(c.name)}</a></li>`
       ).join('');
     }
+
+    const mobCats = document.getElementById('mobile-drawer-cats');
+    if (mobCats) {
+      mobCats.innerHTML = `<button type="button" class="mob-cat-btn" data-cat="all"><span>All Collections</span><span>→</span></button>` +
+        state.categories.map((c) => `<button type="button" class="mob-cat-btn" data-cat="${esc(c.slug)}"><span>${esc(c.name)}</span><span>→</span></button>`).join('');
+    }
   }
 
   function getSizeStock(p, size) {
@@ -1073,6 +1082,8 @@
 
   function setCategory(slug, shouldScroll = false) {
     state.filters.category = slug || 'all';
+    const mobDrawer = document.getElementById('mobile-drawer');
+    if (mobDrawer && !mobDrawer.hidden) closeAllOverlays();
     renderNavAndCategories();
     const radio = document.querySelector(`input[name="catFilter"][value="${CSS.escape(state.filters.category)}"]`);
     if (radio) radio.checked = true;
@@ -1621,6 +1632,8 @@
     closeAccountDropdown();
     document.getElementById('wishlist-drawer').hidden = true;
     document.getElementById('bag-drawer').hidden = true;
+    const mobDrawer = document.getElementById('mobile-drawer');
+    if (mobDrawer) mobDrawer.hidden = true;
     document.getElementById('filter-sidebar').classList.remove('is-open');
     document.body.style.overflow = '';
   }
@@ -1738,7 +1751,24 @@
     document.getElementById('drawer-apply-btn').addEventListener('click', closeAllOverlays);
 
     document.getElementById('mobile-nav-btn').addEventListener('click', () => {
-      document.querySelector('.cat-nav').classList.toggle('is-open');
+      openOverlay('mobile-drawer');
+    });
+    document.getElementById('close-mobile-drawer')?.addEventListener('click', closeAllOverlays);
+    document.getElementById('mob-account-btn')?.addEventListener('click', () => {
+      state.pendingAction = null;
+      openAuthModal('Sign in or create a Tadko Chhayo account.', 'signup');
+    });
+    document.getElementById('mob-best-sellers')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      closeAllOverlays();
+      state.sort = 'discount';
+      const sortEl = document.getElementById('sort-select');
+      if (sortEl) sortEl.value = 'discount';
+      renderCatalog();
+      document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+    });
+    document.querySelectorAll('[data-mob-close]').forEach((el) => {
+      el.addEventListener('click', () => closeAllOverlays());
     });
 
     document.getElementById('mobile-filter-open').addEventListener('click', () => {

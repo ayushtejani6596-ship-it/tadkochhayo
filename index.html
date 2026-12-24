@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#6e0a14" />
   <title>Tadko Chhayo Women Ethnic Wear | Royal Heritage — www.tadkochhayo.com</title>
   <meta name="description" content="Shop Tadko Chhayo Women Ethnic Wear — Kurtas, Kurta Sets, Bandhani & Patola Sarees, Anarkalis, and Bridal Lehengas at www.tadkochhayo.com." />
@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/store.css?v=21" />
+  <link rel="stylesheet" href="css/store.css?v=22" />
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 </head>
 <body>
@@ -1140,6 +1140,39 @@
   </div>
 
   <!-- Wishlist Drawer -->
+  <aside class="side-drawer mobile-nav-drawer" id="mobile-drawer" hidden aria-label="Mobile Menu">
+    <div class="drawer-head">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="assets/favicon.png" alt="Tadko Chhayo" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border-gold);" />
+        <h3>Tadko Chhayo</h3>
+      </div>
+      <button class="icon-btn" id="close-mobile-drawer" aria-label="Close menu">✕</button>
+    </div>
+    <div class="drawer-body mob-drawer-body">
+      <button type="button" class="btn-maroon full-w" id="mob-account-btn" style="margin-bottom:14px;">My Account / Sign Up</button>
+      <div class="mob-nav-group">
+        <div class="mob-nav-label">Explore</div>
+        <a href="#top" class="mob-nav-link" data-mob-close>Home</a>
+        <a href="#new-arrivals-section" class="mob-nav-link" data-mob-close>New Arrivals</a>
+        <a href="#catalog-section" class="mob-nav-link" id="mob-best-sellers">Best Sellers</a>
+        <a href="#our-story-section" class="mob-nav-link" data-mob-close>Our Story</a>
+      </div>
+      <div class="mob-nav-group">
+        <div class="mob-nav-label">Shop By Category</div>
+        <div id="mobile-drawer-cats" class="mob-cat-list"></div>
+      </div>
+      <div class="mob-nav-group">
+        <div class="mob-nav-label">Help &amp; Policies</div>
+        <a href="shipping-policy.html" class="mob-nav-link">Shipping Policy</a>
+        <a href="refund-policy.html" class="mob-nav-link">7-Day Return &amp; Refund Policy</a>
+        <a href="privacy-policy.html" class="mob-nav-link">Privacy Policy</a>
+        <a href="terms.html" class="mob-nav-link">Terms &amp; Conditions</a>
+        <a href="contact.html" class="mob-nav-link">Contact Support</a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Wishlist Drawer -->
   <aside class="side-drawer" id="wishlist-drawer" hidden aria-label="Wishlist">
     <div class="drawer-head">
       <h3>Your Wishlist</h3>
@@ -1360,8 +1393,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/catalog-seed.js?v=21"></script>
-  <script src="js/api.js?v=21"></script>
-  <script src="js/store.js?v=21"></script>
+  <script src="js/catalog-seed.js?v=22"></script>
+  <script src="js/api.js?v=22"></script>
+  <script src="js/store.js?v=22"></script>
 </body>
 </html>
