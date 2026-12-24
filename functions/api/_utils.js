@@ -390,7 +390,7 @@ export async function ensureSchemaAndSeed(db) {
         parsed.whatsappNumber = '916356095706';
         changed = true;
       }
-      if (!parsed.supportEmail || parsed.supportEmail === 'hello@tadkochhayo.com') {
+      if (!parsed.supportEmail || parsed.supportEmail === 'hello@tadkochhayo.com' || parsed.supportEmail === 'tadkochhayo123@gamail.com') {
         parsed.supportEmail = 'tadkochhayo123@gmail.com';
         changed = true;
       }
