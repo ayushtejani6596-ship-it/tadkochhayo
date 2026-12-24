@@ -22,6 +22,7 @@ import {
 import { onRequestPut as settingsPut } from './functions/api/admin/settings.js';
 import { onRequestGet as customersGet } from './functions/api/admin/customers.js';
 import { onRequestGet as razorpayGet, onRequestPost as razorpayPost } from './functions/api/payment/razorpay.js';
+import { onRequestGet as stockAlertsGet, onRequestPost as stockAlertsPost } from './functions/api/stock-alerts.js';
 import { json } from './functions/api/_utils.js';
 
 export default {
@@ -76,6 +77,11 @@ export default {
       if (path === '/api/payment/razorpay') {
         if (method === 'GET') return await razorpayGet(context);
         if (method === 'POST') return await razorpayPost(context);
+      }
+
+      if (path === '/api/stock-alerts') {
+        if (method === 'GET') return await stockAlertsGet(context);
+        if (method === 'POST') return await stockAlertsPost(context);
       }
 
       if (path.startsWith('/api/')) {

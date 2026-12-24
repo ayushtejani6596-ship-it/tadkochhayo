@@ -443,6 +443,20 @@
       });
     },
 
+    async subscribeStockAlert({ productId, size, email }) {
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        return await apiFetch('/api/stock-alerts', {
+          method: 'POST',
+          body: JSON.stringify({ productId, size, email })
+        });
+      }
+      return {
+        ok: true,
+        message: `Reminder saved for ${email}! We'll notify you when restocked.`
+      };
+    },
+
     // =========================================================
     // Admin Authentication (Admin ID + Password)
     // =========================================================

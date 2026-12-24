@@ -801,8 +801,8 @@
             <div class="arrival-title" data-open-product="${esc(p.id)}">${esc(p.name)}</div>
             <div class="arrival-price">${formatINR(p.price)}</div>
             ${hurry ? `<div class="pc-hurry-pill">${esc(hurry)}</div>` : ''}
-            <button type="button" class="arrival-btn" data-quick-add="${esc(p.id)}" data-size="${esc(defaultSize)}">
-              ${p.availability === 'out_of_stock' ? 'View Details' : 'Add to Cart'}
+            <button type="button" class="arrival-btn" data-open-product="${esc(p.id)}" ${p.availability === 'out_of_stock' ? '' : `data-quick-add="${esc(p.id)}" data-size="${esc(defaultSize)}"`}>
+              ${p.availability === 'out_of_stock' ? 'Notify When Back in Stock' : 'Add to Cart'}
             </button>
           </div>
         </article>
@@ -1106,7 +1106,7 @@
             </div>
             ${hurry ? `<div><span class="pc-hurry-pill">⚡ ${esc(hurry)}</span></div>` : ''}
             <button type="button" class="pc-mobile-add" data-open-product="${esc(p.id)}">
-              ${p.availability === 'out_of_stock' ? 'View Details' : 'Select Size & Add'}
+              ${p.availability === 'out_of_stock' ? 'Notify When Back in Stock' : 'Select Size & Add'}
             </button>
           </div>
         </article>
@@ -1142,25 +1142,42 @@
     if (!p) return;
     const sz = state.selectedSize;
     const stock = getSizeStock(p, sz);
+    const isOos = stock <= 0 || p.availability === 'out_of_stock';
     const alertEl = document.getElementById('pm-stock-alert');
     const addBtn = document.getElementById('pm-add-bag');
+    const restockBox = document.getElementById('pm-restock-box');
+    const restockSub = document.getElementById('pm-restock-sub');
+    const restockEmail = document.getElementById('pm-restock-email');
+    const restockMsg = document.getElementById('pm-restock-msg');
+
     if (addBtn) {
-      addBtn.disabled = stock <= 0 || p.availability === 'out_of_stock';
-      addBtn.textContent = stock <= 0 || p.availability === 'out_of_stock'
-        ? `Out of Stock (${sz})`
-        : 'Add to Bag';
+      addBtn.disabled = isOos;
+      addBtn.textContent = isOos ? `Out of Stock (${sz})` : 'Add to Bag';
     }
-    if (!alertEl) return;
-    alertEl.hidden = false;
-    if (stock <= 0 || p.availability === 'out_of_stock') {
-      alertEl.className = 'pm-stock-alert is-out';
-      alertEl.textContent = `Out of stock in size ${sz} — please select another size.`;
-    } else if (stock <= 5) {
-      alertEl.className = 'pm-stock-alert is-hurry';
-      alertEl.textContent = `⚡ Hurry up! Only ${stock} piece${stock === 1 ? '' : 's'} left in size ${sz}!`;
-    } else {
-      alertEl.className = 'pm-stock-alert is-ok';
-      alertEl.textContent = `✓ In stock (${stock} available in size ${sz})`;
+    if (alertEl) {
+      alertEl.hidden = false;
+      if (isOos) {
+        alertEl.className = 'pm-stock-alert is-out';
+        alertEl.textContent = `Out of stock in size ${sz} — get an email reminder below when restocked.`;
+      } else if (stock <= 5) {
+        alertEl.className = 'pm-stock-alert is-hurry';
+        alertEl.textContent = `⚡ Hurry up! Only ${stock} piece${stock === 1 ? '' : 's'} left in size ${sz}!`;
+      } else {
+        alertEl.className = 'pm-stock-alert is-ok';
+        alertEl.textContent = `✓ In stock (${stock} available in size ${sz})`;
+      }
+    }
+    if (restockBox) {
+      restockBox.hidden = !isOos;
+      if (isOos) {
+        if (restockSub) {
+          restockSub.textContent = `Enter your Email ID and we'll send a reminder as soon as size ${sz} is back in stock.`;
+        }
+        if (restockEmail && !restockEmail.value && state.customer?.email) {
+          restockEmail.value = state.customer.email;
+        }
+        if (restockMsg) restockMsg.hidden = true;
+      }
     }
   }
 
@@ -2714,6 +2731,47 @@
       } finally {
         submitBtn.disabled = false;
         updateCheckoutButtonLabel();
+      }
+    });
+
+    document.getElementById('pm-restock-btn')?.addEventListener('click', async () => {
+      if (!state.activeProduct) return;
+      const emailEl = document.getElementById('pm-restock-email');
+      const msgEl = document.getElementById('pm-restock-msg');
+      const btn = document.getElementById('pm-restock-btn');
+      const email = String(emailEl?.value || '').trim();
+      if (msgEl) msgEl.hidden = true;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        if (msgEl) {
+          msgEl.className = 'pm-restock-msg is-err';
+          msgEl.textContent = 'Please enter a valid Email ID.';
+          msgEl.hidden = false;
+        }
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        const res = await window.TadkoAPI.subscribeStockAlert({
+          productId: state.activeProduct.id,
+          size: state.selectedSize,
+          email
+        });
+        if (msgEl) {
+          msgEl.className = 'pm-restock-msg is-ok';
+          msgEl.textContent = `✓ ${res.message || 'Reminder saved! We will email you when back in stock.'}`;
+          msgEl.hidden = false;
+        }
+        showToast('Restock email reminder set!');
+      } catch (err) {
+        if (msgEl) {
+          msgEl.className = 'pm-restock-msg is-err';
+          msgEl.textContent = err.message || 'Could not save reminder.';
+          msgEl.hidden = false;
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Notify Me';
       }
     });
 

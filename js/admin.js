@@ -756,10 +756,14 @@
       };
 
       try {
-        await window.TadkoAPI.saveProduct(payload);
+        const res = await window.TadkoAPI.saveProduct(payload);
         document.getElementById('product-modal').hidden = true;
         await loadDashboard();
-        toast('Product saved!');
+        if (res && res.restockEmailsSent > 0) {
+          toast(`Product saved! Restock reminder emailed to ${res.restockEmailsSent} customer(s).`);
+        } else {
+          toast('Product saved!');
+        }
       } catch (err) {
         toast(err.message || 'Failed to save product');
       }
@@ -829,10 +833,24 @@
       const p = state.products.find((item) => String(item.id) === String(sel.dataset.quickAvail));
       if (!p) return;
       try {
-        await window.TadkoAPI.saveProduct({ ...p, availability: sel.value });
+        let nextStock = p.stockBySize ? { ...p.stockBySize } : {};
+        if (sel.value !== 'out_of_stock') {
+          const sizes = p.sizes && p.sizes.length ? p.sizes : ['Free Size'];
+          const total = sizes.reduce((acc, s) => acc + Number(nextStock[s] || 0), 0);
+          if (total <= 0) {
+            sizes.forEach((s) => { nextStock[s] = 10; });
+          }
+        }
+        const res = await window.TadkoAPI.saveProduct({ ...p, availability: sel.value, stockBySize: nextStock });
         p.availability = sel.value;
+        p.stockBySize = nextStock;
+        renderProductsTable();
         renderOverview();
-        toast('Availability updated');
+        if (res && res.restockEmailsSent > 0) {
+          toast(`Restocked! Reminder emailed to ${res.restockEmailsSent} customer(s).`);
+        } else {
+          toast('Availability updated');
+        }
       } catch (err) {
         toast(err.message || 'Update failed');
       }

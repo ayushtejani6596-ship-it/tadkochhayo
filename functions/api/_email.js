@@ -208,3 +208,47 @@ export function buildOrderConfirmationEmail(order, settings = {}) {
     ]
   };
 }
+
+export function buildRestockAlertEmail(product, availableSizes = [], settings = {}) {
+  const supportEmail = settings.supportEmail || 'tadkochhayo123@gmail.com';
+  const waNum = settings.whatsappNumber ? `+${String(settings.whatsappNumber).replace(/\D/g, '')}` : '+91 63560 95706';
+  const sizeStr = availableSizes.length ? availableSizes.join(', ') : 'Available Now';
+  const priceStr = fmtInr(product.price);
+  const imgUrl = /^https?:\/\//i.test(product.image || '')
+    ? product.image
+    : `https://www.tadkochhayo.com/${String(product.image || 'assets/products/sindoor-kurta-1.jpg').replace(/^\/+/, '')}`;
+
+  const html = `
+  <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fbf7f1;border:2px solid #c99239;border-radius:14px;overflow:hidden;">
+    <div style="background:#55060d;padding:20px 24px;border-bottom:3px solid #c99239;color:#fff;">
+      <div style="font-family:Georgia,serif;font-size:20px;font-weight:bold;letter-spacing:1.2px;color:#f4d482;">TADKO CHHAYO WOMEN ETHNIC WEAR</div>
+      <div style="font-size:12px;color:#f7e8cb;margin-top:2px;">Back in Stock Alert • www.tadkochhayo.com</div>
+    </div>
+    <div style="padding:24px;text-align:center;">
+      <div style="display:inline-block;padding:4px 12px;border-radius:999px;background:#fef3c7;color:#9a3412;font-weight:bold;font-size:12px;margin-bottom:12px;">
+        ✦ JUST RESTOCKED ✦
+      </div>
+      <h2 style="margin:0 0 8px;color:#55060d;font-family:Georgia,serif;font-size:22px;">${escHtml(product.name)}</h2>
+      <p style="margin:0 0 16px;font-size:14px;color:#4a2b2e;">
+        Good news! The ethnic piece you asked to be notified about is now back in stock at <strong>Tadko Chhayo Women Ethnic Wear</strong>.
+      </p>
+      <img src="${escHtml(imgUrl)}" alt="${escHtml(product.name)}" style="width:190px;height:240px;object-fit:cover;border-radius:12px;border:1.5px solid #c99239;margin-bottom:14px;" />
+      <div style="font-size:18px;font-weight:bold;color:#7a0c16;margin-bottom:4px;">${escHtml(priceStr)}</div>
+      <div style="font-size:13px;color:#6c4d50;margin-bottom:18px;">Available Size(s): <strong>${escHtml(sizeStr)}</strong></div>
+      <a href="https://www.tadkochhayo.com/#catalog-section" style="display:inline-block;padding:12px 26px;background:#7a0c16;color:#f4d482;text-decoration:none;border-radius:999px;font-weight:bold;font-size:14px;">
+        Shop Now Before It Sells Out →
+      </a>
+      <p style="font-size:12px;color:#6c4d50;margin:20px 0 0;">
+        Questions? Email <strong>${escHtml(supportEmail)}</strong> or WhatsApp <strong>${escHtml(waNum)}</strong>.
+      </p>
+    </div>
+  </div>`;
+
+  const text = `Good news! "${product.name}" (${priceStr}) is back in stock at Tadko Chhayo Women Ethnic Wear in size(s): ${sizeStr}.\nShop now: https://www.tadkochhayo.com/#catalog-section`;
+
+  return {
+    subject: `Back in Stock: ${product.name} | Tadko Chhayo Women Ethnic Wear`,
+    html,
+    text
+  };
+}

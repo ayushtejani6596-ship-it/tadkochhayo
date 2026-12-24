@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/store.css?v=17" />
+  <link rel="stylesheet" href="css/store.css?v=18" />
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 </head>
 <body>
@@ -689,6 +689,15 @@
             <button type="button" class="btn-maroon pm-add-btn" id="pm-add-bag">Add to Bag</button>
             <button type="button" class="btn-gold pm-wa-btn" id="pm-whatsapp-btn">Order on WhatsApp</button>
           </div>
+          <div class="pm-restock-box" id="pm-restock-box" hidden>
+            <div class="pm-restock-title">🔔 Notify Me When Back in Stock</div>
+            <p class="pm-restock-sub" id="pm-restock-sub">Enter your Email ID to get an instant reminder when this size is restocked.</p>
+            <div class="pm-restock-row">
+              <input type="email" id="pm-restock-email" placeholder="Enter your Email ID" aria-label="Email for restock reminder" />
+              <button type="button" class="btn-maroon" id="pm-restock-btn">Notify Me</button>
+            </div>
+            <div class="pm-restock-msg" id="pm-restock-msg" hidden></div>
+          </div>
           <div class="pm-return-note" id="pm-return-note"></div>
         </div>
       </div>
@@ -1216,8 +1225,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/catalog-seed.js?v=17"></script>
-  <script src="js/api.js?v=17"></script>
-  <script src="js/store.js?v=17"></script>
+  <script src="js/catalog-seed.js?v=18"></script>
+  <script src="js/api.js?v=18"></script>
+  <script src="js/store.js?v=18"></script>
 </body>
 </html>

@@ -332,6 +332,15 @@ export async function ensureSchemaAndSeed(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS stock_alerts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL,
+      size TEXT NOT NULL DEFAULT '',
+      email TEXT NOT NULL,
+      notified INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(product_id, size, email)
     )`)
   ]);
 
