@@ -33,6 +33,7 @@
     myOrders: [],
     lastPlacedOrderId: '',
     pendingReviewPhoto: '',
+    reviewTarget: null,
     appliedPromo: null,
     activeProduct: null,
     activeAngleIdx: 0,
@@ -551,6 +552,19 @@
         const cls = o.status === 'Delivered' ? 'is-delivered' : (o.status === 'Cancelled' ? 'is-cancelled' : '');
         const isTrk = tracked && String(o.id) === String(tracked.id);
         const itemsText = (o.items || []).map((i) => `${esc(i.name)} (${esc(i.size)}) × ${i.qty}`).join(', ');
+        const isDelivered = o.status === 'Delivered';
+        const deliveredRevRows = isDelivered
+          ? `<div class="my-order-rev-list">${(o.items || []).map((i) => {
+              const catP = state.products.find((p) => String(p.id) === String(i.productId));
+              const img = i.image || (catP && getProductImages(catP)[0]) || 'assets/products/sindoor-kurta-1.jpg';
+              return `
+                <div class="my-order-rev-item">
+                  <span>${esc(i.name)} (${esc(i.size || 'Free Size')})</span>
+                  <button type="button" class="cust-rev-btn" data-review-prod="${esc(i.productId)}" data-rev-name="${esc(i.name)}" data-rev-img="${esc(img)}">⭐ Review Outfit</button>
+                </div>
+              `;
+            }).join('')}</div>`
+          : '';
         return `
           <div class="my-order-card ${isTrk ? 'is-tracking' : ''}" data-order-card="${esc(o.id)}">
             <div class="my-order-top">
@@ -563,11 +577,12 @@
               <strong style="color:var(--crimson);">${formatINR(o.total)} • ${esc(o.paymentMethod || 'COD')}</strong>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 <button type="button" class="cust-inv-btn" data-track-order="${esc(o.id)}">🚂 Track</button>
-                ${(o.status === 'Shipped' || o.status === 'Delivered')
+                ${(o.status === 'Shipped' || isDelivered)
                   ? `<button type="button" class="cust-inv-btn" data-cust-invoice="${esc(o.id)}">📄 Bill PDF</button>`
                   : '<span class="my-order-bill-wait">Bill PDF unlocks when Shipped</span>'}
               </div>
             </div>
+            ${deliveredRevRows}
           </div>
         `;
       }).join('');
@@ -974,6 +989,9 @@
       const img = getProductImages(p)[0];
       const defaultSize = (p.sizes || []).find((s) => getSizeStock(p, s) > 0) || (p.sizes && p.sizes[0]) || 'M';
       const hurry = getLowStockHint(p);
+      const revBadge = Number(p.reviewCount || 0) > 0
+        ? `<div><span class="pc-rating-pill">★ ${esc(p.avgRating)} / 5 (${esc(p.reviewCount)})</span></div>`
+        : '';
       return `
         <article class="arrival-card">
           <div class="arrival-media" data-open-product="${esc(p.id)}">
@@ -987,6 +1005,7 @@
           <div class="arrival-body">
             <div class="arrival-title" data-open-product="${esc(p.id)}">${esc(p.name)}</div>
             <div class="arrival-price">${formatINR(p.price)}</div>
+            ${revBadge}
             ${hurry ? `<div class="pc-hurry-pill">${esc(hurry)}</div>` : ''}
             <button type="button" class="arrival-btn" data-open-product="${esc(p.id)}" ${p.availability === 'out_of_stock' ? '' : `data-quick-add="${esc(p.id)}" data-size="${esc(defaultSize)}"`}>
               ${p.availability === 'out_of_stock' ? 'Notify When Back in Stock' : 'Add to Cart'}
@@ -1293,6 +1312,7 @@
               <span class="pc-price">${formatINR(p.price)}</span>
               ${p.mrp > p.price ? `<span class="pc-mrp">${formatINR(p.mrp)}</span>` : ''}
             </div>
+            ${Number(p.reviewCount || 0) > 0 ? `<div><span class="pc-rating-pill">★ ${esc(p.avgRating)} / 5 (${esc(p.reviewCount)})</span></div>` : ''}
             ${hurry ? `<div><span class="pc-hurry-pill">⚡ ${esc(hurry)}</span></div>` : ''}
             <button type="button" class="pc-mobile-add" data-open-product="${esc(p.id)}">
               ${p.availability === 'out_of_stock' ? 'Notify When Back in Stock' : 'Select Size & Add'}
@@ -1453,7 +1473,26 @@
 
     document.getElementById('size-guide-box').hidden = true;
     document.getElementById('pm-media-stage').classList.remove('is-zoomed');
+    addRecentlyViewed(p.id);
+    openOverlay('product-modal');
+    loadProductReviews(p.id);
+  }
+
+  function openReviewModal(productId, name = '', img = '') {
+    if (!state.customer) {
+      openAuthModal('Please sign in to review your delivered outfit.', 'signin', 'orders');
+      return;
+    }
+    const prod = state.products.find((p) => String(p.id) === String(productId));
+    const finalName = name || (prod && prod.name) || 'Tadko Chhayo Outfit';
+    const finalImg = img || (prod && getProductImages(prod)[0]) || 'assets/products/sindoor-kurta-1.jpg';
+    state.reviewTarget = { id: Number(productId), name: finalName, image: finalImg };
     state.pendingReviewPhoto = '';
+
+    const imgEl = document.getElementById('rev-modal-img');
+    const titleEl = document.getElementById('rev-modal-prod-name');
+    if (imgEl) imgEl.src = finalImg;
+    if (titleEl) titleEl.textContent = finalName;
     const revErr = document.getElementById('pm-review-error');
     if (revErr) revErr.hidden = true;
     const revComment = document.getElementById('pm-review-comment');
@@ -1463,9 +1502,7 @@
     const revInp = document.getElementById('pm-review-photo');
     if (revInp) revInp.value = '';
     setReviewStars(5);
-    addRecentlyViewed(p.id);
-    openOverlay('product-modal');
-    loadProductReviews(p.id);
+    openOverlay('review-modal');
   }
 
   function setReviewStars(val) {
@@ -1508,15 +1545,38 @@
     const listEl = document.getElementById('pm-reviews-list');
     const avgEl = document.getElementById('pm-reviews-avg');
     const cntEl = document.getElementById('pm-reviews-count');
+    const bdEl = document.getElementById('pm-reviews-breakdown');
     if (!listEl) return;
     listEl.innerHTML = '<p class="my-orders-empty">Loading reviews...</p>';
+    if (bdEl) bdEl.hidden = true;
     try {
       const data = await window.TadkoAPI.getProductReviews(productId);
       const reviews = Array.isArray(data.reviews) ? data.reviews : [];
-      if (avgEl) avgEl.textContent = reviews.length ? `${data.avgRating} ★` : 'No ratings yet';
-      if (cntEl) cntEl.textContent = reviews.length ? `(${reviews.length} review${reviews.length === 1 ? '' : 's'})` : 'Be the first to review';
+      if (avgEl) avgEl.textContent = reviews.length ? `${data.avgRating} / 5 ★` : '0 / 5 ★';
+      if (cntEl) cntEl.textContent = reviews.length ? `(${reviews.length} verified review${reviews.length === 1 ? '' : 's'})` : 'No reviews yet';
+
+      if (bdEl) {
+        if (reviews.length) {
+          const bd = data.breakdown || {};
+          bdEl.hidden = false;
+          bdEl.innerHTML = [5, 4, 3, 2, 1].map((star) => {
+            const count = Number(bd[star] != null ? bd[star] : reviews.filter((r) => Math.round(r.rating) === star).length);
+            const pct = reviews.length ? Math.round((count / reviews.length) * 100) : 0;
+            return `
+              <div class="rev-bd-row">
+                <span>${star} ★</span>
+                <div class="rev-bd-track"><div class="rev-bd-fill" style="width:${pct}%"></div></div>
+                <span>${count}</span>
+              </div>
+            `;
+          }).join('');
+        } else {
+          bdEl.hidden = true;
+        }
+      }
+
       if (!reviews.length) {
-        listEl.innerHTML = '<p class="my-orders-empty">No customer reviews for this piece yet. Share your feedback above!</p>';
+        listEl.innerHTML = '<p class="my-orders-empty">No customer reviews yet. Verified buyers can rate &amp; upload photos from Order History once delivered.</p>';
         return;
       }
       listEl.innerHTML = reviews.map((r) => {
@@ -1721,6 +1781,8 @@
     if (storyModal) storyModal.hidden = true;
     const invModal = document.getElementById('cust-invoice-modal');
     if (invModal) invModal.hidden = true;
+    const revModal = document.getElementById('review-modal');
+    if (revModal) revModal.hidden = true;
     closeAccountDropdown();
     document.getElementById('wishlist-drawer').hidden = true;
     document.getElementById('bag-drawer').hidden = true;
@@ -1990,7 +2052,7 @@
     });
     document.getElementById('pm-review-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!state.activeProduct) return;
+      if (!state.reviewTarget || !state.reviewTarget.id) return;
       const errEl = document.getElementById('pm-review-error');
       const btn = document.getElementById('pm-review-submit');
       if (errEl) errEl.hidden = true;
@@ -2004,27 +2066,35 @@
         return;
       }
       if (!state.customer) {
-        requireCustomerForAction(
-          { type: 'reopenProduct', productId: state.activeProduct.id },
-          'Sign in or create an account to post your review.'
-        );
+        openAuthModal('Please sign in to submit your review.', 'signin', 'orders');
         return;
       }
       btn.disabled = true;
       btn.textContent = 'Submitting...';
       try {
         await window.TadkoAPI.submitProductReview({
-          productId: state.activeProduct.id,
+          productId: state.reviewTarget.id,
           rating,
           comment,
           photoData: state.pendingReviewPhoto || ''
         });
+        const prod = state.products.find((p) => Number(p.id) === Number(state.reviewTarget.id));
+        if (prod) {
+          const prevCnt = Number(prod.reviewCount || 0);
+          const prevAvg = Number(prod.avgRating || 0);
+          const nextCnt = prevCnt + 1;
+          prod.reviewCount = nextCnt;
+          prod.avgRating = Number((((prevAvg * prevCnt) + rating) / nextCnt).toFixed(1));
+          renderNewArrivals();
+          renderCatalog();
+        }
         document.getElementById('pm-review-comment').value = '';
         state.pendingReviewPhoto = '';
         document.getElementById('pm-review-photo-wrap').hidden = true;
         document.getElementById('pm-review-photo').value = '';
         setReviewStars(5);
-        await loadProductReviews(state.activeProduct.id);
+        closeAllOverlays();
+        openAuthModal('', 'signin', 'orders');
         showToast('Thank you! Your review has been posted.');
       } catch (err) {
         if (errEl) {
@@ -2043,6 +2113,11 @@
     document.getElementById('cust-inv-close')?.addEventListener('click', closeAllOverlays);
     document.getElementById('cust-inv-print-btn')?.addEventListener('click', () => window.print());
     document.getElementById('my-orders-list')?.addEventListener('click', (e) => {
+      const revBtn = e.target.closest('[data-review-prod]');
+      if (revBtn) {
+        openReviewModal(revBtn.dataset.reviewProd, revBtn.dataset.revName, revBtn.dataset.revImg);
+        return;
+      }
       const trkBtn = e.target.closest('[data-track-order]');
       if (trkBtn) {
         const orderId = trkBtn.dataset.trackOrder;
@@ -2055,6 +2130,7 @@
       const invBtn = e.target.closest('[data-cust-invoice]');
       if (invBtn) openCustomerInvoice(invBtn.dataset.custInvoice);
     });
+    document.getElementById('review-modal-close')?.addEventListener('click', closeAllOverlays);
 
     // Embedded Track Order inside Order History + Order Success link
     document.getElementById('success-track-order-btn')?.addEventListener('click', () => {

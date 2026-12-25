@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/store.css?v=24" />
+  <link rel="stylesheet" href="css/store.css?v=25" />
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 </head>
 <body>
@@ -710,46 +710,20 @@
         </div>
       </div>
 
-      <!-- Customer Reviews Section (Stars + Description + Review Photo) -->
+      <!-- Customer Reviews Section (View Verified Ratings out of 5 & Photos) -->
       <section class="pm-reviews-section" id="pm-reviews-section">
         <div class="pm-rev-header">
           <div>
-            <h3>Customer Reviews</h3>
+            <h3>Customer Ratings &amp; Reviews</h3>
             <div class="pm-rev-summary">
-              <span class="pm-rev-avg" id="pm-reviews-avg">No ratings yet</span>
-              <span id="pm-reviews-count"></span>
+              <span class="pm-rev-avg" id="pm-reviews-avg">0 / 5 ★</span>
+              <span id="pm-reviews-count">No reviews yet</span>
             </div>
           </div>
+          <div class="pm-rev-verified-note">Reviews are added from Order History after delivery</div>
         </div>
 
-        <form id="pm-review-form" class="pm-rev-form">
-          <div class="pm-rev-form-title">Share Your Experience</div>
-          <div class="rev-stars-picker" id="pm-review-stars" role="radiogroup" aria-label="Star Rating">
-            <button type="button" class="rev-star-btn is-active" data-rev-star="1" aria-label="1 star">★</button>
-            <button type="button" class="rev-star-btn is-active" data-rev-star="2" aria-label="2 stars">★</button>
-            <button type="button" class="rev-star-btn is-active" data-rev-star="3" aria-label="3 stars">★</button>
-            <button type="button" class="rev-star-btn is-active" data-rev-star="4" aria-label="4 stars">★</button>
-            <button type="button" class="rev-star-btn is-active" data-rev-star="5" aria-label="5 stars">★</button>
-            <span class="rev-star-label" id="pm-review-star-label">5 / 5 Stars</span>
-          </div>
-          <input type="hidden" id="pm-review-rating" value="5" />
-          <label class="field">
-            <span>Review Description *</span>
-            <textarea id="pm-review-comment" rows="2" maxlength="600" required placeholder="Tell us about fabric quality, embroidery, fit, and delivery..."></textarea>
-          </label>
-          <div class="rev-photo-upload-row">
-            <label class="btn-outline-maroon rev-photo-label">
-              <span>📷 Add Outfit Photo (Optional)</span>
-              <input type="file" id="pm-review-photo" accept="image/*" hidden />
-            </label>
-            <div class="rev-photo-preview-wrap" id="pm-review-photo-wrap" hidden>
-              <img id="pm-review-photo-preview" src="" alt="Review preview" />
-              <button type="button" class="rev-photo-clear" id="pm-review-photo-clear" aria-label="Remove photo">✕</button>
-            </div>
-          </div>
-          <p class="auth-error" id="pm-review-error" hidden></p>
-          <button type="submit" class="btn-maroon" id="pm-review-submit">Submit Review</button>
-        </form>
+        <div class="pm-rev-breakdown" id="pm-reviews-breakdown" hidden></div>
 
         <div class="pm-reviews-list" id="pm-reviews-list">
           <p class="my-orders-empty">Loading reviews...</p>
@@ -1437,6 +1411,55 @@
     </div>
   </div>
 
+  <!-- Write Delivered Order Review Modal (From Order History Only) -->
+  <div class="modal" id="review-modal" hidden role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
+    <div class="modal-card auth-modal-card rev-modal-card">
+      <button class="modal-close" id="review-modal-close" aria-label="Close review">✕</button>
+      <div class="auth-header" style="margin-bottom:12px;">
+        <img src="assets/favicon.png" alt="Tadko Chhayo" class="auth-crest" />
+        <h2 id="review-modal-title">Rate &amp; Review Your Outfit</h2>
+        <p class="auth-subtitle">Verified Delivered Purchase • Tadko Chhayo Women Ethnic Wear</p>
+      </div>
+
+      <div class="rev-modal-prod">
+        <img id="rev-modal-img" src="assets/products/sindoor-kurta-1.jpg" alt="" />
+        <div>
+          <strong id="rev-modal-prod-name">Outfit Name</strong>
+          <small>Share stars, description &amp; your outfit photo</small>
+        </div>
+      </div>
+
+      <form id="pm-review-form" class="pm-rev-form">
+        <div class="pm-rev-form-title">Select Rating (Out of 5 Stars)</div>
+        <div class="rev-stars-picker" id="pm-review-stars" role="radiogroup" aria-label="Star Rating">
+          <button type="button" class="rev-star-btn is-active" data-rev-star="1" aria-label="1 star">★</button>
+          <button type="button" class="rev-star-btn is-active" data-rev-star="2" aria-label="2 stars">★</button>
+          <button type="button" class="rev-star-btn is-active" data-rev-star="3" aria-label="3 stars">★</button>
+          <button type="button" class="rev-star-btn is-active" data-rev-star="4" aria-label="4 stars">★</button>
+          <button type="button" class="rev-star-btn is-active" data-rev-star="5" aria-label="5 stars">★</button>
+          <span class="rev-star-label" id="pm-review-star-label">5 / 5 Stars</span>
+        </div>
+        <input type="hidden" id="pm-review-rating" value="5" />
+        <label class="field">
+          <span>Review Description *</span>
+          <textarea id="pm-review-comment" rows="3" maxlength="600" required placeholder="Tell us about fabric quality, embroidery, fit, and delivery..."></textarea>
+        </label>
+        <div class="rev-photo-upload-row">
+          <label class="btn-outline-maroon rev-photo-label">
+            <span>📷 Add Outfit Photo (Optional)</span>
+            <input type="file" id="pm-review-photo" accept="image/*" hidden />
+          </label>
+          <div class="rev-photo-preview-wrap" id="pm-review-photo-wrap" hidden>
+            <img id="pm-review-photo-preview" src="" alt="Review preview" />
+            <button type="button" class="rev-photo-clear" id="pm-review-photo-clear" aria-label="Remove photo">✕</button>
+          </div>
+        </div>
+        <p class="auth-error" id="pm-review-error" hidden></p>
+        <button type="submit" class="btn-maroon full-w" id="pm-review-submit">Submit Review</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Customer Printable Invoice Modal -->
   <div class="modal" id="cust-invoice-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cust-inv-title">
     <div class="modal-card invoice-modal-card">
@@ -1451,8 +1474,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/catalog-seed.js?v=24"></script>
-  <script src="js/api.js?v=24"></script>
-  <script src="js/store.js?v=24"></script>
+  <script src="js/catalog-seed.js?v=25"></script>
+  <script src="js/api.js?v=25"></script>
+  <script src="js/store.js?v=25"></script>
 </body>
 </html>

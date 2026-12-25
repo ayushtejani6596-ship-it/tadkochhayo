@@ -22,12 +22,18 @@ export async function onRequestGet({ request, env }) {
     createdAt: r.created_at
   }));
 
+  const breakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+  reviews.forEach((r) => {
+    const k = Math.max(1, Math.min(5, Math.round(r.rating)));
+    breakdown[k] = (breakdown[k] || 0) + 1;
+  });
+
   const count = reviews.length;
   const avgRating = count
     ? Number((reviews.reduce((sum, r) => sum + r.rating, 0) / count).toFixed(1))
     : 0;
 
-  return json({ ok: true, reviews, avgRating, count });
+  return json({ ok: true, reviews, avgRating, count, breakdown });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -56,12 +62,38 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Review photo is invalid or too large.' }, 400);
   }
 
+  // Verify customer actually received this product in a Delivered order
+  const custEmail = String(customer.email || '').trim().toLowerCase();
+  const custPhone10 = String(customer.phone || '').replace(/\D/g, '').slice(-10);
+  const delivOrders = await env.DB.prepare(
+    "SELECT email, phone, items_json FROM orders WHERE LOWER(status) = 'delivered'"
+  ).all();
+
+  let hasDeliveredProduct = false;
+  for (const row of delivOrders.results || []) {
+    const rEmail = String(row.email || '').trim().toLowerCase();
+    const rPhone10 = String(row.phone || '').replace(/\D/g, '').slice(-10);
+    const ownsOrder = (custEmail && rEmail === custEmail) || (custPhone10 && rPhone10 === custPhone10);
+    if (!ownsOrder) continue;
+    try {
+      const items = JSON.parse(row.items_json || '[]');
+      if (Array.isArray(items) && items.some((i) => Number(i.productId) === productId)) {
+        hasDeliveredProduct = true;
+        break;
+      }
+    } catch (_) {}
+  }
+
+  if (!hasDeliveredProduct) {
+    return json({ error: 'Reviews can only be submitted from Order History after your product is Delivered.' }, 403);
+  }
+
   const info = await env.DB.prepare(
     'INSERT INTO product_reviews (product_id, customer_name, customer_email, rating, comment, photo_data) VALUES (?, ?, ?, ?, ?, ?)'
   ).bind(
     productId,
     String(customer.name || 'Verified Customer').slice(0, 80),
-    String(customer.email || '').slice(0, 120),
+    custEmail.slice(0, 120),
     rating,
     comment,
     photoData
