@@ -964,7 +964,7 @@
   function renderNewArrivals() {
     const grid = document.getElementById('new-arrivals-grid');
     if (!grid) return;
-    const arrivals = state.products.slice(0, 5);
+    const arrivals = state.products.slice(0, 4);
     grid.innerHTML = arrivals.map((p) => {
       const isWished = state.wishlist.includes(Number(p.id));
       const img = getProductImages(p)[0];
@@ -1634,6 +1634,11 @@
     document.getElementById('bag-drawer').hidden = true;
     const mobDrawer = document.getElementById('mobile-drawer');
     if (mobDrawer) mobDrawer.hidden = true;
+    const mobBtn = document.getElementById('mobile-nav-btn');
+    if (mobBtn) {
+      mobBtn.classList.remove('is-open');
+      mobBtn.setAttribute('aria-expanded', 'false');
+    }
     document.getElementById('filter-sidebar').classList.remove('is-open');
     document.body.style.overflow = '';
   }
@@ -1751,7 +1756,27 @@
     document.getElementById('drawer-apply-btn').addEventListener('click', closeAllOverlays);
 
     document.getElementById('mobile-nav-btn').addEventListener('click', () => {
+      const mobBtn = document.getElementById('mobile-nav-btn');
+      const mobDrawer = document.getElementById('mobile-drawer');
+      if (mobDrawer && !mobDrawer.hidden) {
+        closeAllOverlays();
+        return;
+      }
       openOverlay('mobile-drawer');
+      if (mobBtn) {
+        mobBtn.classList.add('is-open');
+        mobBtn.setAttribute('aria-expanded', 'true');
+      }
+    });
+    document.getElementById('mobile-search-btn')?.addEventListener('click', () => {
+      const box = document.getElementById('header-search-box');
+      const btn = document.getElementById('mobile-search-btn');
+      const inp = document.getElementById('search-input');
+      if (!box) return;
+      const willOpen = !box.classList.contains('is-open');
+      box.classList.toggle('is-open', willOpen);
+      if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (willOpen && inp) setTimeout(() => inp.focus(), 60);
     });
     document.getElementById('close-mobile-drawer')?.addEventListener('click', closeAllOverlays);
     document.getElementById('mob-account-btn')?.addEventListener('click', () => {

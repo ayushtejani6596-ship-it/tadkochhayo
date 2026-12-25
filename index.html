@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/store.css?v=22" />
+  <link rel="stylesheet" href="css/store.css?v=23" />
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 </head>
 <body>
@@ -46,10 +46,12 @@
   <header class="site-header">
     <div class="header-main container">
       <div class="header-left">
-        <button class="icon-btn mobile-menu-btn" id="mobile-nav-btn" aria-label="Open categories menu">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 6h18M3 12h18M3 18h18"/>
-          </svg>
+        <button class="icon-btn mobile-menu-btn" id="mobile-nav-btn" aria-label="Open menu" aria-expanded="false">
+          <span class="ham-lines" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
         </button>
         <a href="#top" class="brand-link" id="brand-home-link">
           <span class="brand-logo-wrap">
@@ -84,6 +86,11 @@
       </div>
 
       <div class="header-actions">
+        <button type="button" class="icon-btn mobile-search-toggle" id="mobile-search-btn" aria-label="Toggle search" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+          </svg>
+        </button>
         <div class="auth-header-group" id="auth-header-group">
           <button type="button" class="auth-btn-solid" id="header-signup-btn">Sign Up</button>
         </div>
@@ -1393,8 +1400,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/catalog-seed.js?v=22"></script>
-  <script src="js/api.js?v=22"></script>
-  <script src="js/store.js?v=22"></script>
+  <script src="js/catalog-seed.js?v=23"></script>
+  <script src="js/api.js?v=23"></script>
+  <script src="js/store.js?v=23"></script>
 </body>
 </html>
