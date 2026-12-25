@@ -341,6 +341,16 @@ export async function ensureSchemaAndSeed(db) {
       notified INTEGER DEFAULT 0,
       created_at TEXT DEFAULT (datetime('now')),
       UNIQUE(product_id, size, email)
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS product_reviews (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL,
+      customer_name TEXT NOT NULL,
+      customer_email TEXT NOT NULL DEFAULT '',
+      rating INTEGER NOT NULL,
+      comment TEXT NOT NULL,
+      photo_data TEXT NOT NULL DEFAULT '',
+      created_at TEXT DEFAULT (datetime('now'))
     )`)
   ]);
 

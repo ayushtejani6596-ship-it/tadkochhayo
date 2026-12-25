@@ -32,6 +32,7 @@
     recentIds: readJson(RECENT_KEY, []),
     myOrders: [],
     lastPlacedOrderId: '',
+    pendingReviewPhoto: '',
     appliedPromo: null,
     activeProduct: null,
     activeAngleIdx: 0,
@@ -487,7 +488,8 @@
           <div class="inv-brand">
             <img src="assets/logo.jpg" alt="Tadko Chhayo Women Ethnic Wear" />
             <div>
-              <strong style="font-family:'Cinzel',serif;color:var(--crimson);font-size:1.05rem;">TADKO CHHAYO WOMEN ETHNIC WEAR</strong>
+              <strong style="font-family:'Cinzel',serif;color:var(--crimson);font-size:1.05rem;">HARVI FASHION</strong>
+              <div style="font-size:0.78rem;font-weight:700;color:var(--crimson-deep);">Brand: Tadko Chhayo Women Ethnic Wear</div>
               <div style="font-size:0.74rem;color:var(--ink-muted);">www.tadkochhayo.com • tadkochhayo123@gmail.com</div>
             </div>
           </div>
@@ -499,6 +501,7 @@
           </div>
         </div>
         <div style="margin-bottom:12px;">
+          <strong style="color:var(--crimson);">Billed By:</strong> HARVI FASHION &nbsp;|&nbsp;
           <strong style="color:var(--crimson);">Deliver To:</strong> ${esc(o.customerName)}
           ${d.orderFor === 'other' ? ' <em>(Order for Someone Else)</em>' : ''}<br/>
           <span>${esc(o.address)}</span><br/>
@@ -514,8 +517,9 @@
           <div style="display:flex;justify-content:space-between;padding:3px 0;"><span>Shipping</span><strong>${o.shipping === 0 ? 'FREE' : formatINR(o.shipping)}</strong></div>
           <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:2px solid var(--crimson);margin-top:4px;font-size:1rem;color:var(--crimson);"><span>Total (${esc(o.paymentMethod)})</span><strong>${formatINR(o.total)}</strong></div>
         </div>
-        <div style="margin-top:14px;padding-top:10px;border-top:1px dashed var(--border-gold);font-size:0.75rem;color:var(--ink-muted);text-align:center;">
-          Thank you for shopping with Tadko Chhayo Women Ethnic Wear • Email: tadkochhayo123@gmail.com • WhatsApp: +91 63560 95706
+        <div style="margin-top:14px;padding-top:10px;border-top:1px dashed var(--border-gold);font-size:0.75rem;color:var(--ink-muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <span>HARVI FASHION • Tadko Chhayo Women Ethnic Wear • +91 63560 95706</span>
+          <span><strong>Authorized Signatory — HARVI FASHION</strong></span>
         </div>
       </div>
     `;
@@ -557,9 +561,11 @@
             <div style="margin-top:3px;font-size:0.74rem;color:var(--ink-muted);">${esc(o.address)}</div>
             <div class="my-order-foot">
               <strong style="color:var(--crimson);">${formatINR(o.total)} • ${esc(o.paymentMethod || 'COD')}</strong>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 <button type="button" class="cust-inv-btn" data-track-order="${esc(o.id)}">🚂 Track</button>
-                <button type="button" class="cust-inv-btn" data-cust-invoice="${esc(o.id)}">Invoice / Print</button>
+                ${(o.status === 'Shipped' || o.status === 'Delivered')
+                  ? `<button type="button" class="cust-inv-btn" data-cust-invoice="${esc(o.id)}">📄 Bill PDF</button>`
+                  : '<span class="my-order-bill-wait">Bill PDF unlocks when Shipped</span>'}
               </div>
             </div>
           </div>
@@ -798,6 +804,8 @@
       openWhatsAppForProduct(action.productId, action.size);
     } else if (action.type === 'track') {
       openTrackOrderModal(action.orderId || '');
+    } else if (action.type === 'reopenProduct') {
+      openProductModal(action.productId);
     } else if (action.type === 'checkout') {
       prefillCheckoutFromCustomer();
       document.getElementById('bag-items-view').hidden = true;
@@ -953,10 +961,6 @@
     const total = stocks.reduce((a, b) => a + b, 0);
     if (total > 0 && total <= 5) {
       return `Hurry up! Only ${total} left`;
-    }
-    const minPos = stocks.filter((n) => n > 0).sort((a, b) => a - b)[0];
-    if (minPos && minPos <= 5 && total <= 12) {
-      return `Hurry up! Only ${minPos} left in select size`;
     }
     return '';
   }
@@ -1340,16 +1344,16 @@
       addBtn.textContent = isOos ? `Out of Stock (${sz})` : 'Add to Bag';
     }
     if (alertEl) {
-      alertEl.hidden = false;
       if (isOos) {
+        alertEl.hidden = false;
         alertEl.className = 'pm-stock-alert is-out';
         alertEl.textContent = `Out of stock in size ${sz} — get an email reminder below when restocked.`;
       } else if (stock <= 5) {
+        alertEl.hidden = false;
         alertEl.className = 'pm-stock-alert is-hurry';
         alertEl.textContent = `⚡ Hurry up! Only ${stock} piece${stock === 1 ? '' : 's'} left in size ${sz}!`;
       } else {
-        alertEl.className = 'pm-stock-alert is-ok';
-        alertEl.textContent = `✓ In stock (${stock} available in size ${sz})`;
+        alertEl.hidden = true;
       }
     }
     if (restockBox) {
@@ -1449,8 +1453,92 @@
 
     document.getElementById('size-guide-box').hidden = true;
     document.getElementById('pm-media-stage').classList.remove('is-zoomed');
+    state.pendingReviewPhoto = '';
+    const revErr = document.getElementById('pm-review-error');
+    if (revErr) revErr.hidden = true;
+    const revComment = document.getElementById('pm-review-comment');
+    if (revComment) revComment.value = '';
+    const revWrap = document.getElementById('pm-review-photo-wrap');
+    if (revWrap) revWrap.hidden = true;
+    const revInp = document.getElementById('pm-review-photo');
+    if (revInp) revInp.value = '';
+    setReviewStars(5);
     addRecentlyViewed(p.id);
     openOverlay('product-modal');
+    loadProductReviews(p.id);
+  }
+
+  function setReviewStars(val) {
+    const num = Math.max(1, Math.min(5, Number(val || 5)));
+    const hiddenInp = document.getElementById('pm-review-rating');
+    const lbl = document.getElementById('pm-review-star-label');
+    if (hiddenInp) hiddenInp.value = String(num);
+    if (lbl) lbl.textContent = `${num} / 5 Star${num === 1 ? '' : 's'}`;
+    document.querySelectorAll('#pm-review-stars [data-rev-star]').forEach((b) => {
+      b.classList.toggle('is-active', Number(b.dataset.revStar) <= num);
+    });
+  }
+
+  function compressReviewPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 420;
+          const scale = Math.min(1, maxW / img.width);
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.76));
+        };
+        img.onerror = () => reject(new Error('Invalid image file'));
+        img.src = reader.result;
+      };
+      reader.onerror = () => reject(new Error('Could not read file'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function loadProductReviews(productId) {
+    const listEl = document.getElementById('pm-reviews-list');
+    const avgEl = document.getElementById('pm-reviews-avg');
+    const cntEl = document.getElementById('pm-reviews-count');
+    if (!listEl) return;
+    listEl.innerHTML = '<p class="my-orders-empty">Loading reviews...</p>';
+    try {
+      const data = await window.TadkoAPI.getProductReviews(productId);
+      const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+      if (avgEl) avgEl.textContent = reviews.length ? `${data.avgRating} ★` : 'No ratings yet';
+      if (cntEl) cntEl.textContent = reviews.length ? `(${reviews.length} review${reviews.length === 1 ? '' : 's'})` : 'Be the first to review';
+      if (!reviews.length) {
+        listEl.innerHTML = '<p class="my-orders-empty">No customer reviews for this piece yet. Share your feedback above!</p>';
+        return;
+      }
+      listEl.innerHTML = reviews.map((r) => {
+        const stars = '★'.repeat(Math.max(1, Math.min(5, Number(r.rating || 5)))) + '☆'.repeat(Math.max(0, 5 - Number(r.rating || 5)));
+        const dt = r.createdAt ? new Date(r.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+        return `
+          <div class="rev-card">
+            <div class="rev-card-head">
+              <strong>${esc(r.customerName)}</strong>
+              <span>${esc(dt)}</span>
+            </div>
+            <div class="rev-card-stars" aria-label="${esc(r.rating)} out of 5 stars">${stars}</div>
+            <div class="rev-card-body">
+              <p>${esc(r.comment)}</p>
+              ${r.photoData ? `<img src="${esc(r.photoData)}" alt="Customer photo" class="rev-photo-thumb" loading="lazy" />` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    } catch (_) {
+      listEl.innerHTML = '<p class="my-orders-empty">Could not load reviews right now.</p>';
+    }
   }
 
   // =========================================================
@@ -1523,10 +1611,14 @@
     const ddWish = document.getElementById('dd-wish-count');
     const hubBag = document.getElementById('hub-bag-count');
     const hubWish = document.getElementById('hub-wish-count');
+    const mobBag = document.getElementById('mob-bag-count');
+    const mobWish = document.getElementById('mob-wish-count');
     if (ddBag) ddBag.textContent = String(bagCount);
     if (ddWish) ddWish.textContent = String(wishCount);
     if (hubBag) hubBag.textContent = String(bagCount);
     if (hubWish) hubWish.textContent = String(wishCount);
+    if (mobBag) mobBag.textContent = String(bagCount);
+    if (mobWish) mobWish.textContent = String(wishCount);
   }
 
   function renderWishlistDrawer() {
@@ -1856,6 +1948,93 @@
     document.getElementById('hub-open-wish-btn')?.addEventListener('click', () => {
       renderWishlistDrawer();
       openOverlay('wishlist-drawer');
+    });
+    document.getElementById('mob-open-cart-btn')?.addEventListener('click', () => {
+      renderBagDrawer();
+      openOverlay('bag-drawer');
+    });
+    document.getElementById('mob-open-wish-btn')?.addEventListener('click', () => {
+      renderWishlistDrawer();
+      openOverlay('wishlist-drawer');
+    });
+
+    // Product Review Events (Stars, Description & Photo Upload)
+    document.getElementById('pm-review-stars')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-rev-star]');
+      if (btn) setReviewStars(btn.dataset.revStar);
+    });
+    document.getElementById('pm-review-photo')?.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressReviewPhoto(file);
+        state.pendingReviewPhoto = dataUrl;
+        const wrap = document.getElementById('pm-review-photo-wrap');
+        const img = document.getElementById('pm-review-photo-preview');
+        if (img) img.src = dataUrl;
+        if (wrap) wrap.hidden = false;
+      } catch (err) {
+        showToast(err.message || 'Could not load image');
+      }
+    });
+    document.getElementById('pm-review-photo-clear')?.addEventListener('click', () => {
+      state.pendingReviewPhoto = '';
+      const wrap = document.getElementById('pm-review-photo-wrap');
+      const inp = document.getElementById('pm-review-photo');
+      if (wrap) wrap.hidden = true;
+      if (inp) inp.value = '';
+    });
+    document.getElementById('pm-reviews-list')?.addEventListener('click', (e) => {
+      const img = e.target.closest('.rev-photo-thumb');
+      if (img) img.classList.toggle('is-expanded');
+    });
+    document.getElementById('pm-review-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.activeProduct) return;
+      const errEl = document.getElementById('pm-review-error');
+      const btn = document.getElementById('pm-review-submit');
+      if (errEl) errEl.hidden = true;
+      const rating = Number(document.getElementById('pm-review-rating')?.value || 5);
+      const comment = String(document.getElementById('pm-review-comment')?.value || '').trim();
+      if (comment.length < 3) {
+        if (errEl) {
+          errEl.textContent = 'Please write a short review description.';
+          errEl.hidden = false;
+        }
+        return;
+      }
+      if (!state.customer) {
+        requireCustomerForAction(
+          { type: 'reopenProduct', productId: state.activeProduct.id },
+          'Sign in or create an account to post your review.'
+        );
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+      try {
+        await window.TadkoAPI.submitProductReview({
+          productId: state.activeProduct.id,
+          rating,
+          comment,
+          photoData: state.pendingReviewPhoto || ''
+        });
+        document.getElementById('pm-review-comment').value = '';
+        state.pendingReviewPhoto = '';
+        document.getElementById('pm-review-photo-wrap').hidden = true;
+        document.getElementById('pm-review-photo').value = '';
+        setReviewStars(5);
+        await loadProductReviews(state.activeProduct.id);
+        showToast('Thank you! Your review has been posted.');
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err.message || 'Could not submit review.';
+          errEl.hidden = false;
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Submit Review';
+      }
     });
     document.getElementById('account-hub-tabs')?.addEventListener('click', (e) => {
       const tab = e.target.closest('[data-hub-tab]');

@@ -263,7 +263,7 @@ export function buildOrderConfirmationEmail(order, settings = {}) {
       </p>
 
       <div style="background:#f5ebd9;border:1px dashed #c99239;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:#55060d;">
-        <strong>Invoice No:</strong> INV-${escHtml(order.id)} &nbsp;|&nbsp; <strong>Status:</strong> ${escHtml(status)}
+        <strong>Billed By:</strong> HARVI FASHION &nbsp;|&nbsp; <strong>Invoice No:</strong> INV-${escHtml(order.id)} &nbsp;|&nbsp; <strong>Status:</strong> ${escHtml(status)}
       </div>
 
       ${buildOrderAddressSummaryHtml(order, dateStr)}

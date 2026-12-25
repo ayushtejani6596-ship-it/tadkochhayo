@@ -23,6 +23,7 @@ import { onRequestPut as settingsPut } from './functions/api/admin/settings.js';
 import { onRequestGet as customersGet } from './functions/api/admin/customers.js';
 import { onRequestGet as razorpayGet, onRequestPost as razorpayPost } from './functions/api/payment/razorpay.js';
 import { onRequestGet as stockAlertsGet, onRequestPost as stockAlertsPost } from './functions/api/stock-alerts.js';
+import { onRequestGet as reviewsGet, onRequestPost as reviewsPost, onRequestDelete as reviewsDelete } from './functions/api/reviews.js';
 import { onRequestGet as productImageGet } from './functions/api/product-image.js';
 import { json } from './functions/api/_utils.js';
 
@@ -83,6 +84,12 @@ export default {
       if (path === '/api/stock-alerts') {
         if (method === 'GET') return await stockAlertsGet(context);
         if (method === 'POST') return await stockAlertsPost(context);
+      }
+
+      if (path === '/api/reviews') {
+        if (method === 'GET') return await reviewsGet(context);
+        if (method === 'POST') return await reviewsPost(context);
+        if (method === 'DELETE') return await reviewsDelete(context);
       }
 
       if (path === '/api/product-image' && method === 'GET') {

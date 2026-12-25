@@ -477,6 +477,51 @@
       return found;
     },
 
+    async getProductReviews(productId) {
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        return await apiFetch(`/api/reviews?productId=${encodeURIComponent(productId)}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+      }
+      try {
+        const all = JSON.parse(localStorage.getItem('tadko_chhayo_local_reviews') || '[]');
+        const list = all.filter((r) => Number(r.productId) === Number(productId));
+        const count = list.length;
+        const avgRating = count ? Number((list.reduce((s, r) => s + r.rating, 0) / count).toFixed(1)) : 0;
+        return { ok: true, reviews: list, avgRating, count };
+      } catch (_) {
+        return { ok: true, reviews: [], avgRating: 0, count: 0 };
+      }
+    },
+
+    async submitProductReview({ productId, rating, comment, photoData = '' }) {
+      const mode = await this.getMode();
+      if (mode === 'd1') {
+        return await apiFetch('/api/reviews', {
+          method: 'POST',
+          useCustomerToken: true,
+          body: JSON.stringify({ productId, rating, comment, photoData })
+        });
+      }
+      const user = this.getCustomer();
+      if (!user) throw new Error('Please sign in to submit a review.');
+      const rev = {
+        id: Date.now(),
+        productId: Number(productId),
+        customerName: user.name || 'Customer',
+        rating: Number(rating),
+        comment,
+        photoData,
+        createdAt: new Date().toISOString()
+      };
+      const all = JSON.parse(localStorage.getItem('tadko_chhayo_local_reviews') || '[]');
+      all.unshift(rev);
+      localStorage.setItem('tadko_chhayo_local_reviews', JSON.stringify(all.slice(0, 60)));
+      return { ok: true, review: rev };
+    },
+
     // =========================================================
     // Admin Authentication (Admin ID + Password)
     // =========================================================

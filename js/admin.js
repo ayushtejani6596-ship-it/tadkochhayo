@@ -342,10 +342,10 @@
           <div class="pl-meta-grid">
             <div class="pl-meta-cell">
               <div class="pl-kicker">From (Return Address):</div>
-              <strong>Tadko Chhayo Women Ethnic Wear</strong><br/>
+              <strong>HARVI FASHION</strong><br/>
+              Tadko Chhayo Women Ethnic Wear<br/>
               www.tadkochhayo.com<br/>
-              Care: ${esc(waSupport)}<br/>
-              ${esc(supportEmail)}
+              Care: ${esc(waSupport)} | ${esc(supportEmail)}
             </div>
             <div class="pl-meta-cell">
               <div class="pl-kicker">Shipment Info:</div>
@@ -396,7 +396,8 @@
           <div class="inv-parties">
             <div>
               <h4>Billed &amp; Sold By</h4>
-              <strong>Tadko Chhayo Women Ethnic Wear</strong><br/>
+              <strong>HARVI FASHION</strong><br/>
+              Brand: Tadko Chhayo Women Ethnic Wear<br/>
               Website: https://www.tadkochhayo.com<br/>
               Email: ${esc(supportEmail)}<br/>
               Customer Care: ${esc(waSupport)}
@@ -431,8 +432,8 @@
           </div>
 
           <div class="inv-footer-note">
-            <span>This is a computer-generated invoice from Tadko Chhayo.</span>
-            <span><strong>Authorized Signatory — Tadko Chhayo</strong></span>
+            <span>This is a computer-generated invoice from HARVI FASHION (Tadko Chhayo).</span>
+            <span><strong>Authorized Signatory — HARVI FASHION</strong></span>
           </div>
         </div>
       `;

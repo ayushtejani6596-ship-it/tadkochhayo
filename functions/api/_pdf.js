@@ -113,11 +113,12 @@ export function buildInvoicePdfBase64(order, settings = {}) {
   drawLine(245, 588, 245, 702, '0.84 0.72 0.52', 0.8);
 
   drawText(46, 690, 'BILLED & SOLD BY', { bold: true, size: 8.5, color: '0.45 0.04 0.08' });
-  drawText(46, 670, 'Tadko Chhayo Women Ethnic Wear', { bold: true, size: 9.2 });
-  drawText(46, 656, 'Website: www.tadkochhayo.com', { size: 8.5 });
-  drawText(46, 643, `Email: ${supportEmail}`, { size: 8.5 });
-  drawText(46, 630, `WhatsApp: ${waNum}`, { size: 8.5 });
-  drawText(46, 616, '7-Day Return (Up to Rs. 3,000)', { size: 8, color: '0.42 0.30 0.31' });
+  drawText(46, 670, 'HARVI FASHION', { bold: true, size: 10.5, color: '0.12 0.06 0.07' });
+  drawText(46, 656, 'Brand: Tadko Chhayo Women Ethnic Wear', { bold: true, size: 8.2 });
+  drawText(46, 643, 'Website: www.tadkochhayo.com', { size: 8.3 });
+  drawText(46, 630, `Email: ${supportEmail}`, { size: 8.3 });
+  drawText(46, 617, `WhatsApp: ${waNum}`, { size: 8.3 });
+  drawText(46, 603, '7-Day Return (Up to Rs. 3,000)', { size: 7.8, color: '0.42 0.30 0.31' });
 
   drawText(256, 690, `SHIPPED TO ${d.orderFor === 'other' ? '(GIFT / RECIPIENT)' : '(CUSTOMER)'}`, { bold: true, size: 8.5, color: '0.45 0.04 0.08' });
   drawText(256, 670, d.recipientName || order.customerName || 'Customer', { bold: true, size: 10 });
@@ -191,9 +192,9 @@ export function buildInvoicePdfBase64(order, settings = {}) {
 
   // Footer
   drawLine(36, 80, 559, 80, '0.84 0.72 0.52', 0.8);
-  drawText(36, 64, 'Thank you for shopping with Tadko Chhayo Women Ethnic Wear (www.tadkochhayo.com).', { size: 8.5, color: '0.42 0.30 0.31' });
+  drawText(36, 64, 'Thank you for shopping with HARVI FASHION (Tadko Chhayo Women Ethnic Wear).', { size: 8.3, color: '0.42 0.30 0.31' });
   drawText(36, 52, 'Return Policy: 7-Day Easy Return on items up to Rs. 3,000 | Care: tadkochhayo123@gmail.com', { size: 7.8, color: '0.42 0.30 0.31' });
-  drawText(380, 58, 'Authorized Signatory - Tadko Chhayo', { bold: true, size: 8.5, color: '0.45 0.04 0.08' });
+  drawText(380, 58, 'Authorized Signatory - HARVI FASHION', { bold: true, size: 8.5, color: '0.45 0.04 0.08' });
 
   const streamText = cmds.join('\n');
   const enc = new TextEncoder();
