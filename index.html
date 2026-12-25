@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/store.css?v=25" />
+  <link rel="stylesheet" href="css/store.css?v=26" />
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
 </head>
 <body>
@@ -236,14 +236,14 @@
             <strong>Haldi &amp; Mehendi</strong>
           </div>
         </button>
-        <button type="button" class="edit-tile" data-edit-cat="sarees">
+        <button type="button" class="edit-tile" data-edit-cat="ethnic-wear">
           <img src="assets/products/patola-saree-1.jpg" alt="Bandhani &amp; Patola Sarees" loading="lazy" />
           <div class="edit-overlay">
             <span class="edit-kicker">Kutchi Bandhej &amp; Patan Weaves</span>
             <strong>Heirloom Silk Sarees</strong>
           </div>
         </button>
-        <button type="button" class="edit-tile" data-edit-cat="kurtas">
+        <button type="button" class="edit-tile" data-edit-cat="kurtis">
           <img src="assets/products/sindoor-kurta-1.jpg" alt="Chanderi &amp; Handloom Kurtas" loading="lazy" />
           <div class="edit-overlay">
             <span class="edit-kicker">Chanderi &amp; Pure Cotton</span>
@@ -399,7 +399,7 @@
           <span class="eyebrow">Signature Couture</span>
           <h3>The Rani Anarkali &amp; Festive Edit</h3>
           <p>Flowing 24-kali silhouettes finished with antique gold gota &amp; zari panels.</p>
-          <button type="button" class="btn-gold" data-cat="anarkali-suits">Shop Anarkalis →</button>
+          <button type="button" class="btn-gold" data-cat="ethnic-wear">Shop Ethnic Wear →</button>
         </div>
         <img src="assets/products/rani-anarkali-2.jpg" alt="Rani Anarkali Edit" loading="lazy" />
       </div>
@@ -408,7 +408,7 @@
           <span class="eyebrow">Handcrafted Weaves</span>
           <h3>Royal Kurta &amp; Palazzo Sets</h3>
           <p>Effortless 3-piece Gajji &amp; Chanderi silk ensembles for every celebration.</p>
-          <button type="button" class="btn-maroon" data-cat="kurta-sets">Shop Kurta Sets →</button>
+          <button type="button" class="btn-maroon" data-cat="coord-sets">Shop Co-ord Sets →</button>
         </div>
         <img src="assets/products/emerald-kurta-set-1.jpg" alt="Kurta Sets Edit" loading="lazy" />
       </div>
@@ -441,7 +441,7 @@
             <span class="look-tag">Wedding Sangeet Pairing</span>
             <h3>Crimson Zari &amp; Bandhej Ensemble</h3>
             <p>Style a Banarasi Bandhej Silk Dupatta over a crimson velvet or Chanderi silhouette for instant royal grace.</p>
-            <button type="button" class="btn-outline-maroon" data-cat="dupattas">Explore Dupattas →</button>
+            <button type="button" class="btn-outline-maroon" data-cat="ethnic-wear">Explore Ethnic Wear →</button>
           </div>
         </div>
         <div class="lookbook-card">
@@ -450,7 +450,7 @@
             <span class="look-tag">Heritage Heirloom Pairing</span>
             <h3>Patan Patola &amp; Zardozi Drape</h3>
             <p>Iconic double-ikat geometric weave finished with gold kasab pallu for timeless ceremonial elegance.</p>
-            <button type="button" class="btn-outline-maroon" data-cat="sarees">Explore Sarees →</button>
+            <button type="button" class="btn-outline-maroon" data-cat="ethnic-wear">Explore Ethnic Wear →</button>
           </div>
         </div>
       </div>
@@ -1072,8 +1072,15 @@
               <small class="field-hint" id="signup-email-hint">Use small (lowercase) letters only, no spaces or capitals.</small>
             </label>
             <label class="field">
+              <span>Verification method *</span>
+              <select id="signup-otp-channel" class="form-control">
+                <option value="email" selected>Email OTP</option>
+                <option value="sms">SMS OTP</option>
+              </select>
+            </label>
+            <label class="field">
               <span>Password *</span>
-              <input type="password" name="password" minlength="4" required placeholder="Create password (min 4 characters)" />
+              <input type="password" name="password" minlength="10" required placeholder="Create password (min 10 characters)" />
             </label>
             <p class="auth-error" id="signup-error" hidden></p>
             <button type="submit" class="btn-gold full-w" id="signup-submit-btn">Send OTP &amp; Create Account</button>
@@ -1121,6 +1128,29 @@
           </div>
           <p class="auth-error" id="signin-error" hidden></p>
           <button type="submit" class="btn-maroon full-w" id="signin-submit-btn">Sign In</button>
+          <div class="auth-switch-footer" style="margin-top:10px;">
+            <button type="button" class="text-link-btn" id="show-mobile-otp-login">Sign in with Mobile OTP →</button>
+          </div>
+          <div id="mobile-otp-login-panel" hidden style="margin-top:14px;">
+            <label class="field">
+              <span>Mobile number or registered email *</span>
+              <input type="text" id="login-otp-identifier" autocomplete="username" placeholder="10-digit mobile or email" />
+            </label>
+            <label class="field">
+              <span>Send OTP to</span>
+              <select id="login-otp-channel" class="form-control">
+                <option value="sms">Mobile SMS</option>
+                <option value="email">Email</option>
+              </select>
+            </label>
+            <button type="button" class="btn-gold full-w" id="login-send-otp-btn">Send Login OTP</button>
+            <div id="login-otp-verify-panel" hidden>
+              <p class="field-hint" id="login-otp-status">OTP sent.</p>
+              <label class="field"><span>6-digit OTP *</span><input type="text" id="login-otp-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Enter OTP" /></label>
+              <button type="button" class="btn-maroon full-w" id="login-verify-otp-btn">Verify &amp; Sign In</button>
+            </div>
+            <p class="auth-error" id="login-otp-error" hidden></p>
+          </div>
           <div class="auth-switch-footer">
             <span>New to Tadko Chhayo?</span>
             <button type="button" class="text-link-btn" id="switch-to-signup-btn">Create an Account →</button>
@@ -1152,8 +1182,8 @@
               <input type="text" id="forgot-otp-input" inputmode="numeric" maxlength="6" placeholder="6-digit OTP" class="otp-code-input" />
             </label>
             <label class="field">
-              <span>New Password (min 4 characters) *</span>
-              <input type="password" id="forgot-new-password" minlength="4" placeholder="Enter new password" />
+              <span>New Password (min 10 characters) *</span>
+              <input type="password" id="forgot-new-password" minlength="10" placeholder="Enter new password" />
             </label>
             <p class="auth-error" id="forgot-reset-error" hidden></p>
             <button type="button" class="btn-maroon full-w" id="forgot-verify-btn">Verify OTP &amp; Reset Password</button>
@@ -1474,8 +1504,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/catalog-seed.js?v=25"></script>
-  <script src="js/api.js?v=25"></script>
-  <script src="js/store.js?v=25"></script>
+  <script src="js/catalog-seed.js?v=26"></script>
+  <script src="js/api.js?v=26"></script>
+  <script src="js/store.js?v=26"></script>
 </body>
 </html>

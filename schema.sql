@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS products (
   featured INTEGER DEFAULT 0,
   image TEXT DEFAULT '',
   images_json TEXT DEFAULT '[]',
+  stock_json TEXT DEFAULT '{}',
   description TEXT DEFAULT '',
   created_at TEXT DEFAULT (datetime('now'))
 );
@@ -39,6 +40,7 @@ CREATE TABLE IF NOT EXISTS customers (
   phone TEXT NOT NULL,
   password_hash TEXT NOT NULL,
   salt TEXT NOT NULL,
+  saved_addresses_json TEXT DEFAULT '[]',
   created_at TEXT DEFAULT (datetime('now'))
 );
 
@@ -58,6 +60,7 @@ CREATE TABLE IF NOT EXISTS orders (
   phone TEXT NOT NULL,
   email TEXT DEFAULT '',
   address TEXT NOT NULL,
+  address_json TEXT DEFAULT '{}',
   payment_method TEXT DEFAULT 'COD',
   items_json TEXT NOT NULL,
   subtotal INTEGER NOT NULL,
@@ -71,4 +74,34 @@ CREATE TABLE IF NOT EXISTS orders (
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
+);
+
+
+-- D1-backed throttling for admin/customer sign-in and OTP send endpoints
+CREATE TABLE IF NOT EXISTS otp_rate_limits (
+  rate_key TEXT PRIMARY KEY,
+  window_start INTEGER NOT NULL,
+  request_count INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS stock_alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL,
+  size TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL,
+  notified INTEGER DEFAULT 0,
+  created_at TEXT DEFAULT (datetime('now')),
+  UNIQUE(product_id, size, email)
+);
+
+CREATE TABLE IF NOT EXISTS product_reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL,
+  customer_name TEXT NOT NULL,
+  customer_email TEXT NOT NULL DEFAULT '',
+  rating INTEGER NOT NULL,
+  comment TEXT NOT NULL,
+  photo_data TEXT NOT NULL DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now'))
 );

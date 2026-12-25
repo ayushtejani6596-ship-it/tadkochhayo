@@ -245,7 +245,7 @@
       }
     },
 
-    async sendSignupOtp({ name, email, phone }) {
+    async sendSignupOtp({ name, email, phone, channel = 'email' }) {
       const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
       const rawEmail = String(email || '').trim();
       const cleanPhone = String(phone || '').trim();
@@ -264,7 +264,7 @@
       if (mode === 'd1') {
         return await apiFetch('/api/otp', {
           method: 'POST',
-          body: JSON.stringify({ action: 'send', name: cleanName, email: rawEmail, phone: cleanPhone })
+          body: JSON.stringify({ action: 'send', name: cleanName, email: rawEmail, phone: cleanPhone, channel })
         });
       }
       throw new Error('Email OTP delivery requires Cloudflare D1 + Email sender setup.');
@@ -284,6 +284,20 @@
         });
       }
       throw new Error('Email OTP verification requires Cloudflare D1 + Email sender setup.');
+    },
+
+    async sendLoginOtp({ identifier, channel = 'sms' }) {
+      const mode = await this.getMode();
+      if (mode !== 'd1') throw new Error('OTP login requires the live Cloudflare API.');
+      return await apiFetch('/api/otp', { method: 'POST', body: JSON.stringify({ action: 'send_login', identifier: String(identifier || '').trim(), channel }) });
+    },
+
+    async verifyLoginOtp({ identifier, otp }) {
+      const mode = await this.getMode();
+      if (mode !== 'd1') throw new Error('OTP login requires the live Cloudflare API.');
+      const res = await apiFetch('/api/otp', { method: 'POST', body: JSON.stringify({ action: 'verify_login', identifier: String(identifier || '').trim(), otp: String(otp || '').trim() }) });
+      if (res.token && res.user) setCustomerSession(res.token, res.user);
+      return res.user;
     },
 
     async sendResetOtp(email) {
@@ -318,7 +332,7 @@
 
     async resetPassword({ email, newPassword, resetToken }) {
       const rawEmail = String(email || '').trim();
-      if (String(newPassword || '').length < 4) throw new Error('New password must be at least 4 characters.');
+      if (String(newPassword || '').length < 10) throw new Error('New password must be at least 10 characters.');
       const mode = await this.getMode();
       if (mode === 'd1') {
         const res = await apiFetch('/api/auth', {
@@ -346,7 +360,7 @@
       if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(rawEmail)) {
         throw new Error('Please enter a valid lowercase Email ID (e.g. name@gmail.com).');
       }
-      if (pass.length < 4) throw new Error('Password must be at least 4 characters.');
+      if (pass.length < 10) throw new Error('Password must be at least 10 characters.');
       if (!otpToken) throw new Error('Please verify your Email OTP before creating an account.');
 
       const mode = await this.getMode();
@@ -377,9 +391,9 @@
         return { isAdmin: false, user: res.user };
       }
 
-      const localId = localStorage.getItem('tadko_local_admin_id') || 'tadkochhayo123@gmail.com';
-      const localPass = localStorage.getItem('tadko_local_admin_pass') || 'tadko2026';
-      if ((cleanEmail === localId.toLowerCase() || cleanEmail === 'tadko_admin') && password === localPass) {
+      const localId = localStorage.getItem('tadko_local_admin_id') || '';
+      const localPass = localStorage.getItem('tadko_local_admin_pass') || '';
+      if (localId && localPass && cleanEmail === localId.toLowerCase() && password === localPass) {
         setAuthToken('local-admin-session');
         return { isAdmin: true };
       }
@@ -535,14 +549,7 @@
         if (res.token) setAuthToken(res.token);
         return res;
       }
-      const localId = localStorage.getItem('tadko_local_admin_id') || 'tadkochhayo123@gmail.com';
-      const localPass = localStorage.getItem('tadko_local_admin_pass') || 'tadko2026';
-      const cleanId = String(adminId || '').trim().toLowerCase();
-      if ((cleanId !== localId.toLowerCase() && cleanId !== 'tadko_admin') || password !== localPass) {
-        throw new Error('Invalid Admin Email ID or Password');
-      }
-      setAuthToken('local-admin-session');
-      return { ok: true, mode: 'local', token: 'local-admin-session' };
+      throw new Error('Admin login requires the live Cloudflare D1 backend.');
     },
 
     isLoggedIn() {

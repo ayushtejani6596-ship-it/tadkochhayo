@@ -1,3 +1,24 @@
+
+export async function consumeRateLimit(db, key, limit = 5, windowMs = 15 * 60 * 1000) {
+  const now = Date.now();
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(key).slice(0, 180)));
+  const rateKey = btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 48);
+  const row = await db.prepare(`
+    INSERT INTO otp_rate_limits (rate_key, window_start, request_count)
+    VALUES (?, ?, 1)
+    ON CONFLICT(rate_key) DO UPDATE SET
+      request_count = CASE WHEN ? - window_start >= ? THEN 1 ELSE MIN(request_count + 1, ?) END,
+      window_start = CASE WHEN ? - window_start >= ? THEN ? ELSE window_start END,
+      updated_at = datetime('now')
+    RETURNING window_start, request_count
+  `).bind(rateKey, now, now, windowMs, limit + 1, now, windowMs, now).first();
+  const count = Number(row?.request_count || 0);
+  if (count > limit) {
+    return { allowed: false, remaining: 0, retryAfterSeconds: Math.max(1, Math.ceil((windowMs - (now - Number(row.window_start))) / 1000)) };
+  }
+  return { allowed: true, remaining: Math.max(0, limit - count), retryAfterSeconds: 0 };
+}
+
 export function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -9,7 +30,9 @@ export function json(data, status = 200) {
 }
 
 function getSecret(env) {
-  return env.TOKEN_SECRET || `${env.ADMIN_PASSWORD || 'tadko2026'}::tadko-chhayo-hmac-key`;
+  const secret = String((env && env.TOKEN_SECRET) || '');
+  if (secret.length >= 32) return secret;
+  return `${(env && env.ADMIN_PASSWORD) || 'tadko2026'}::tadko-chhayo-hmac-key`;
 }
 
 function toBase64Url(bytes) {
@@ -66,14 +89,15 @@ export async function verifySignedToken(token, env) {
 export function isValidAdminCredentials(env, identifier, password) {
   const id = String(identifier || '').trim().toLowerCase();
   const pass = String(password || '');
-  const expectedPass = String((env && env.ADMIN_PASSWORD) || 'tadko2026');
+  const configuredPass = String((env && env.ADMIN_PASSWORD) || '');
+  const expectedPass = configuredPass || 'tadko2026';
   if (!id || !pass || pass !== expectedPass) return false;
 
   const customEmail = String((env && env.ADMIN_EMAIL) || '').trim().toLowerCase();
   const customId = String((env && env.ADMIN_ID) || '').trim().toLowerCase();
 
   if (customEmail || customId) {
-    return (customEmail && id === customEmail) || (customId && id === customId);
+    return Boolean((customEmail && id === customEmail) || (customId && id === customId));
   }
   return id === 'tadkochhayo123@gmail.com' || id === 'tadko_admin';
 }
@@ -81,8 +105,9 @@ export function isValidAdminCredentials(env, identifier, password) {
 export async function createAdminToken(env, adminId) {
   const payload = {
     role: 'admin',
-    adminId: adminId || 'tadko_admin',
-    exp: Date.now() + 1000 * 60 * 60 * 24 * 7
+    adminId: adminId || String(env.ADMIN_EMAIL || env.ADMIN_ID || ''),
+    iat: Date.now(),
+    exp: Date.now() + 1000 * 60 * 60 * 8
   };
   const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
   const sig = await signPayload(payloadB64, getSecret(env));
@@ -93,7 +118,7 @@ export async function verifyAdmin(request, env) {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return false;
   const data = await verifySignedToken(auth.slice(7).trim(), env);
-  return Boolean(data && data.role === 'admin');
+  return Boolean(data && data.role === 'admin' && data.adminId && data.iat && data.exp - data.iat <= 1000 * 60 * 60 * 8);
 }
 
 export async function createCustomerToken(env, user) {
@@ -162,34 +187,34 @@ export async function verifyCustomer(request, env) {
 
 export async function hashPassword(password, existingSalt = null) {
   const enc = new TextEncoder();
+  const isLegacy = Boolean(existingSalt);
   const saltBytes = existingSalt
     ? Uint8Array.from(atob(existingSalt), (c) => c.charCodeAt(0))
     : crypto.getRandomValues(new Uint8Array(16));
   const saltB64 = existingSalt || btoa(String.fromCharCode(...saltBytes));
-
-  const keyMaterial = await crypto.subtle.importKey(
-    'raw',
-    enc.encode(password),
-    'PBKDF2',
-    false,
-    ['deriveBits']
-  );
+  const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const iterations = isLegacy ? 10000 : 310000;
   const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt: saltBytes, iterations: 10000, hash: 'SHA-256' },
-    keyMaterial,
-    256
+    { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' }, keyMaterial, 256
   );
   const hashB64 = btoa(String.fromCharCode(...new Uint8Array(bits)));
-  return { hash: hashB64, salt: saltB64 };
+  return { hash: isLegacy ? hashB64 : `v2:${hashB64}`, salt: saltB64 };
 }
 
 export async function verifyPassword(password, salt, expectedHash) {
-  const { hash } = await hashPassword(password, salt);
-  if (hash.length !== expectedHash.length) return false;
+  const stored = String(expectedHash || '');
+  const version2 = stored.startsWith('v2:');
+  const iterations = version2 ? 310000 : 10000;
+  const enc = new TextEncoder();
+  let saltBytes;
+  try { saltBytes = Uint8Array.from(atob(salt), (c) => c.charCodeAt(0)); } catch (_) { return false; }
+  const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' }, keyMaterial, 256);
+  const hash = btoa(String.fromCharCode(...new Uint8Array(bits)));
+  const expected = version2 ? stored.slice(3) : stored;
+  if (hash.length !== expected.length) return false;
   let diff = 0;
-  for (let i = 0; i < hash.length; i++) {
-    diff |= hash.charCodeAt(i) ^ expectedHash.charCodeAt(i);
-  }
+  for (let i = 0; i < hash.length; i++) diff |= hash.charCodeAt(i) ^ expected.charCodeAt(i);
   return diff === 0;
 }
 
@@ -203,33 +228,30 @@ function buildAngles(base, ext = 'jpg') {
 }
 
 const SEED_CATEGORIES = [
-  ['Kurtas', 'kurtas', '', 'Straight, A-line & festive zari-yoke kurtas', 'assets/products/sindoor-kurta-1.jpg', 1, 1],
-  ['Kurta Sets', 'kurta-sets', '', '3-piece heritage kurta, palazzo & dupatta ensembles', 'assets/products/marigold-kurta-set-1.jpg', 2, 1],
-  ['Sarees', 'sarees', '', 'Handcrafted Bandhani, Patola & silk drapes', 'assets/products/bandhani-saree-1.jpg', 3, 1],
-  ['Lehengas', 'lehengas', '', 'Bridal & sangeet flared zari ghagra cholis', 'assets/products/royal-bridal-lehenga-1.jpg', 4, 1],
-  ['Anarkali & Suits', 'anarkali-suits', '', 'Kalidar royal silhouettes for grand celebrations', 'assets/products/rani-anarkali-1.jpg', 5, 1],
-  ['Dupattas', 'dupattas', '', 'Gajji silk, organza & bandhej finishing drapes', 'assets/products/zari-dupatta-1.jpg', 6, 1]
+  ['Ethnic Wear', 'ethnic-wear', '', 'Timeless Indian silhouettes for every celebration', 'assets/products/bandhani-saree-1.jpg', 1, 1],
+  ['Co-ord Sets', 'coord-sets', '', 'Effortless matching sets for a polished look', 'assets/products/marigold-kurta-set-1.jpg', 2, 1],
+  ['Kurtis', 'kurtis', '', 'Everyday elegance in comfortable modern kurtis', 'assets/products/sindoor-kurta-1.jpg', 3, 1]
 ];
 
 const SEED_PRODUCTS = [
-  ['TC-KRT-101', 'Sindoor Zari Yoke Straight Kurta', 'kurtas', 1799, 2599, '["XS","S","M","L","XL","XXL"]', 'Crimson Red', '#9E1422', 'Chanderi Silk', 'Festive', 'Straight', 'in_stock', 'Bestseller', 1, 'assets/products/sindoor-kurta-1.jpg', JSON.stringify(buildAngles('sindoor-kurta', 'jpg')), 'Hand-finished Chanderi silk straight kurta in royal sindoor red with antique gold gota-patti neckline and scalloped zari hem.'],
-  ['TC-KRT-102', 'Rajwadi Ivory & Maroon Heritage Kurta', 'kurtas', 1499, 2199, '["S","M","L","XL"]', 'Ivory Cream', '#EFE4D4', 'Pure Cotton', 'Everyday Ethnic', 'A-Line', 'warehouse_only', 'New', 1, 'assets/products/ivory-chanderi-kurta-1.jpg', JSON.stringify(buildAngles('ivory-chanderi-kurta', 'jpg')), 'Breathable handloom cotton A-line kurta accented with deep maroon yoke work and subtle golden butti.'],
-  ['TC-SET-201', 'Marigold & Crimson 3-Piece Kurta Set', 'kurta-sets', 2999, 4299, '["XS","S","M","L","XL","XXL"]', 'Marigold', '#D9821E', 'Silk Blend', 'Haldi & Mehendi', 'Straight', 'in_stock', 'Festive Edit', 1, 'assets/products/marigold-kurta-set-1.jpg', JSON.stringify(buildAngles('marigold-kurta-set', 'jpg')), 'Vibrant marigold-saffron kurta paired with crimson zari palazzo trousers and a bordered festive dupatta.'],
-  ['TC-SET-202', 'Panna Emerald Zardozi Kurta Suit Set', 'kurta-sets', 3499, 4999, '["S","M","L","XL","XXL"]', 'Emerald Green', '#145943', 'Gajji Silk', 'Wedding & Bridal', 'Straight', 'warehouse_only', 'Bestseller', 1, 'assets/products/emerald-kurta-set-1.jpg', JSON.stringify(buildAngles('emerald-kurta-set', 'jpg')), 'Rich royal emerald Gajji silk kurta set contrasted with deep sindoor-red silk dupatta and gold zari border.'],
-  ['TC-SET-203', 'Noor Ivory & Sindoor Festive Kurta Set', 'kurta-sets', 2699, 3799, '["XS","S","M","L","XL"]', 'Ivory Cream', '#EFE4D4', 'Muslin', 'Festive', 'Straight', 'in_stock', 'New', 0, 'assets/products/ivory-festive-set-1.jpg', JSON.stringify(buildAngles('ivory-festive-set', 'jpg')), 'Featherlight festive muslin set featuring hand-embroidered antique gold motifs and contrast crimson trim.'],
-  ['TC-ANR-301', 'Rani Padmavati Kalidar Anarkali', 'anarkali-suits', 4499, 6299, '["S","M","L","XL","XXL"]', 'Rani Pink', '#B3194F', 'Georgette', 'Wedding & Bridal', 'Anarkali', 'in_stock', 'Rajwadi Royal', 1, 'assets/products/rani-anarkali-1.jpg', JSON.stringify(buildAngles('rani-anarkali', 'jpg')), '24-kali flowing Rani pink georgette Anarkali detailed with antique gold zari panels and wide ceremonial border.'],
-  ['TC-ANR-302', 'Mehendi Bagh Flared Anarkali Suit', 'anarkali-suits', 3899, 5499, '["XS","S","M","L","XL"]', 'Emerald Green', '#285C3A', 'Chanderi Silk', 'Haldi & Mehendi', 'Anarkali', 'made_to_order', 'New', 0, 'assets/products/mehendi-anarkali-1.jpg', JSON.stringify(buildAngles('mehendi-anarkali', 'jpg')), 'Mehendi-green Chanderi silk kalidar silhouette highlighted with hand-woven golden neckline medallion.'],
-  ['TC-SAR-401', 'Kutch Bandhani Zari Border Saree', 'sarees', 4999, 6999, '["Free Size"]', 'Crimson Red', '#A6111F', 'Gajji Silk', 'Wedding & Bridal', 'Draped', 'in_stock', 'Bestseller', 1, 'assets/products/bandhani-saree-1.jpg', JSON.stringify(buildAngles('bandhani-saree', 'jpg')), 'Authentic crimson Gajji silk saree adorned with fine Kutchi bandhej dots and golden woven pallu.'],
-  ['TC-SAR-402', 'Patan Heritage Patola Silk Saree', 'sarees', 6499, 8999, '["Free Size"]', 'Maroon', '#6E1432', 'Gajji Silk', 'Wedding & Bridal', 'Draped', 'warehouse_only', 'Heirloom', 1, 'assets/products/patola-saree-1.jpg', JSON.stringify(buildAngles('patola-saree', 'jpg')), 'Timeless deep wine-maroon Patola-inspired silk saree with teal-emerald contrast blouse and gold border.'],
-  ['TC-LEH-501', 'Maharani Sindoor Bridal Lehenga', 'lehengas', 11999, 15999, '["S","M","L","XL"]', 'Crimson Red', '#8E0D19', 'Velvet', 'Wedding & Bridal', 'Flared', 'made_to_order', 'Bridal Edit', 1, 'assets/products/royal-bridal-lehenga-1.jpg', JSON.stringify(buildAngles('royal-bridal-lehenga', 'jpg')), 'Grand crimson bridal velvet lehenga crafted with intricate Rajwadi arch embroidery, matching choli, and net dupatta.'],
-  ['TC-LEH-502', 'Kesariya Haldi Festive Lehenga Set', 'lehengas', 5999, 8499, '["XS","S","M","L","XL"]', 'Marigold', '#E09D2B', 'Organza', 'Haldi & Mehendi', 'Flared', 'in_stock', 'Festive Edit', 0, 'assets/products/haldi-lehenga-1.jpg', JSON.stringify(buildAngles('haldi-lehenga', 'jpg')), 'Luminous marigold organza lehenga set with deep maroon velvet blouse and sunlit golden gota arches.'],
-  ['TC-DUP-601', 'Shahi Bandhej Gold Zari Dupatta', 'dupattas', 1299, 1899, '["Free Size"]', 'Crimson Red', '#9A1322', 'Gajji Silk', 'Festive', 'Draped', 'in_stock', 'New', 0, 'assets/products/zari-dupatta-1.jpg', JSON.stringify(buildAngles('zari-dupatta', 'jpg')), 'Pure Gajji silk crimson dupatta studded with fine golden bandhej chakras and rich four-sided zari pallu.']
+  ['TC-KRT-101', 'Sindoor Zari Yoke Straight Kurta', 'kurtis', 1799, 2599, '["XS","S","M","L","XL","XXL"]', 'Crimson Red', '#9E1422', 'Chanderi Silk', 'Festive', 'Straight', 'in_stock', 'Bestseller', 1, 'assets/products/sindoor-kurta-1.jpg', JSON.stringify(buildAngles('sindoor-kurta', 'jpg')), 'Hand-finished Chanderi silk straight kurta in royal sindoor red with antique gold gota-patti neckline and scalloped zari hem.'],
+  ['TC-KRT-102', 'Rajwadi Ivory & Maroon Heritage Kurta', 'kurtis', 1499, 2199, '["S","M","L","XL"]', 'Ivory Cream', '#EFE4D4', 'Pure Cotton', 'Everyday Ethnic', 'A-Line', 'warehouse_only', 'New', 1, 'assets/products/ivory-chanderi-kurta-1.jpg', JSON.stringify(buildAngles('ivory-chanderi-kurta', 'jpg')), 'Breathable handloom cotton A-line kurta accented with deep maroon yoke work and subtle golden butti.'],
+  ['TC-SET-201', 'Marigold & Crimson 3-Piece Kurta Set', 'coord-sets', 2999, 4299, '["XS","S","M","L","XL","XXL"]', 'Marigold', '#D9821E', 'Silk Blend', 'Haldi & Mehendi', 'Straight', 'in_stock', 'Festive Edit', 1, 'assets/products/marigold-kurta-set-1.jpg', JSON.stringify(buildAngles('marigold-kurta-set', 'jpg')), 'Vibrant marigold-saffron kurta paired with crimson zari palazzo trousers and a bordered festive dupatta.'],
+  ['TC-SET-202', 'Panna Emerald Zardozi Kurta Suit Set', 'coord-sets', 3499, 4999, '["S","M","L","XL","XXL"]', 'Emerald Green', '#145943', 'Gajji Silk', 'Wedding & Bridal', 'Straight', 'warehouse_only', 'Bestseller', 1, 'assets/products/emerald-kurta-set-1.jpg', JSON.stringify(buildAngles('emerald-kurta-set', 'jpg')), 'Rich royal emerald Gajji silk kurta set contrasted with deep sindoor-red silk dupatta and gold zari border.'],
+  ['TC-SET-203', 'Noor Ivory & Sindoor Festive Kurta Set', 'coord-sets', 2699, 3799, '["XS","S","M","L","XL"]', 'Ivory Cream', '#EFE4D4', 'Muslin', 'Festive', 'Straight', 'in_stock', 'New', 0, 'assets/products/ivory-festive-set-1.jpg', JSON.stringify(buildAngles('ivory-festive-set', 'jpg')), 'Featherlight festive muslin set featuring hand-embroidered antique gold motifs and contrast crimson trim.'],
+  ['TC-ANR-301', 'Rani Padmavati Kalidar Anarkali', 'ethnic-wear', 4499, 6299, '["S","M","L","XL","XXL"]', 'Rani Pink', '#B3194F', 'Georgette', 'Wedding & Bridal', 'Anarkali', 'in_stock', 'Rajwadi Royal', 1, 'assets/products/rani-anarkali-1.jpg', JSON.stringify(buildAngles('rani-anarkali', 'jpg')), '24-kali flowing Rani pink georgette Anarkali detailed with antique gold zari panels and wide ceremonial border.'],
+  ['TC-ANR-302', 'Mehendi Bagh Flared Anarkali Suit', 'ethnic-wear', 3899, 5499, '["XS","S","M","L","XL"]', 'Emerald Green', '#285C3A', 'Chanderi Silk', 'Haldi & Mehendi', 'Anarkali', 'made_to_order', 'New', 0, 'assets/products/mehendi-anarkali-1.jpg', JSON.stringify(buildAngles('mehendi-anarkali', 'jpg')), 'Mehendi-green Chanderi silk kalidar silhouette highlighted with hand-woven golden neckline medallion.'],
+  ['TC-SAR-401', 'Kutch Bandhani Zari Border Saree', 'ethnic-wear', 4999, 6999, '["Free Size"]', 'Crimson Red', '#A6111F', 'Gajji Silk', 'Wedding & Bridal', 'Draped', 'in_stock', 'Bestseller', 1, 'assets/products/bandhani-saree-1.jpg', JSON.stringify(buildAngles('bandhani-saree', 'jpg')), 'Authentic crimson Gajji silk saree adorned with fine Kutchi bandhej dots and golden woven pallu.'],
+  ['TC-SAR-402', 'Patan Heritage Patola Silk Saree', 'ethnic-wear', 6499, 8999, '["Free Size"]', 'Maroon', '#6E1432', 'Gajji Silk', 'Wedding & Bridal', 'Draped', 'warehouse_only', 'Heirloom', 1, 'assets/products/patola-saree-1.jpg', JSON.stringify(buildAngles('patola-saree', 'jpg')), 'Timeless deep wine-maroon Patola-inspired silk saree with teal-emerald contrast blouse and gold border.'],
+  ['TC-LEH-501', 'Maharani Sindoor Bridal Lehenga', 'ethnic-wear', 11999, 15999, '["S","M","L","XL"]', 'Crimson Red', '#8E0D19', 'Velvet', 'Wedding & Bridal', 'Flared', 'made_to_order', 'Bridal Edit', 1, 'assets/products/royal-bridal-lehenga-1.jpg', JSON.stringify(buildAngles('royal-bridal-lehenga', 'jpg')), 'Grand crimson bridal velvet lehenga crafted with intricate Rajwadi arch embroidery, matching choli, and net dupatta.'],
+  ['TC-LEH-502', 'Kesariya Haldi Festive Lehenga Set', 'ethnic-wear', 5999, 8499, '["XS","S","M","L","XL"]', 'Marigold', '#E09D2B', 'Organza', 'Haldi & Mehendi', 'Flared', 'in_stock', 'Festive Edit', 0, 'assets/products/haldi-lehenga-1.jpg', JSON.stringify(buildAngles('haldi-lehenga', 'jpg')), 'Luminous marigold organza lehenga set with deep maroon velvet blouse and sunlit golden gota arches.'],
+  ['TC-DUP-601', 'Shahi Bandhej Gold Zari Dupatta', 'ethnic-wear', 1299, 1899, '["Free Size"]', 'Crimson Red', '#9A1322', 'Gajji Silk', 'Festive', 'Draped', 'in_stock', 'New', 0, 'assets/products/zari-dupatta-1.jpg', JSON.stringify(buildAngles('zari-dupatta', 'jpg')), 'Pure Gajji silk crimson dupatta studded with fine golden bandhej chakras and rich four-sided zari pallu.']
 ];
 
 const DEFAULT_SETTINGS = {
-  storeName: 'Tadko Chhayo Women Ethnic Wear',
-  tagline: 'Royal Heritage Women Ethnic Wear',
-  announcementText: '✦ TADKO CHHAYO WOMEN ETHNIC WEAR • USE CODE RAJWADI10 FOR 10% OFF • FREE SHIPPING ABOVE ₹1,999 ✦',
+  storeName: 'TADKO CHHAYO',
+  tagline: 'Effortless Elegance',
+  announcementText: '✦ TADKO CHHAYO · EFFORTLESS ELEGANCE • USE CODE RAJWADI10 FOR 10% OFF • FREE SHIPPING ABOVE ₹1,999 ✦',
   whatsappNumber: '916356095706',
   supportEmail: 'tadkochhayo123@gmail.com',
   freeShippingAbove: 1999,
@@ -314,6 +336,12 @@ export async function ensureSchemaAndSeed(db) {
       expires_at INTEGER NOT NULL,
       created_at TEXT DEFAULT (datetime('now'))
     )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS otp_rate_limits (
+      rate_key TEXT PRIMARY KEY,
+      window_start INTEGER NOT NULL,
+      request_count INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT DEFAULT (datetime('now'))
+    )`),
     db.prepare(`CREATE TABLE IF NOT EXISTS orders (
       id TEXT PRIMARY KEY,
       customer_name TEXT NOT NULL,
@@ -382,6 +410,25 @@ export async function ensureSchemaAndSeed(db) {
     await db.batch(catUpgrades);
   }
 
+  // Brand taxonomy migration: consolidate the catalogue into the three current collections.
+  await db.batch([
+    db.prepare("UPDATE products SET category_slug = 'kurtis' WHERE category_slug IN ('kurtas','kurta')"),
+    db.prepare("UPDATE products SET category_slug = 'coord-sets' WHERE category_slug IN ('kurta-sets','co-ord-sets')"),
+    db.prepare("UPDATE products SET category_slug = 'ethnic-wear' WHERE category_slug IN ('sarees','lehengas','anarkali-suits','dupattas','ethnic')"),
+    db.prepare("DELETE FROM categories WHERE slug IN ('kurtas','kurta-sets','sarees','lehengas','anarkali-suits','dupattas')")
+  ]);
+  const brandCats = [
+    ['Ethnic Wear','ethnic-wear','','Timeless Indian silhouettes for every celebration','assets/products/bandhani-saree-1.jpg',1,1],
+    ['Co-ord Sets','coord-sets','','Effortless matching sets for a polished look','assets/products/marigold-kurta-set-1.jpg',2,1],
+    ['Kurtis','kurtis','','Everyday elegance in comfortable modern kurtis','assets/products/sindoor-kurta-1.jpg',3,1]
+  ];
+  await db.batch(brandCats.map((c) => db.prepare('INSERT OR IGNORE INTO categories (name,slug,gujarati,description,image,sort_order,active) VALUES (?,?,?,?,?,?,?)').bind(...c)));
+  await db.batch([
+    db.prepare("UPDATE categories SET name='Ethnic Wear', sort_order=1, active=1 WHERE slug='ethnic-wear'"),
+    db.prepare("UPDATE categories SET name='Co-ord Sets', sort_order=2, active=1 WHERE slug='coord-sets'"),
+    db.prepare("UPDATE categories SET name='Kurtis', sort_order=3, active=1 WHERE slug='kurtis'")
+  ]);
+
   const prodCount = await db.prepare('SELECT COUNT(*) AS cnt FROM products').first('cnt');
   if (!prodCount) {
     const stmts = SEED_PRODUCTS.map((row) =>
@@ -414,7 +461,7 @@ export async function ensureSchemaAndSeed(db) {
         changed = true;
       }
       if (!parsed.storeName || parsed.storeName === 'Tadko Chhayo') {
-        parsed.storeName = 'Tadko Chhayo Women Ethnic Wear';
+        parsed.storeName = 'TADKO CHHAYO';
         changed = true;
       }
       if (changed) {

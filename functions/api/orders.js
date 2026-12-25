@@ -138,46 +138,71 @@ export async function onRequestPost({ request, env }) {
   const customer = await verifyCustomer(request, env).catch(() => null);
   const email = String(body.email || (customer && customer.email) || '').trim().slice(0, 120);
 
-  // Verify stock for ordered items before inserting
-  for (const item of body.items) {
-    const prodRow = await env.DB.prepare('SELECT id, name, sizes_json, stock_json, availability FROM products WHERE id = ?')
-      .bind(Number(item.productId)).first();
-    if (prodRow) {
-      let sizes = ['Free Size'];
-      let rawStock = {};
-      try { sizes = JSON.parse(prodRow.sizes_json || '[]'); } catch (_) {}
-      try { rawStock = JSON.parse(prodRow.stock_json || '{}'); } catch (_) {}
-      const stockMap = normalizeStockMap(rawStock, sizes, prodRow.availability);
-      const sz = String(item.size || sizes[0] || 'Free Size');
-      const availQty = Number(stockMap[sz] ?? 0);
-      if (prodRow.availability === 'out_of_stock' || availQty <= 0) {
-        return json({ error: `${prodRow.name} (${sz}) is currently out of stock.` }, 400);
-      }
-      if (Number(item.qty || 1) > availQty) {
-        return json({ error: `Only ${availQty} piece(s) available in ${prodRow.name} (${sz}).` }, 400);
-      }
+  const rawPay = String(body.paymentMethod || 'COD').trim().toUpperCase();
+  if (rawPay !== 'COD' && rawPay !== 'WHATSAPP') {
+    return json({ error: 'Use the secure payment checkout for online payments.' }, 400);
+  }
+  const paymentMethodLabel = rawPay === 'WHATSAPP' ? 'WhatsApp' : 'COD';
+  if (!/^\d{10}$/.test(String(body.phone).replace(/\D/g, '').slice(-10))) return json({ error: 'Enter a valid 10-digit mobile number.' }, 400);
+  if (String(body.customerName).trim().length < 2 || String(body.address).trim().length < 10) return json({ error: 'Please enter complete customer and delivery details.' }, 400);
+  if (body.items.length > 20) return json({ error: 'Too many different products in one order.' }, 400);
+
+  // Rebuild every line item from D1. Never trust prices, names, images or totals from the browser.
+  const verifiedItems = [];
+  let subtotal = 0;
+  const groupedRequests = new Map();
+  for (const raw of body.items) {
+    const key = `${Number(raw.productId)}:${String(raw.size || '')}`;
+    const prev = groupedRequests.get(key);
+    groupedRequests.set(key, { ...raw, qty: Number(raw.qty || 1) + Number(prev?.qty || 0) });
+  }
+  if (groupedRequests.size > 20) return json({ error: 'Too many different products in one order.' }, 400);
+  for (const requested of groupedRequests.values()) {
+    const productId = Number(requested.productId);
+    const qty = Math.floor(Number(requested.qty || 1));
+    if (!Number.isInteger(productId) || productId <= 0 || !Number.isInteger(qty) || qty < 1 || qty > 10) {
+      return json({ error: 'Invalid product or quantity in your bag.' }, 400);
     }
+    const prod = await env.DB.prepare('SELECT id, sku, name, price, image, sizes_json, stock_json, availability FROM products WHERE id = ?').bind(productId).first();
+    if (!prod || prod.availability === 'out_of_stock') return json({ error: 'One or more selected products are unavailable.' }, 400);
+    let sizes = ['Free Size']; let rawStock = {};
+    try { sizes = JSON.parse(prod.sizes_json || '["Free Size"]'); } catch (_) {}
+    try { rawStock = JSON.parse(prod.stock_json || '{}'); } catch (_) {}
+    const size = String(requested.size || sizes[0] || 'Free Size');
+    if (!sizes.includes(size)) return json({ error: `Selected size is not available for ${prod.name}.` }, 400);
+    const stockMap = normalizeStockMap(rawStock, sizes, prod.availability);
+    const available = Number(stockMap[size] || 0);
+    if (qty > available) return json({ error: `Only ${available} piece(s) available in ${prod.name} (${size}).` }, 400);
+    const unitPrice = Math.max(0, Math.round(Number(prod.price) || 0));
+    subtotal += unitPrice * qty;
+    verifiedItems.push({ productId: prod.id, sku: prod.sku, name: prod.name, size, qty, price: unitPrice, image: String(prod.image || '') });
   }
 
-  const enrichedItems = await enrichItemsWithImages(env.DB, body.items);
-  const orderId = `TC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const settings = await getStoreSettings(env.DB);
+  const requestedCode = String(body.promoCode || '').trim().toUpperCase();
+  const configuredCode = String(settings.promoCode || '').trim().toUpperCase();
+  const promoPct = Math.min(50, Math.max(0, Number(settings.promoDiscountPct || 10)));
+  const discount = requestedCode && configuredCode && requestedCode === configuredCode
+    ? Math.min(subtotal, Math.round(subtotal * promoPct / 100)) : 0;
+  const afterDiscount = Math.max(0, subtotal - discount);
+  const freeShippingAbove = Math.max(0, Math.round(Number(settings.freeShippingAbove || 1999)));
+  const shippingFee = subtotal === 0 || afterDiscount >= freeShippingAbove ? 0 : Math.max(0, Math.round(Number(settings.shippingFee || 99)));
+  const total = Math.max(0, afterDiscount + shippingFee);
+  const enrichedItems = await enrichItemsWithImages(env.DB, verifiedItems);
+  const orderId = `TC-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
   const addrDetails = body.addressDetails && typeof body.addressDetails === 'object' ? body.addressDetails : {};
   await env.DB.prepare(`
     INSERT INTO orders (id, customer_name, phone, email, address, address_json, payment_method, items_json, subtotal, discount, shipping, total, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
   `).bind(
     orderId,
-    String(body.customerName).slice(0, 120),
-    String(body.phone).slice(0, 40),
+    String(body.customerName).trim().slice(0, 120),
+    String(body.phone).replace(/\D/g, '').slice(-10),
     email,
-    String(body.address).slice(0, 500),
+    String(body.address).trim().slice(0, 500),
     JSON.stringify(addrDetails),
-    String(body.paymentMethod || 'COD').slice(0, 40),
-    JSON.stringify(enrichedItems),
-    Number(body.subtotal || 0),
-    Number(body.discount || 0),
-    Number(body.shipping || 0),
-    Number(body.total || 0)
+    paymentMethodLabel,
+    JSON.stringify(enrichedItems), subtotal, discount, shippingFee, total
   ).run();
 
   await deductProductStock(env.DB, enrichedItems);
@@ -190,12 +215,12 @@ export async function onRequestPost({ request, env }) {
     email,
     address: String(body.address).slice(0, 500),
     addressDetails: addrDetails,
-    paymentMethod: String(body.paymentMethod || 'COD').slice(0, 40),
+    paymentMethod: paymentMethodLabel,
     items: enrichedItems,
-    subtotal: Number(body.subtotal || 0),
-    discount: Number(body.discount || 0),
-    shipping: Number(body.shipping || 0),
-    total: Number(body.total || 0),
+    subtotal,
+    discount,
+    shipping: shippingFee,
+    total,
     status: 'Pending',
     createdAt: new Date().toISOString()
   };

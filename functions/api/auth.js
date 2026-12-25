@@ -1,9 +1,8 @@
 import {
-  createAdminToken,
   createCustomerToken,
+  consumeRateLimit,
   ensureSchemaAndSeed,
   hashPassword,
-  isValidAdminCredentials,
   json,
   verifyCustomer,
   verifyOtpVerifiedToken,
@@ -72,8 +71,8 @@ export async function onRequestPost({ request, env }) {
     if (!LOWERCASE_EMAIL_RE.test(rawEmail)) {
       return json({ error: 'Please enter a valid lowercase Email ID (e.g. name@gmail.com).' }, 400);
     }
-    if (password.length < 4) {
-      return json({ error: 'Password must be at least 4 characters.' }, 400);
+    if (password.length < 10) {
+      return json({ error: 'Password must be at least 10 characters.' }, 400);
     }
 
     const otpToken = String(body.otpToken || '').trim();
@@ -102,18 +101,18 @@ export async function onRequestPost({ request, env }) {
   }
 
   if (action === 'signin') {
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    const emailForLimit = String(body.email || '').trim().toLowerCase().slice(0, 160);
+    const ipLimit = await consumeRateLimit(env.DB, `customer-login-ip:${ip}`, 20, 15 * 60 * 1000);
+    const accountLimit = await consumeRateLimit(env.DB, `customer-login-account:${emailForLimit}`, 8, 15 * 60 * 1000);
+    if (!ipLimit.allowed || !accountLimit.allowed) return json({ error: 'Too many sign-in attempts. Please wait and try again.' }, 429);
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
     if (!email || !password) {
       return json({ error: 'Please enter your Email ID and Password.' }, 400);
     }
 
-    // Allow Admin Email ID + Password directly through Sign In -> opens Admin Panel
-    if (isValidAdminCredentials(env || {}, email, password)) {
-      const adminToken = await createAdminToken(env || {}, email);
-      return json({ ok: true, isAdmin: true, token: adminToken });
-    }
-
+    // Customer password sign-in only. Admin authentication uses /api/admin/login.
     const row = await env.DB.prepare(
       'SELECT id, name, email, phone, password_hash, salt, saved_addresses_json FROM customers WHERE email = ?'
     ).bind(email).first();
@@ -140,8 +139,8 @@ export async function onRequestPost({ request, env }) {
     if (!LOWERCASE_EMAIL_RE.test(email)) {
       return json({ error: 'Please enter a valid Email ID.' }, 400);
     }
-    if (newPassword.length < 4) {
-      return json({ error: 'New password must be at least 4 characters.' }, 400);
+    if (newPassword.length < 10) {
+      return json({ error: 'New password must be at least 10 characters.' }, 400);
     }
     if (!(await verifyPasswordResetToken(resetToken, env, email))) {
       return json({ error: 'Reset OTP session expired. Please verify OTP again.' }, 403);

@@ -1955,7 +1955,7 @@
     });
 
     document.getElementById('hero-kurtas-btn').addEventListener('click', () => {
-      setCategory('kurtas', true);
+      setCategory('kurtis', true);
     });
 
     document.getElementById('view-all-cat-btn').addEventListener('click', () => {
@@ -2389,8 +2389,8 @@
         errEl.hidden = false;
         return;
       }
-      if (newPassword.length < 4) {
-        errEl.textContent = 'New password must be at least 4 characters.';
+      if (newPassword.length < 10) {
+        errEl.textContent = 'New password must be at least 10 characters.';
         errEl.hidden = false;
         return;
       }
@@ -2414,6 +2414,44 @@
         btn.disabled = false;
         btn.textContent = 'Verify OTP & Reset Password';
       }
+    });
+
+    document.getElementById('show-mobile-otp-login')?.addEventListener('click', () => {
+      const panel = document.getElementById('mobile-otp-login-panel');
+      panel.hidden = !panel.hidden;
+      document.getElementById('login-otp-error').hidden = true;
+    });
+    document.getElementById('login-send-otp-btn')?.addEventListener('click', async () => {
+      const identifier = String(document.getElementById('login-otp-identifier').value || '').trim();
+      const channel = document.getElementById('login-otp-channel').value;
+      const err = document.getElementById('login-otp-error');
+      const btn = document.getElementById('login-send-otp-btn');
+      err.hidden = true;
+      if (!identifier) { err.textContent = 'Enter your registered mobile number or email.'; err.hidden = false; return; }
+      btn.disabled = true; btn.textContent = 'Sending OTP...';
+      try {
+        const result = await window.TadkoAPI.sendLoginOtp({ identifier, channel });
+        document.getElementById('login-otp-status').textContent = `OTP sent to ${result.destination}. It expires in 5 minutes.`;
+        document.getElementById('login-otp-verify-panel').hidden = false;
+      } catch (error) { err.textContent = error.message || 'Could not send OTP.'; err.hidden = false; }
+      finally { btn.disabled = false; btn.textContent = 'Resend / Send Login OTP'; }
+    });
+    document.getElementById('login-verify-otp-btn')?.addEventListener('click', async () => {
+      const identifier = String(document.getElementById('login-otp-identifier').value || '').trim();
+      const otp = String(document.getElementById('login-otp-code').value || '').trim();
+      const err = document.getElementById('login-otp-error');
+      const btn = document.getElementById('login-verify-otp-btn');
+      err.hidden = true;
+      if (!/^\d{6}$/.test(otp)) { err.textContent = 'Enter the 6-digit OTP.'; err.hidden = false; return; }
+      btn.disabled = true; btn.textContent = 'Verifying...';
+      try {
+        const user = await window.TadkoAPI.verifyLoginOtp({ identifier, otp });
+        state.customer = user; updateAccountUI();
+        const pending = state.pendingAction; state.pendingAction = null;
+        closeAllOverlays(); showToast(`Welcome back, ${user.name.split(' ')[0]}!`);
+        if (pending) executeCustomerAction(pending);
+      } catch (error) { err.textContent = error.message || 'OTP verification failed.'; err.hidden = false; }
+      finally { btn.disabled = false; btn.textContent = 'Verify & Sign In'; }
     });
 
     document.getElementById('customer-signin-form').addEventListener('submit', async (e) => {
@@ -2539,7 +2577,8 @@
       const res = await window.TadkoAPI.sendSignupOtp({
         name: payload.name,
         phone: payload.phone,
-        email: payload.email
+        email: payload.email,
+        channel: payload.channel || 'email'
       });
       const box = document.getElementById('otp-status-box');
       if (res && res.channel === 'sms') {
@@ -2592,13 +2631,13 @@
         errEl.hidden = false;
         return;
       }
-      if (pass.length < 4) {
-        errEl.textContent = 'Password must be at least 4 characters.';
+      if (pass.length < 10) {
+        errEl.textContent = 'Password must be at least 10 characters.';
         errEl.hidden = false;
         return;
       }
 
-      pendingSignup = { name: cleanName, phone: cleanPhone, email: rawEmail, password: pass };
+      pendingSignup = { name: cleanName, phone: cleanPhone, email: rawEmail, password: pass, channel: document.getElementById('signup-otp-channel')?.value || 'email' };
       btn.disabled = true;
       btn.textContent = 'Sending OTP...';
       try {

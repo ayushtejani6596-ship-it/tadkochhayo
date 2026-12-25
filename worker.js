@@ -105,7 +105,8 @@ export default {
       }
       return new Response('Not found', { status: 404 });
     } catch (err) {
-      return json({ error: err && err.message ? err.message : 'Internal server error' }, 500);
+      console.error('Worker request failed:', err);
+      return json({ error: 'Internal server error. Please try again.' }, 500);
     }
   }
 };
